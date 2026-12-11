@@ -20,13 +20,98 @@ and you approve the final result, on NVIDIA, Claude, OpenAI or any model you plu
   security, sales, marketing, HR…). Managers delegate, review, send work back and decide.
 - **Parallel by default.** Independent work goes out at once; a per-provider request cap keeps you under rate limits.
 - **Smart model switching.** A small model rates every task and sends it to the provider's cheap, mid or top
-  model, escalating on failure. NVIDIA Nemotron, Claude Haiku/Sonnet/Opus, OpenAI GPT, or your own.
-- **You stay in charge.** Only the final result needs your approval; send it back with changes as often as you like.
+  model, escalating on failure, so you pay top-model prices only where it matters.
+  NVIDIA Nemotron, Claude Haiku/Sonnet/Opus, OpenAI GPT, or your own.
+- **You stay in charge.** Nothing ships without your approval; send it back with changes as often as you like,
+  and edit every agent's instructions right in the UI.
 - **Never lose work.** Every step, every agent's memory and every file is checkpointed to SQLite. Stop, close the
   laptop, come back, press **Resume**.
 - **Projects.** Many projects side by side, each with its own folder, runs, task progress and files you can
   read, edit and download.
 - **Tiny and hackable.** Plain Python and one HTML page. Teams are YAML; tools are plain functions.
+
+## How it fits together
+
+```mermaid
+flowchart TB
+    you(["You: idea + approval"]) --> ui["Browser UI<br/>Projects · Org chart · Tasks · Files · Settings"]
+    ui --> runner["Runner"]
+    runner <--> db[("SQLite checkpoints<br/>events · memory · task outputs")]
+    runner --> ceo["CEO agent"]
+    ceo -->|delegate / delegate_parallel| heads["Department heads<br/>Product · Engineering · Legal · Finance · ..."]
+    heads -->|delegate| specs["Specialists<br/>PM · Backend · Frontend · QA · ..."]
+    specs -->|write_file / read_file| ws[("Project folder<br/>output/&lt;project&gt;")]
+    ceo & heads & specs --> router{"Smart router<br/>simple · standard · complex"}
+    router --> claude["Claude<br/>Haiku · Sonnet · Opus"]
+    router --> gw["LiteLLM gateway<br/>(started for you)"]
+    gw --> nvidia["NVIDIA Nemotron"]
+    gw --> openai["OpenAI GPT"]
+    gw --> more["Any LiteLLM provider"]
+    ceo -->|final result| approve{"Your approval"}
+    approve -->|request changes| ceo
+    approve -->|approve| done(["Done"])
+```
+
+## Smart model switching
+
+Every agent call is rated before it runs. A small, cheap router model reads the task and answers
+`simple`, `standard` or `complex` with a one-line reason, and the task goes to that tier's model of the
+provider you picked. You only pay top-model prices for the work that needs them.
+
+```mermaid
+flowchart LR
+    task["Task"] --> r{"Router model<br/>rates it"}
+    r -->|simple| s["Cheap model"]
+    r -->|standard| m["Mid model"]
+    r -->|complex| c["Top model"]
+    s & m -->|empty, cut off or refused| up["Retry one tier up"]
+    up --> c
+```
+
+| Tier | NVIDIA (default) | Claude | OpenAI |
+|---|---|---|---|
+| simple | Nemotron 3.5 Lightning 30B | Haiku 5.5 | GPT-5 nano |
+| standard | Nemotron 3.5 Super 120B | Sonnet 5.5 | GPT-5 mini |
+| complex | Nemotron 3 Ultra 550B | Opus 5.5 | GPT-5 |
+
+- **Stays in one provider.** Pick NVIDIA and every tier is an NVIDIA model; pick Claude and every tier is Claude.
+- **Managers think harder.** Anyone who manages a team never drops below `standard`; give any role a floor
+  with `min_tier: complex`.
+- **Self-correcting.** An empty, cut-off or refused reply is retried on the next tier up.
+- **Visible.** The org chart and Tasks tab show which model each agent is running on.
+- **Other modes.** `mixed` (heads on the top model, specialists on the mid one), one model for everyone,
+  or `llm: <model id>` on a single role. Change the models per tier in `providers.yaml`.
+
+## You approve, you steer
+
+Agents never ship without you. When the CEO finishes, the run pauses with a **Final result ready for your
+approval** banner.
+
+```mermaid
+sequenceDiagram
+    participant You
+    participant CEO
+    participant Team
+    CEO->>Team: delegate work (in parallel)
+    Team-->>CEO: reports + files
+    CEO->>You: final result (run pauses, checkpointed)
+    alt Request changes
+        You->>CEO: "Add dark mode, shorten the PRD"
+        CEO->>Team: hand rework to the right owners
+        Team-->>CEO: updated work
+        CEO->>You: revised result (round 2, 3, ...)
+    else Approve
+        You->>CEO: Approve
+    end
+```
+
+- **Request changes** as many rounds as you like; the CEO hands each fix back to whoever owns it.
+- **Safe to walk away.** A result waiting for approval survives restarts; **Resume** brings the banner back.
+- **Edit the instructions.** **Edit team YAML** in the sidebar opens the whole team: every role's goal,
+  backstory, instructions, who manages whom, tasks and models. Change it and save; the next run uses it.
+- **Edit the output.** The **Files** tab lets you read, edit and download every file the team wrote, or the
+  whole project as a zip.
+- **Stop any time.** **Stop** halts after the current model call; nothing is lost.
 
 ## Quick start
 
@@ -68,14 +153,11 @@ agentic-os ui examples/software_company.yaml   # 30-role company: CEO -> 9 heads
 - `department:` groups roles. In the UI (or `from_yaml(..., only_departments=[...], lite=True,
   specialist_model="claude-sonnet-5-5")`) you can run some departments only, drop specialists (lite), or put
   specialists on a cheaper model.
-- `model: auto` routes each task: a quick Haiku 5.5 call rates it simple / standard / complex, which runs on
-  Haiku 5.5 (low effort) / Sonnet 5.5 (medium) / Opus 5.5 (high). Managers never go below standard; `min_tier:` raises
-  a role's floor; a refused, cut-off or empty reply retries one tier up; if the router fails, Opus is used.
-  Other values: `mixed` (Opus heads, Sonnet specialists) or a model id. A role's `llm:` always wins.
+- `model: auto` turns on smart model switching (see above); `auto:claude` / `auto:openai` pick the provider.
 - The final result waits for your approval (UI, or `--approve` on the CLI); you can send it back with changes.
 - UI runs are checkpointed to `agentic-os.db` (SQLite, next to the YAML): every event, each agent's memory, task
   outputs and a result waiting for approval. The **Runs** tab lists past runs; **Stop** halts a run after the
-  current Claude call returns; **Resume** continues a stopped, failed or interrupted run (a server restart marks
+  current model call returns; **Resume** continues a stopped, failed or interrupted run (a server restart marks
   running runs as interrupted). On resume, agents get their memory back and each manager is told which reports
   already finished; a task that was mid-way starts over. Saved files stay on disk.
 - Work runs in parallel where it can: a manager hands independent pieces to several team members at once
