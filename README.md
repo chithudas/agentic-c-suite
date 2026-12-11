@@ -240,6 +240,14 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
 - 💡 [Submit an idea](https://github.com/chithudas/agentic-c-suite/issues/new?template=idea.yml)
 - 💬 [Send feedback](https://github.com/chithudas/agentic-c-suite/issues/new?template=feedback.yml)
 
+### Contributors
+
+Everyone who helps is listed here. Thank you!
+
+<a href="https://github.com/chithudas/agentic-c-suite/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=chithudas/agentic-c-suite" alt="Contributors">
+</a>
+
 ## Help it grow
 
 Agentic C-Suite is a one-person open-source project, and it grows by word of mouth. If it saved you time

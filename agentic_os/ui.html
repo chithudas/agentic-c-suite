@@ -54,6 +54,7 @@ textarea.idea { min-height: 92px; resize: vertical }
 .seg button { border: 0; background: transparent; padding: 7px; border-radius: 8px; cursor: pointer; color: var(--mute); font-weight: 600 }
 .seg button[aria-pressed=true] { background: var(--panel2); color: var(--ink); box-shadow: var(--shadow) }
 .hint { font-size: 12px; color: var(--faint) }
+.disclaimer { text-align: center; margin: 4px 0 0 }
 input[type=password] { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; width: 100% }
 .settings { max-width: 640px; padding: 20px; display: flex; flex-direction: column; gap: 16px }
 .keyrow { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel) }
@@ -295,6 +296,7 @@ dialog::backdrop { background: rgba(5,7,12,.6); backdrop-filter: blur(3px) }
     <button class="run-btn" id="run">Run</button>
     <button class="ghost stop-btn" id="stop" hidden>Stop run</button>
     <button class="ghost" id="editYaml">Edit team YAML</button>
+    <p class="hint disclaimer">Agentic C-Suite can make mistakes. Check important info.</p>
   </aside>
 
   <main>
@@ -302,7 +304,7 @@ dialog::backdrop { background: rgba(5,7,12,.6); backdrop-filter: blur(3px) }
       <div class="ap-row">
         <div class="ap-icon" aria-hidden="true">!</div>
         <div class="ap-text"><b>Final result ready for your approval</b><span id="apRound"></span>
-          <div class="hint">Nothing is delivered until you approve. Approvals inside the team (Security, Legal, Finance) were automatic.</div></div>
+          <div class="hint">Nothing is delivered until you approve. Agents can make mistakes, so check important details first. Approvals inside the team (Security, Legal, Finance) were automatic.</div></div>
         <button class="ghost" id="apView">Review result</button>
         <button class="ghost" id="apChanges">Request changes</button>
         <button class="run-btn ap-ok" id="apApprove">Approve</button>
