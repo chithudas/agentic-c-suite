@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/logo.svg" width="88" alt="Agentic C-Suite logo">
+<img src="docs/logo.png" width="180" alt="Agentic C-Suite logo">
 
 # Agentic C-Suite
 
