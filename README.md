@@ -252,7 +252,7 @@ or sparked an idea, a few small things make a big difference:
 
 ## Author
 
-Created by **Chidambara Das Ganesan Nageswari** ([@chithudas](https://github.com/chithudas)).
+Created by **Chidambara Das Ganesan Nageswari** ([GitHub](https://github.com/chithudas) · [LinkedIn](https://www.linkedin.com/in/chithudas/)).
 Questions, feedback or partnerships: [open an issue](https://github.com/chithudas/agentic-c-suite/issues/new/choose).
 
 ### Other projects
