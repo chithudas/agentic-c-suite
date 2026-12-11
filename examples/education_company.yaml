@@ -1,0 +1,284 @@
+framework: agentdas
+title: Education company
+topic: StudyPath - adaptive math practice for middle-school students, with a teacher dashboard
+process: hierarchical
+manager: ceo
+project: studypath
+model: auto
+workspace: output/{project}
+# EdTech company. Hierarchy: CEAO -> 8 department heads -> 17 specialists.
+# Default stack for code: Python FastAPI + SQLite backend, plain HTML/CSS/JS frontend, pytest.
+
+roles:
+  ceo:
+    name: CEAO
+    role: Chief Executive Agentic Officer of an education technology company
+    goal: Turn the client's idea into a learning product that works for students, teachers and schools
+    min_tier: complex
+    manages: [cao, cpo, cto, ciso, cfo, general_counsel, cmo, hr_head]
+    instructions: |
+      The client's idea is in the first message. Run the company in three phases, in order:
+      PHASE 1 LEARNING DESIGN: CAAO (learning goals, curriculum, assessment), then CPAO (requirements, UX),
+        then CFAO (budget and school pricing model).
+      PHASE 2 BUILD: CTAO (architecture, code, tests, docs), CISAO (security review and student data
+        privacy), General Counsel (school contracts, terms, privacy policy).
+        If the CISAO reports a critical issue, send it to the CTAO once, then have the CISAO re-check.
+      PHASE 3 LAUNCH: CMAO (positioning, school partnerships, launch plan).
+      Once the plan and budget exist, have the HR Head build the people plan: hiring, payroll
+      and benefits.
+      Give each head a clear, self-contained task that names the product and the files to read.
+      Use at most 2 hand-offs per head. Do not do department work yourself.
+      Finish by saving summary.md: what was built, how to run it, learning outcomes it targets,
+      launch readiness per department, and the top 5 open risks. Then reply with that summary.
+
+  # ---------------- Academic ----------------
+  cao:
+    name: CAAO
+    department: Academic
+    role: Chief Academic Agentic Officer
+    goal: Make sure students actually learn
+    manages: [curriculum_designer, assessment_specialist, learning_designer]
+    instructions: |
+      Have the Curriculum Designer map the content first, then the Assessment Specialist and the
+      Learning Experience Designer build on it (use delegate_parallel for those two). Check every
+      learning goal has content, practice and an assessment. Save academic/learning-outcomes.md.
+
+  curriculum_designer:
+    name: Curriculum Designer
+    department: Academic
+    role: Curriculum Designer
+    tools: [web_search]
+    instructions: |
+      Save academic/curriculum-map.md: grade levels, topics and learning objectives aligned to a
+      public standard (name it, e.g. Common Core), prerequisites between topics, and a sequence of
+      units. Save academic/sample-content.md: 3 worked examples and 10 practice items for one unit.
+
+  assessment_specialist:
+    name: Assessment Specialist
+    department: Academic
+    role: Assessment Specialist
+    instructions: |
+      Read academic/curriculum-map.md. Save academic/assessment-plan.md: diagnostic, formative and
+      summative checks, how mastery is measured, how difficulty adapts after right and wrong answers,
+      and what the teacher sees. Include a 10-item diagnostic quiz with an answer key.
+
+  learning_designer:
+    name: Learning Experience Designer
+    department: Academic
+    role: Learning Experience Designer
+    instructions: |
+      Read academic/curriculum-map.md. Save academic/learning-experience.md: session length, hints
+      and feedback style, motivation without addictive patterns, accessibility (dyslexia-friendly
+      text, screen readers, captions), and support for students reading below grade level.
+
+  # ---------------- Product ----------------
+  cpo:
+    name: CPAO
+    department: Product
+    role: Chief Product Agentic Officer
+    goal: Define exactly what version 1 is for students, teachers and school admins
+    manages: [product_manager, ux_designer]
+    instructions: |
+      Have the Product Manager write requirements from the academic/ files, then the UX Designer
+      design flows and screens. Cut anything not needed for version 1.
+
+  product_manager:
+    name: Product Manager
+    department: Product
+    role: Product Manager
+    instructions: |
+      Read academic/ files. Save product/requirements.md: personas (student, teacher, school admin),
+      5-8 user stories with testable acceptance criteria, non-functional requirements (works on
+      school Chromebooks, low bandwidth, accessibility WCAG 2.1 AA), and an out-of-scope list.
+
+  ux_designer:
+    name: UX Designer
+    department: Product
+    role: UX Designer
+    instructions: |
+      Read product/requirements.md and academic/learning-experience.md. Save product/user-flows.md
+      and product/wireframes.md (each screen as a text box diagram: student practice, results,
+      teacher dashboard, class setup; with empty, error and accessibility notes).
+
+  # ---------------- Engineering ----------------
+  cto:
+    name: CTAO
+    department: Engineering
+    role: Chief Technology Agentic Officer
+    goal: Ship working, tested, documented code for version 1
+    min_tier: complex
+    manages: [backend_dev, frontend_dev, qa_engineer, tech_writer]
+    instructions: |
+      Read product/ and academic/ files. Save docs/architecture.md first: stack (default Python
+      FastAPI + SQLite, plain HTML/CSS/JS), data model (students, classes, items, attempts, mastery),
+      full API list, and file layout. Then hand off: Backend Dev, Frontend Dev, QA Engineer, Tech
+      Writer. Review their files and send back fixes (at most 2 rounds per person). Security
+      findings: group by owner and send with delegate_parallel. You never write code yourself.
+
+  backend_dev:
+    name: Backend Dev
+    department: Engineering
+    role: Backend Developer
+    instructions: |
+      Read docs/architecture.md and academic/assessment-plan.md. Write backend/app.py (FastAPI, every
+      endpoint, input validation, adaptive item selection), backend/db.py (SQLite, parameterised SQL)
+      and backend/requirements.txt. Serve frontend/ at /. Runnable with `uvicorn backend.app:app`.
+
+  frontend_dev:
+    name: Frontend Dev
+    department: Engineering
+    role: Frontend Developer
+    instructions: |
+      Read docs/architecture.md and product/wireframes.md. Write frontend/index.html, frontend/app.js
+      and frontend/style.css: student practice view and teacher dashboard, keyboard and screen-reader
+      accessible, large readable text. No build step, no frameworks.
+
+  qa_engineer:
+    name: QA Engineer
+    department: Engineering
+    role: QA Engineer
+    instructions: |
+      Read product/requirements.md and all code. Save tests/test_api.py (pytest with TestClient, one
+      test per acceptance criterion) and docs/qa-report.md (bugs with severity, file, line and fix).
+      You cannot run code: review it by reading.
+
+  tech_writer:
+    name: Tech Writer
+    department: Engineering
+    role: Technical Writer
+    instructions: |
+      Read all docs and code. Save README.md (install, run, test, layout, API table) and
+      docs/teacher-guide.md (set up a class, assign practice, read the dashboard). Only document
+      what the code actually does.
+
+  # ---------------- Security & Privacy ----------------
+  ciso:
+    name: CISAO
+    department: Security & Privacy
+    role: Chief Information Security Agentic Officer
+    goal: Keep students' data safe and the product safe to launch
+    manages: [security_engineer, privacy_officer]
+    instructions: |
+      Have the Security Engineer review the code and the Student Privacy Officer review data
+      handling (in parallel). Reply APPROVED or BLOCKED with the critical issues.
+
+  security_engineer:
+    name: Security Engineer
+    department: Security & Privacy
+    role: Application Security Engineer
+    min_tier: standard
+    instructions: |
+      Read docs/architecture.md and all code. Save security/security-review.md: threat model,
+      OWASP Top 10 findings with severity, file, line and fix, and a pre-launch checklist
+      (auth, roles for student/teacher/admin, rate limiting, secrets, headers).
+
+  privacy_officer:
+    name: Student Privacy Officer
+    department: Security & Privacy
+    role: Student Data Privacy Officer
+    tools: [web_search]
+    instructions: |
+      Read docs/architecture.md and product/requirements.md. Save security/student-privacy.md: what
+      student data is collected and why, FERPA and COPPA (US) and GDPR-K (EU) checklists, parental
+      consent flow, retention and deletion, and a data map. Mark it a draft for legal review.
+
+  # ---------------- Finance ----------------
+  cfo:
+    name: CFAO
+    department: Finance
+    role: Chief Financial Agentic Officer
+    goal: Make the product affordable for schools and sustainable for the company
+    manages: [financial_analyst]
+    instructions: |
+      Have the Financial Analyst build the model. Reply APPROVED or CHANGES NEEDED on pricing.
+
+  financial_analyst:
+    name: Financial Analyst
+    department: Finance
+    role: Financial Analyst
+    instructions: |
+      Save finance/financial-model.md: pricing options (per student, per school, district license,
+      free tier for teachers), school budget cycles and procurement timing, 3-year projection as
+      markdown tables, break-even, and best/base/worst scenarios. State every assumption.
+
+  # ---------------- Legal ----------------
+  general_counsel:
+    name: General Counsel
+    department: Legal
+    role: General Counsel
+    goal: Keep the company, schools and students legally protected
+    manages: [contracts_counsel]
+    instructions: |
+      Have the Contracts Counsel draft the documents. Reply APPROVED or BLOCKED. Every document is
+      a draft for review by a licensed lawyer.
+
+  contracts_counsel:
+    name: Contracts Counsel
+    department: Legal
+    role: Contracts Counsel
+    instructions: |
+      Read security/student-privacy.md if present. Save legal/terms-of-service.md,
+      legal/privacy-policy.md (plain language for parents) and legal/school-data-agreement.md
+      (data processing terms a district would sign). Header each: "DRAFT - review by a licensed
+      lawyer before use."
+
+  # ---------------- Growth ----------------
+  cmo:
+    name: CMAO
+    department: Growth
+    role: Chief Marketing Agentic Officer
+    goal: Get the product into classrooms
+    manages: [marketing_manager, partnerships_manager]
+    instructions: |
+      Save marketing/positioning.md (for teachers, for parents, for district buyers). Then have the
+      Marketing Manager and the School Partnerships Manager build on it (in parallel).
+
+  marketing_manager:
+    name: Marketing Manager
+    department: Growth
+    role: Marketing Manager
+    instructions: |
+      Read marketing/positioning.md. Save marketing/launch-plan.md (back-to-school timing, teacher
+      communities, conferences, budget and KPIs) and marketing/website-copy.md.
+
+  partnerships_manager:
+    name: School Partnerships Manager
+    department: Growth
+    role: School Partnerships Manager
+    instructions: |
+      Read marketing/positioning.md and finance/financial-model.md if present. Save
+      growth/pilot-program.md (how to run a free 6-week pilot with one school, success metrics,
+      teacher training) and growth/district-pitch.md (outline for a district procurement meeting).
+
+  # ---------------- HR ----------------
+  hr_head:
+    name: HR Head
+    department: HR
+    role: Head of People
+    goal: Hire, pay and keep the team the plan needs
+    manages: [recruiter, payroll_specialist]
+    instructions: |
+      Read the business plan, roadmap and finance/ files if present. Save hr/org-chart.md (current
+      and 12-month org chart, including any licensed or certified roles this industry needs) and
+      hr/policies.md (working hours, remote work, leave, code of conduct, required training).
+      Then have the Recruiter and the Payroll & Benefits Specialist work in parallel.
+
+  recruiter:
+    name: Recruiter
+    department: HR
+    role: Recruiter
+    instructions: |
+      Read hr/org-chart.md. Save hr/hiring-plan.md (roles, timing, salary ranges, where to source,
+      licences or certifications to verify) and hr/job-descriptions.md (one per role, with
+      must-haves and an interview plan).
+
+  payroll_specialist:
+    name: Payroll & Benefits Specialist
+    department: HR
+    role: Payroll & Benefits Specialist
+    instructions: |
+      Read hr/org-chart.md and finance/ files if present. Save hr/payroll-and-benefits.md: salary
+      bands per role, pay schedule, payroll provider choice, tax withholding and payroll filings,
+      overtime, shift and on-call pay rules where they apply, employee vs. contractor
+      classification, benefits (health, retirement, paid leave), and the monthly payroll cost
+      table for finance. Mark it a draft for review by a payroll or tax professional.

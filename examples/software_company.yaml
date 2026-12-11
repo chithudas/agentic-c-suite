@@ -1,11 +1,12 @@
 framework: agentdas
+title: Software company
 topic: TeamTodo - a shared to-do list web app for small teams
 process: hierarchical
 manager: ceo
 project: teamtodo
 model: auto        # route each task to Haiku / Sonnet / Opus by difficulty (or a model id, or `mixed`)
 workspace: output/{project}
-# Hierarchy: CEAO -> 9 department heads (manages:) -> 15 specialists.
+# Hierarchy: CEAO -> 9 department heads (manages:) -> 21 specialists.
 # Lite mode drops specialists; each head then does their team's work.
 # Default stack for code: Python FastAPI + SQLite backend, plain HTML/CSS/JS frontend, pytest.
 
@@ -26,7 +27,7 @@ roles:
         developers fix them; it does not rewrite code itself), then have the CISAO re-check.
       PHASE 3 LAUNCH: VP Sales (pricing, pitch, support), CMAO (brand, launch plan, press release),
         General Counsel (terms of service, privacy policy, contracts), CFAO (approve pricing and budget),
-        HR Head (org chart, hiring plan).
+        HR Head (org chart, hiring plan, payroll and benefits).
       Give each head a clear, self-contained task that names the product and the files to read.
       Use at most 2 hand-offs per head. Do not do department work yourself.
       Finish by saving summary.md: what was built, how to run it, launch readiness per department
@@ -331,11 +332,12 @@ roles:
     department: HR
     role: Head of People
     goal: Build the team the roadmap needs
-    manages: [recruiter]
+    manages: [recruiter, payroll_specialist]
     instructions: |
       Read business/roadmap.md and finance/budget.md if present. Save hr/org-chart.md (current and
       12-month org chart) and hr/policies.md (working hours, remote work, leave, code of conduct).
-      Then have the Recruiter produce the hiring plan.
+      Then have the Recruiter (hiring plan) and the Payroll & Benefits Specialist (pay and
+      benefits) work in parallel.
 
   recruiter:
     name: Recruiter
@@ -345,3 +347,14 @@ roles:
       Read business/roadmap.md and hr/org-chart.md. Save hr/hiring-plan.md (roles, timing, salary
       ranges, where to source) and hr/job-descriptions.md (one per role, with must-haves and an
       interview plan).
+
+  payroll_specialist:
+    name: Payroll & Benefits Specialist
+    department: HR
+    role: Payroll & Benefits Specialist
+    instructions: |
+      Read hr/org-chart.md and finance/ files if present. Save hr/payroll-and-benefits.md: salary
+      bands per role, pay schedule, payroll provider choice, tax withholding and payroll filings,
+      overtime, shift and on-call pay rules where they apply, employee vs. contractor
+      classification, benefits (health, retirement, paid leave), and the monthly payroll cost
+      table for finance. Mark it a draft for review by a payroll or tax professional.

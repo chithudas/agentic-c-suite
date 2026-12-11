@@ -176,6 +176,21 @@ def _emit(ev):
         on_event(ev)
 
 
+def _tokens(usage):
+    """(input, output) tokens of one reply; cache reads and writes count as input."""
+    if usage is None:
+        return 0, 0
+    inp = sum(getattr(usage, k, 0) or 0 for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+    return inp, getattr(usage, "output_tokens", 0) or 0
+
+
+def _pay(model, inp, out):
+    """Agents are paid in tokens: charge one call to the agent that is running."""
+    if inp or out:
+        stack = _stack()
+        _emit({"type": "tokens", "id": stack[-1] if stack else None, "model": model, "input": inp, "output": out})
+
+
 def _as_tool(t):
     if isinstance(t, str):
         return BUILTIN_TOOLS[t]
@@ -200,11 +215,16 @@ def route(agent, prompt, tiers="claude"):
             r = client(rm).messages.parse(
                 model=rm, max_tokens=2000, output_config={"effort": "low"}, system=ROUTER_PROMPT,
                 output_format=_Route, messages=[{"role": "user", "content": ask}])
+            _pay(rm, *_tokens(getattr(r, "usage", None)))
             tier, reason = r.parsed_output.tier, r.parsed_output.reason
         else:  # structured output is unreliable through gateways: ask for two plain lines instead
+            # Reasoning models (e.g. Nemotron) think before answering, often 1-2k tokens on a long task:
+            # room to finish, plus Nemotron's switch to think less. The router is the cheapest model.
             r = client(rm).messages.create(
-                model=rm, max_tokens=2000, messages=[{"role": "user", "content": ask}],
-                system=ROUTER_PROMPT + "\nAnswer in exactly this form:\nTIER: <simple|standard|complex>\nREASON: <one sentence>")
+                model=rm, max_tokens=8000, messages=[{"role": "user", "content": ask}],
+                system="detailed thinking off\n\n" + ROUTER_PROMPT +
+                       "\nAnswer in exactly this form:\nTIER: <simple|standard|complex>\nREASON: <one sentence>")
+            _pay(rm, *_tokens(getattr(r, "usage", None)))
             text = "".join(b.text for b in r.content if b.type == "text")
             tier = re.search(r"TIER:\W*(simple|standard|complex)", text, re.I).group(1).lower()
             reason = (re.search(r"REASON:\W*(.+)", text) or re.search(r"(.+)", text)).group(1).strip()
@@ -304,12 +324,17 @@ class Agent:
             kw["thread"] = False  # server-held history is Claude-only; elsewhere every turn sends the full history
         if claude and model not in NO_FALLBACK:
             kw.update(betas=["server-side-fallback-2026-07-01"], fallbacks="default")
-        runner, msg, said = client(model).beta.messages.tool_runner(**kw), None, []
-        for msg in runner:  # one model reply per step: a safe point to stop between steps
-            if cancel.is_set():
-                runner.close()
-                raise Stopped("stopped by user")
-            said = [b for b in msg.content if b.type == "text" and b.text.strip()] or said
+        runner, msg, said, inp, out = client(model).beta.messages.tool_runner(**kw), None, [], 0, 0
+        try:
+            for msg in runner:  # one model reply per step: a safe point to stop between steps
+                i, o = _tokens(getattr(msg, "usage", None))
+                inp, out = inp + i, out + o
+                if cancel.is_set():
+                    runner.close()
+                    raise Stopped("stopped by user")
+                said = [b for b in msg.content if b.type == "text" and b.text.strip()] or said
+        finally:
+            _pay(model, inp, out)  # tokens are spent even if the run stops or fails here
         if msg is not None and not any(b.type == "text" and b.text.strip() for b in msg.content):
             msg.content = said + list(msg.content)  # some models report next to a tool call, then end empty
         return msg

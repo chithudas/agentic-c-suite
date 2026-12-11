@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agentic C-Suite</title>
+<link rel="icon" id="favicon">
 <style>
 :root {
   --bg: #0b0d12; --bg2: #11141b; --panel: #161a23; --panel2: #1c2130; --line: #262c3b;
@@ -26,9 +27,10 @@ button, input, textarea, select { font: inherit; color: inherit }
 /* Top bar */
 header { display: flex; align-items: center; gap: 14px; padding: 0 20px; border-bottom: 1px solid var(--line);
          background: color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter: blur(12px); }
+.team-pick { width: auto; flex: none; max-width: 220px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: inherit }
 .logo { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, var(--accent), var(--accent2));
         display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 14px }
-.brand { font-weight: 700; letter-spacing: -.01em }
+.brand { font-weight: 700; letter-spacing: -.01em; white-space: nowrap }
 .file { color: var(--mute); font-size: 13px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px }
 .spacer { flex: 1 }
 .stat { color: var(--mute); font-size: 13px; display: flex; gap: 6px; align-items: center }
@@ -152,6 +154,7 @@ input[type=password] { background: var(--panel); border: 1px solid var(--line); 
 .dept.off { opacity: .4 }
 .dept-name { font-size: 11px; font-weight: 700; color: var(--c); text-transform: uppercase; letter-spacing: .07em; padding: 2px 4px 8px; display: flex; justify-content: space-between }
 .dept-name span { color: var(--faint) }
+.onode .tok, .dept-name .tok { font-size: 11px; color: var(--mute); font-variant-numeric: tabular-nums; white-space: nowrap }
 .onode { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; width: 100%; background: none; text-align: left }
 .onode:hover { background: var(--panel2) }
 .onode.ceo { background: var(--panel); border-color: var(--line); box-shadow: var(--shadow); padding: 12px 16px; width: 280px }
@@ -243,8 +246,9 @@ dialog::backdrop { background: rgba(5,7,12,.6); backdrop-filter: blur(3px) }
 </head>
 <body>
 <header>
-  <div class="logo" aria-hidden="true">a</div>
+  <svg class="logo" id="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"> <defs> <linearGradient id="logoGrad" x1="0" y1="0" x2="1" y2="1"> <stop offset="0" stop-color="#7c5cff"/> <stop offset="1" stop-color="#22d3ee"/> </linearGradient> </defs> <rect width="64" height="64" rx="16" fill="url(#logoGrad)"/> <path d="M15 43 18.5 24 27 33 32 20 37 33 45.5 24 49 43Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/> <circle cx="18.5" cy="22" r="4" fill="#fff"/> <circle cx="32" cy="17.5" r="4.5" fill="#fff"/> <circle cx="45.5" cy="22" r="4" fill="#fff"/> <rect x="15" y="46" width="34" height="5" rx="2.5" fill="#fff"/> <circle cx="24" cy="38" r="2.4" fill="#7c5cff"/> <circle cx="32" cy="38" r="2.4" fill="#5b8cf5"/> <circle cx="40" cy="38" r="2.4" fill="#22d3ee"/> </svg>
   <div class="brand">Agentic C-Suite</div>
+  <select class="team-pick" id="teamPick" aria-label="Company model" title="Company model: which team runs your idea"></select>
   <div class="file" id="fileName"></div>
   <div class="spacer"></div>
   <div class="stat"><span class="dot" style="background:var(--accent2)"></span>Working <b id="sWorking">0</b></div>
@@ -252,6 +256,7 @@ dialog::backdrop { background: rgba(5,7,12,.6); backdrop-filter: blur(3px) }
   <div class="stat"><span class="dot" style="background:var(--ok)"></span>Done <b id="sDone">0</b></div>
   <div class="stat">Hand-offs <b id="sHandoffs">0</b></div>
   <div class="stat" title="Which model handled each task">Models <b id="sModels">–</b></div>
+  <div class="stat" title="Tokens used by this run: agents are paid in tokens">Tokens <b id="sTokens">–</b></div>
   <div class="stat">Files <b id="sFiles">0</b></div>
   <div class="stat">Time <b id="sTime">0:00</b></div>
   <div class="pill" id="status" role="status" aria-live="polite">Idle</div>
@@ -271,8 +276,8 @@ dialog::backdrop { background: rgba(5,7,12,.6); backdrop-filter: blur(3px) }
     <div class="field company">
       <div class="label">Team size</div>
       <div class="seg" role="group" aria-label="Team size">
-        <button id="modeLite" aria-pressed="true">Lite · heads only</button>
-        <button id="modeFull" aria-pressed="false">Full team</button>
+        <button id="modeLite" aria-pressed="false">Lite · heads only</button>
+        <button id="modeFull" aria-pressed="true">Full team</button>
       </div>
     </div>
     <div class="field company">
@@ -394,7 +399,7 @@ dialog::backdrop { background: rgba(5,7,12,.6); backdrop-filter: blur(3px) }
 const CFG = __CONFIG__;
 const $ = id => document.getElementById(id);
 const PALETTE = ["#7c5cff","#22d3ee","#34d399","#fbbf24","#f472b6","#60a5fa","#fb923c","#a3e635","#f87171","#c084fc"];
-let depts = [], selected = new Set(), lite = true, running = false, t0 = 0, timer = null;
+let depts = [], selected = new Set(), lite = false, running = false, t0 = 0, timer = null;
 const cards = {}, fileSet = new Map();
 
 // ---------- markdown (escaped first, so model text can't inject HTML) ----------
@@ -520,7 +525,8 @@ function onDone(ev) {
 }
 
 // ---------- org chart, task list, counters ----------
-let org = { top: null, nodes: [] }, tasks = [], awaiting = null, runStarted = false;
+let org = { top: null, nodes: [] }, tasks = [], awaiting = null, runStarted = false, pay = {};  // pay: tokens per agent
+const fmtTok = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(n);
 const taskById = id => tasks.find(t => t.id === id);
 const nodeBy = key => org.nodes.find(n => n.key === key);
 const isSpecialist = n => n.boss && n.boss !== org.top;
@@ -549,8 +555,9 @@ function onode(n, cls = "") {
   const b = el("button", `onode ${cls}`); b.style.setProperty("--c", color(n.department));
   if (!inRun(n)) b.classList.add("excluded");
   b.innerHTML = `<div class="avatar">${esc(initials(n.name))}</div><div class="who"><div class="n">${esc(n.name)}</div><div class="r">${esc(n.role)}</div></div>`;
+  if (pay[n.name]) b.querySelector(".who").append(el("div", "tok", `${fmtTok(pay[n.name])} tokens`));
   if (inRun(n)) b.append(chip(state(n.name)));
-  b.setAttribute("aria-label", `${n.name}, ${inRun(n) ? state(n.name).label : "not in this run"}`);
+  b.setAttribute("aria-label", `${n.name}, ${inRun(n) ? state(n.name).label : "not in this run"}${pay[n.name] ? `, ${pay[n.name]} tokens` : ""}`);
   b.onclick = () => jumpTo(n.name);
   return b;
 }
@@ -567,7 +574,8 @@ function renderOrg() {
     const card = el("div", "dept"); card.style.setProperty("--c", color(top ? d : null));
     if (top && !selected.has(d)) card.classList.add("off");
     const counts = members.filter(inRun).length;
-    card.append(el("div", "dept-name", `${esc(d)}<span>${counts}/${members.length} in run</span>`));
+    const spent = members.reduce((a, m) => a + (pay[m.name] || 0), 0);
+    card.append(el("div", "dept-name", `${esc(d)}<span>${counts}/${members.length} in run${spent ? ` · <span class="tok">${fmtTok(spent)} tok</span>` : ""}</span>`));
     for (const h of heads) {
       card.append(onode(h));
       const team = h.manages.map(nodeBy).filter(Boolean);
@@ -625,6 +633,8 @@ function renderCounts() {
   tasks.forEach(t => { if (family(t.model)) used[family(t.model)]++; });
   const [l1, l2, l3] = $("provider").value === "claude" ? ["H", "S", "O"] : ["S", "M", "L"];
   $("sModels").textContent = tasks.some(t => t.model) ? `${l1} ${used.haiku} · ${l2} ${used.sonnet} · ${l3} ${used.opus}` : "–";
+  const spent = Object.values(pay).reduce((a, b) => a + b, 0);
+  $("sTokens").textContent = spent ? fmtTok(spent) : "–";
   $("tPending").textContent = working + (runStarted ? queued : 0) + (awaiting ? 1 : 0);
 }
 function renderAll() { renderOrg(); if (!$("tasksView").hidden || running) renderTasks(); renderCounts(); }
@@ -758,12 +768,12 @@ const tsMs = ev => ev && ev.ts ? ev.ts * 1000 : Date.now();
 function resetView() {
   $("tree").replaceChildren(); for (const k in cards) delete cards[k];
   $("summaryBody").replaceChildren(); $("summaryEmpty").hidden = false; $("emptyState").hidden = false;
-  tasks = []; awaiting = null; runStarted = true; $("approvalBar").hidden = true; document.title = "Agentic C-Suite";
+  tasks = []; pay = {}; awaiting = null; runStarted = true; $("approvalBar").hidden = true; document.title = "Agentic C-Suite";
   firstTs = lastTs = null;
 }
 function setRunning(on) {
   runActive = running = on;
-  $("run").disabled = on; $("run").textContent = on ? "Running…" : "Run"; $("stop").hidden = !on;
+  $("run").disabled = $("teamPick").disabled = on; $("run").textContent = on ? "Running…" : "Run"; $("stop").hidden = !on;
 }
 function endTasks(label) {  // tasks cut short by a stop or a crash
   tasks.filter(t => t.status === "working").forEach(t => { t.status = label; t.end = lastTs || Date.now(); });
@@ -781,6 +791,7 @@ function handle(ev) {
   else if (ev.type === "done") onDone(ev);
   else if (ev.type === "file") onFile(ev);
   else if (ev.type === "model") onModel(ev);
+  else if (ev.type === "tokens") { const t = taskById(ev.id); if (t) { pay[t.agent] = (pay[t.agent] || 0) + ev.input + ev.output; renderAll(); } }
   else if (ev.type === "approval") onApproval(ev);
   else if (ev.type === "decision") onDecision(ev);
   else if (ev.type === "final") { showSummary(ev.text, "final", "Approved by you"); setStatus("Done · approved", "ok"); showTab("summary"); }
@@ -938,7 +949,7 @@ $("run").onclick = async () => {
 $("editYaml").onclick = () => $("dlg").showModal();
 $("dlgClose").onclick = () => $("dlg").close();
 $("dlgSave").onclick = async () => {
-  const r = await fetch("/save", { method: "POST", body: JSON.stringify({ yaml: $("yaml").value }) });
+  const r = await fetch("/save", { method: "POST", body: JSON.stringify({ yaml: $("yaml").value, file: CFG.file }) });
   if (!r.ok) { setStatus("Save failed: " + await r.text(), "bad"); return; }
   applyConfig(await r.json()); $("dlg").close(); setStatus("YAML saved", "ok");
 };
@@ -992,6 +1003,10 @@ $("saveKeys").onclick = () => saveSettings();
 
 // ---------- init ----------
 $("fileName").textContent = $("dlgFile").textContent = CFG.file;
+$("favicon").href = "data:image/svg+xml," + encodeURIComponent($("logo").outerHTML);
+for (const t of CFG.teams || []) $("teamPick").append(new Option(t.label, t.file, false, t.file === CFG.file));
+$("teamPick").hidden = (CFG.teams || []).length < 2;
+$("teamPick").onchange = e => { location.href = "/?team=" + encodeURIComponent(e.target.value); };
 $("yaml").value = CFG.yaml; $("topic").value = CFG.topic; $("project").value = CFG.project;
 $("project").addEventListener("change", () => { loadFiles(); refreshRuns(); });
 const mm = $("modelMode"), pv = $("provider"), PROV = CFG.providers || {};
@@ -1017,7 +1032,7 @@ pv.value = PROV[provOf(CFG.model || "auto")] ? provOf(CFG.model || "auto") : CFG
 fillModes(["auto", "mixed"].includes(CFG.model) ? `${CFG.model}:${pv.value}` : CFG.model);
 pv.onchange = () => { fillModes(); modelHint(); };
 mm.onchange = modelHint; modelHint();
-applyConfig(CFG); setMode(true); loadFiles();
+applyConfig(CFG); setMode(false); loadFiles();
 $("zipLink").onclick = e => { if (!fileSet.size) { e.preventDefault(); setStatus("No files to download yet", ""); } else $("zipLink").href = `/zip?project=${encodeURIComponent(projectName())}`; };
 refreshProjects();
 refreshRuns(true).then(r => {  // follow the active run; otherwise start on the project list

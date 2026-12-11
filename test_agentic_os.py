@@ -212,6 +212,17 @@ assert "agentic-os" in page and '"Engineering"' in page and '"org"' in page and 
 post = lambda path, d: urllib.request.urlopen(urllib.request.Request(base + path, json.dumps(d).encode()))
 get_json = lambda path: json.loads(urllib.request.urlopen(base + path).read())
 
+# company switcher: team files beside the starting one; the page and /save follow the chosen one
+(tmp / "agency.yaml").write_text("roles:\n  writer:\n    role: Writer\n    goal: write\n")
+(tmp / "notes.yaml").write_text("just: data\n")  # no roles: not a team
+assert '"teams"' in page and "agency.yaml" in urllib.request.urlopen(base + "/").read().decode()
+agency_page = urllib.request.urlopen(base + "/?team=agency.yaml").read().decode()
+assert '"file": "agency.yaml"' in agency_page and "notes.yaml" not in agency_page
+assert '"file": "co.yaml"' in urllib.request.urlopen(base + "/?team=../etc/passwd").read().decode()
+post("/save", {"yaml": "roles:\n  writer:\n    role: Editor\n    goal: edit\n", "file": "agency.yaml"})
+assert "Editor" in (tmp / "agency.yaml").read_text() and "Editor" not in (tmp / "co.yaml").read_text()
+(tmp / "agency.yaml").unlink(); (tmp / "notes.yaml").unlink()
+
 
 def http_error(fn):
     try:
@@ -249,7 +260,7 @@ def answer(ev):  # play the human: ask for changes once, then approve
 evs = follow(run1, answer)
 types = [e["type"] for e in evs]
 assert types.count("approval") == 2 and types[-1] == "final", types
-assert [e["agent"] for e in evs if e["type"] == "start"] == ["CEAO", "HR Head", "Recruiter", "CEAO", "HR Head", "Recruiter"]
+assert [e["agent"] for e in evs if e["type"] == "start"] == ["CEAO", "HR Head", "Recruiter", "Payroll & Benefits Specialist"] * 2
 revision = [e for e in evs if e["type"] == "start" and e["agent"] == "CEAO"][1]
 assert "cheaper please" in revision["text"] and revision["depth"] == 0
 assert [e["approved"] for e in evs if e["type"] == "decision"] == [False, True]
@@ -317,7 +328,7 @@ assert projs["ui-test"]["latest"]["status"] == "approved" and projs["ui-test"]["
 st2 = projs["stop-test"]["latest"]
 assert st2["id"] == run2 and st2["failed"] == 0 and st2["stopped"] >= 1 and st2["done"] == st2["total"], st2
 c = projs["ui-test"]["latest"]
-assert c["total"] == c["done"] == 6 and c["working"] == 0
+assert c["total"] == c["done"] == 8 and c["working"] == 0
 assert http_error(lambda: post("/projects", {"name": "  "})) == 400
 post("/projects", {"name": "fresh-idea", "topic": "A thing"})
 fresh = next(p for p in get_json("/projects")["projects"] if p["name"] == "fresh-idea")
@@ -449,13 +460,27 @@ shutil.rmtree(kdir)
 # --- a reply given next to a tool call is kept when the model then ends with an empty turn
 class TwoSteps(FakeRunner):
     def __iter__(self):
-        yield NS(stop_reason="tool_use", stop_details=None, content=[NS(type="text", text="the report"), NS(type="tool_use")])
-        yield NS(stop_reason="end_turn", stop_details=None, content=[])
-saved = agentic_os._client
+        yield NS(stop_reason="tool_use", stop_details=None, content=[NS(type="text", text="the report"), NS(type="tool_use")],
+                 usage=NS(input_tokens=100, output_tokens=20, cache_read_input_tokens=50))
+        yield NS(stop_reason="end_turn", stop_details=None, content=[], usage=NS(input_tokens=200, output_tokens=5))
+saved, seen = agentic_os._client, []
 agentic_os._client = NS(beta=NS(messages=NS(tool_runner=lambda **kw: TwoSteps(None))))
+agentic_os.on_event = seen.append
 try:
     assert Agent(name="R", role="r", goal="g", model="claude-opus-5-5", verbose=False).start("x") == "the report"
 finally:
-    agentic_os._client = saved
+    agentic_os._client, agentic_os.on_event = saved, None
+# agents are paid in tokens: one event per model call, summed over its steps, charged to the running agent
+start = next(e for e in seen if e["type"] == "start")
+assert [(e["id"], e["input"], e["output"]) for e in seen if e["type"] == "tokens"] == [(start["id"], 350, 25)]
+
+# --- every company model in examples/ loads, full and lite, and only manages roles that exist
+import yaml
+for f in Path("examples").glob("*.yaml"):
+    cfg = yaml.safe_load(f.read_text()) or {}
+    if not cfg.get("roles"):
+        continue
+    assert all(m in cfg["roles"] for r in cfg["roles"].values() for m in r.get("manages", [])), f
+    assert from_yaml(f, verbose=False).agents and from_yaml(f, verbose=False, lite=True).agents, f
 
 print("ok")

@@ -142,6 +142,21 @@ def make_handler(yaml_path, store=None, gateway=None):
     store.mark_interrupted()
     runner = Runner(yaml_path, store)
 
+    def teams():
+        """Team files beside the starting one (a YAML with `roles:`), for the company switcher."""
+        out = []
+        for f in sorted(yaml_path.parent.glob("*.yaml"), key=lambda f: (f != yaml_path, f.name)):  # starting team first
+            try:
+                cfg = yaml.safe_load(f.read_text()) or {}
+            except yaml.YAMLError:
+                continue
+            if isinstance(cfg, dict) and cfg.get("roles"):
+                out.append({"file": f.name, "label": cfg.get("title") or f.stem.replace("_", " ").capitalize()})
+        return out
+
+    def team_path(name):
+        return yaml_path.parent / name if name in {t["file"] for t in teams()} else yaml_path
+
     def workspace(project):
         ws = (yaml.safe_load(yaml_path.read_text()) or {}).get("workspace")
         return (yaml_path.parent / ws.replace("{project}", agentic_os.slug(project))).resolve() if ws else None
@@ -188,8 +203,9 @@ def make_handler(yaml_path, store=None, gateway=None):
             url = urlparse(self.path)
             q = {k: v[0] for k, v in parse_qs(url.query).items()}
             if url.path == "/":
-                text = yaml_path.read_text()
-                cfg = config(yaml_path, text) | {"yaml": text, "file": yaml_path.name}
+                path = team_path(q.get("team"))
+                text = path.read_text()
+                cfg = config(path, text) | {"yaml": text, "file": path.name, "teams": teams()}
                 return self._send(200, PAGE.read_text().replace("__CONFIG__", json.dumps(cfg).replace("</", "<\\/")),
                                   "text/html; charset=utf-8")
             if url.path == "/settings":
@@ -323,7 +339,7 @@ def make_handler(yaml_path, store=None, gateway=None):
                     cfg = config(yaml_path, d["yaml"])
                 except yaml.YAMLError as e:
                     return self._send(400, f"YAML error: {e}")
-                yaml_path.write_text(d["yaml"])
+                team_path(d.get("file")).write_text(d["yaml"])
                 return self._json(cfg)
             self.send_error(404)
 

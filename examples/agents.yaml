@@ -1,4 +1,5 @@
 framework: agentdas
+title: Research crew
 topic: the state of open-source AI agent frameworks
 process: sequential   # or: hierarchical
 roles:

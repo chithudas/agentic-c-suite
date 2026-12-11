@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/logo.svg" width="88" alt="Agentic C-Suite logo">
+
 # Agentic C-Suite
 
 **Your AI mini-factory. Put an idea in, get finished work out.**
@@ -18,7 +20,7 @@ and you approve the final result, on NVIDIA, Claude, OpenAI or any model you plu
 
 ## Why Agentic C-Suite
 
-- **A real org chart, not a chain.** CEAO → 9 department heads → 20 specialists (engineering, legal, finance,
+- **A real org chart, not a chain.** CEAO → 9 department heads → 21 specialists (engineering, legal, finance,
   security, sales, marketing, HR…). Managers delegate, review, send work back and decide.
 - **Parallel by default.** Independent work goes out at once; a per-provider request cap keeps you under rate limits.
 - **Smart model switching.** A small model rates every task and sends it to the provider's cheap, mid or top
@@ -45,14 +47,22 @@ No servers or database to set up. One `pip install`, one command, one browser ta
 
 ## Company models
 
-The first company model is a **software company**. More are on the way.
+Six ready-made companies, all in `examples/`. More are on the way.
 
-| Company model | What it produces | Status |
+| Company model | What it produces | Agents |
 |---|---|---|
-| **Software company** (`examples/software_company.yaml`) | Product spec, UX, architecture, code, tests, security review, legal and finance notes, launch plan. 30 roles: CEAO → 9 department heads → 20 specialists | ✅ Available |
-| Marketing agency (`examples/agency.yaml`) | Strategy → research → copy → edit, as a simple pipeline | ✅ Starter example |
-| Research crew (`examples/agents.yaml`) | Researched write-up on any topic | ✅ Starter example |
-| More company models | New ready-made teams for other kinds of work | 🚧 Coming |
+| **Software company** (`software_company.yaml`) | Product spec, UX, architecture, code, tests, security review, legal and finance notes, launch plan | 31 |
+| **Education company** (`education_company.yaml`) | Curriculum map, assessments, learning design, student-privacy review (FERPA, COPPA), school pilot plan, plus the app | 26 |
+| **Health company** (`health_company.yaml`) | Clinical workflow and hazard log, HIPAA checklist, FHIR mapping, regulatory assessment, plus clinic operations: insurance verification, billing and coding, patient collections, administration and medical records, medicine procurement and inventory, medical waste management | 39 |
+| **ERP company** (`erp_company.yaml`) | Finance and supply-chain process maps, integrations, data migration, segregation of duties, go-live plan, plus the app | 28 |
+| **Telecom company** (`telecom_company.yaml`) | Network design and NOC runbook, billing engine, SIM-swap and fraud controls, telecom regulatory checklist, plus the app | 29 |
+| **Communication company** (`communication_company.yaml`) | Mail ingestion and parsing, classification and routing, SPF/DKIM/DMARC deliverability, phishing review, plus the app | 28 |
+| Marketing agency (`agency.yaml`) | Strategy → research → copy → edit, as a simple pipeline | 4 |
+| Research crew (`agents.yaml`) | Researched write-up on any topic | 2 |
+
+Every company also has HR: hiring, payroll and benefits. Pick one from the **company switcher** at the top
+of the app. Each company is led by a **CEAO** (Chief
+Executive Agentic Officer) and an agentic C-suite of department heads with their specialists.
 
 ⭐ **Star** the repo and click **Watch → Custom → Releases** to hear when a new company model ships.
 A company model is a single YAML file, so you can also build your own today (see [Company teams](#company-teams-examplessoftware_companyyaml)).
@@ -170,7 +180,7 @@ Agent(instructions="You are a helpful assistant", tools=["web_search"]).start("L
 agentic-os examples/agents.yaml --topic "AI agents in healthcare"
 agentic-os "Explain RAG in 3 bullets" --web
 agentic-os ui examples/agents.yaml      # web UI on http://127.0.0.1:8000
-agentic-os ui examples/software_company.yaml   # 30-role company: CEAO -> 9 heads -> 20 specialists
+agentic-os ui examples/software_company.yaml   # 31-role company: CEAO -> 9 heads -> 21 specialists
 ```
 
 ### Company teams (`examples/software_company.yaml`)
