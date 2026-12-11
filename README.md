@@ -2,13 +2,15 @@
 
 # agentic-os
 
-**Run a whole AI company from one idea.**
-A CEO agent plans the work, department heads hand it to specialists, everyone works in parallel,
+**Your AI mini-factory. Put an idea in, get finished work out.**
+
+Run a whole AI company from one idea. A CEO agent plans the work, department heads hand it to specialists, everyone works in parallel,
 and you approve the final result, on NVIDIA, Claude, OpenAI or any model you plug in.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Providers](https://img.shields.io/badge/models-NVIDIA%20%7C%20Claude%20%7C%20OpenAI-76b900)
+[![Watch for new company models](https://img.shields.io/github/watchers/chithudas/agentic-os?style=social&label=Watch%20for%20new%20models)](https://github.com/chithudas/agentic-os/subscription)
 
 ![agentic-os demo: a CEO agent delegating to Product and Marketing teams in the live org chart](docs/demo.gif)
 
@@ -29,6 +31,42 @@ and you approve the final result, on NVIDIA, Claude, OpenAI or any model you plu
 - **Projects.** Many projects side by side, each with its own folder, runs, task progress and files you can
   read, edit and download.
 - **Tiny and hackable.** Plain Python and one HTML page. Teams are YAML; tools are plain functions.
+
+## A mini-factory that's easy to use
+
+agentic-os works like a small factory on your laptop. You don't write prompts or wire up agents yourself.
+
+1. **Pick a company model.** A ready-made team with its roles, departments and hand-offs already set up.
+2. **Type your idea.** One sentence is enough, for example *"a shared to-do list app for small teams"*.
+3. **Press Run.** Watch the org chart light up as work moves from desk to desk.
+4. **Approve.** Review the result, send it back with changes, or approve it. Download the files.
+
+No servers or database to set up. One `pip install`, one command, one browser tab.
+
+## Company models
+
+The first company model is a **software company**. More are on the way.
+
+| Company model | What it produces | Status |
+|---|---|---|
+| **Software company** (`examples/software_company.yaml`) | Product spec, UX, architecture, code, tests, security review, legal and finance notes, launch plan. 30 roles: CEO → 9 department heads → 20 specialists | ✅ Available |
+| Marketing agency (`examples/agency.yaml`) | Strategy → research → copy → edit, as a simple pipeline | ✅ Starter example |
+| Research crew (`examples/agents.yaml`) | Researched write-up on any topic | ✅ Starter example |
+| More company models | New ready-made teams for other kinds of work | 🚧 Coming |
+
+⭐ **Star** the repo and click **Watch → Custom → Releases** to hear when a new company model ships.
+A company model is a single YAML file, so you can also build your own today (see [Company teams](#company-teams-examplessoftware_companyyaml)).
+
+## Quick start
+
+```bash
+git clone https://github.com/chithudas/agentic-os && cd agentic-os
+pip install -e ".[gateway]"
+agentic-os ui examples/software_company.yaml     # opens http://127.0.0.1:8000
+```
+
+Open **Settings**, paste a free [NVIDIA API key](https://build.nvidia.com/settings/api-keys) (or a Claude /
+OpenAI key), type your idea, press **Run**.
 
 ## How it fits together
 
@@ -112,17 +150,6 @@ sequenceDiagram
 - **Edit the output.** The **Files** tab lets you read, edit and download every file the team wrote, or the
   whole project as a zip.
 - **Stop any time.** **Stop** halts after the current model call; nothing is lost.
-
-## Quick start
-
-```bash
-git clone https://github.com/chithudas/agentic-os && cd agentic-os
-pip install -e ".[gateway]"
-agentic-os ui examples/software_company.yaml     # opens http://127.0.0.1:8000
-```
-
-Open **Settings**, paste a free [NVIDIA API key](https://build.nvidia.com/settings/api-keys) (or a Claude /
-OpenAI key), type your idea, press **Run**.
 
 ## Library at a glance
 
