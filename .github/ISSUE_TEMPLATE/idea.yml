@@ -1,0 +1,29 @@
+name: Submit an idea
+description: Suggest a feature, a new company model, or a new provider.
+title: "[Idea] "
+labels: [idea]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas shape what gets built next. New company models (a law firm? a restaurant group?) are especially welcome.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of idea?
+      options: [New company model, New feature, New model provider, Better docs or examples, Something else]
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What should it do, and who would it help?
+    validations:
+      required: true
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Want to help build it?
+      options:
+        - label: I'd like to work on this

@@ -232,10 +232,28 @@ Defaults: model `claude-opus-5-5`, server-side refusal fallback enabled (`fallba
 
 Check: `python3 test_agentic_os.py` (offline, no API calls).
 
-## Author
+## Contribute
 
-Created by [**chithudas**](https://github.com/chithudas). If Agentic C-Suite is useful to you, a ⭐ on GitHub helps
-others find it. Issues and pull requests are welcome.
+Contributions of every size are welcome: a new company model, a provider, a bug fix, better docs.
+See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
+
+- 💡 [Submit an idea](https://github.com/chithudas/agentic-c-suite/issues/new?template=idea.yml)
+- 💬 [Send feedback](https://github.com/chithudas/agentic-c-suite/issues/new?template=feedback.yml)
+
+## Help it grow
+
+Agentic C-Suite is a one-person open-source project, and it grows by word of mouth. If it saved you time
+or sparked an idea, a few small things make a big difference:
+
+- ⭐ Star the repo, so others can find it
+- Share what you built with it: a post, a demo, a screenshot of your org chart
+- Mention it to a friend, a team or a community that would enjoy it
+- Write about it, or show it in a talk or a video, and send me the link so I can share it too
+
+## Contact
+
+Created by [**chithudas**](https://github.com/chithudas). Questions, feedback, partnerships or just saying hi:
+**[chithudas@gmail.com](mailto:chithudas@gmail.com)**
 
 ## License
 

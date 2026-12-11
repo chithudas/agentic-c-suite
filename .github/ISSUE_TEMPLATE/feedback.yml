@@ -1,0 +1,28 @@
+name: Send feedback
+description: Tell us what worked, what didn't, or what felt confusing.
+title: "[Feedback] "
+labels: [feedback]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying Agentic C-Suite! Every note helps. Prefer email? Write to chithudas@gmail.com.
+  - type: dropdown
+    id: area
+    attributes:
+      label: What is it about?
+      options: [Getting started, The UI, Smart model switching, Approval and editing, A company model, Docs, Something else]
+    validations:
+      required: true
+  - type: textarea
+    id: feedback
+    attributes:
+      label: Your feedback
+      description: What happened, and what did you expect? Screenshots welcome.
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Provider and company model (optional)
+      placeholder: e.g. NVIDIA, Software company, full team
