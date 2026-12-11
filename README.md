@@ -40,7 +40,7 @@ flowchart TB
     runner --> ceo["CEO agent"]
     ceo -->|delegate / delegate_parallel| heads["Department heads<br/>Product · Engineering · Legal · Finance · ..."]
     heads -->|delegate| specs["Specialists<br/>PM · Backend · Frontend · QA · ..."]
-    specs -->|write_file / read_file| ws[("Project folder<br/>output/&lt;project&gt;")]
+    specs -->|write_file / read_file| ws[("Project folder<br/>output/your-project")]
     ceo & heads & specs --> router{"Smart router<br/>simple · standard · complex"}
     router --> claude["Claude<br/>Haiku · Sonnet · Opus"]
     router --> gw["LiteLLM gateway<br/>(started for you)"]
