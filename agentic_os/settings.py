@@ -129,7 +129,7 @@ class Gateway:
         return {"keys": {env: bool(keys.get(env)) for env in key_names(providers).values() if env},
                 "providers": {n: {"label": p.get("label", n), "key": env, "signup": p.get("signup", "")}
                               for n, env in key_names(providers).items() for p in [providers[n]]},
-                "provider": agentic_os.DEFAULT_PROVIDER, "gateway": self.status, "keys_file": str(self.keys_path)}
+                "provider": agentic_os.DEFAULT_PROVIDER, "gateway": self.status, "keys_file": str(self.keys_path).replace(str(Path.home()), "~", 1)}
 
     def start(self):
         with self.lock:
