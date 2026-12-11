@@ -483,7 +483,7 @@ class Agents:
     def _hierarchical(self, prompt):
         prompt = prompt or self.brief
         plan = "\n".join(f"- {t.description} (expected: {t.expected_output or 'n/a'})" for t in self.tasks)
-        if self.manager:  # a named top role (e.g. CEO) whose team comes from `manages:`
+        if self.manager:  # a named top role (e.g. CEAO) whose team comes from `manages:`
             self._finisher = self.manager
             return self.manager.start(prompt + (f"\n\nTasks:\n{plan}" if plan else ""))
         self._finisher = self._generic_manager()

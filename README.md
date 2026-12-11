@@ -1,24 +1,24 @@
 <div align="center">
 
-# agentic-os
+# Agentic C-Suite
 
 **Your AI mini-factory. Put an idea in, get finished work out.**
 
-Run a whole AI company from one idea. A CEO agent plans the work, department heads hand it to specialists, everyone works in parallel,
+Run a whole AI company from one idea. A CEAO agent plans the work, department heads hand it to specialists, everyone works in parallel,
 and you approve the final result, on NVIDIA, Claude, OpenAI or any model you plug in.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Providers](https://img.shields.io/badge/models-NVIDIA%20%7C%20Claude%20%7C%20OpenAI-76b900)
-[![Watch for new company models](https://img.shields.io/github/watchers/chithudas/agentic-os?style=social&label=Watch%20for%20new%20models)](https://github.com/chithudas/agentic-os/subscription)
+[![Watch for new company models](https://img.shields.io/github/watchers/chithudas/agentic-c-suite?style=social&label=Watch%20for%20new%20models)](https://github.com/chithudas/agentic-c-suite/subscription)
 
-![agentic-os demo: a CEO agent delegating to Product and Marketing teams in the live org chart](docs/demo.gif)
+![Agentic C-Suite demo: a CEAO agent delegating to Product and Marketing teams in the live org chart](docs/demo.gif)
 
 </div>
 
-## Why agentic-os
+## Why Agentic C-Suite
 
-- **A real org chart, not a chain.** CEO → 9 department heads → 20 specialists (engineering, legal, finance,
+- **A real org chart, not a chain.** CEAO → 9 department heads → 20 specialists (engineering, legal, finance,
   security, sales, marketing, HR…). Managers delegate, review, send work back and decide.
 - **Parallel by default.** Independent work goes out at once; a per-provider request cap keeps you under rate limits.
 - **Smart model switching.** A small model rates every task and sends it to the provider's cheap, mid or top
@@ -34,7 +34,7 @@ and you approve the final result, on NVIDIA, Claude, OpenAI or any model you plu
 
 ## A mini-factory that's easy to use
 
-agentic-os works like a small factory on your laptop. You don't write prompts or wire up agents yourself.
+Agentic C-Suite works like a small factory on your laptop. You don't write prompts or wire up agents yourself.
 
 1. **Pick a company model.** A ready-made team with its roles, departments and hand-offs already set up.
 2. **Type your idea.** One sentence is enough, for example *"a shared to-do list app for small teams"*.
@@ -49,7 +49,7 @@ The first company model is a **software company**. More are on the way.
 
 | Company model | What it produces | Status |
 |---|---|---|
-| **Software company** (`examples/software_company.yaml`) | Product spec, UX, architecture, code, tests, security review, legal and finance notes, launch plan. 30 roles: CEO → 9 department heads → 20 specialists | ✅ Available |
+| **Software company** (`examples/software_company.yaml`) | Product spec, UX, architecture, code, tests, security review, legal and finance notes, launch plan. 30 roles: CEAO → 9 department heads → 20 specialists | ✅ Available |
 | Marketing agency (`examples/agency.yaml`) | Strategy → research → copy → edit, as a simple pipeline | ✅ Starter example |
 | Research crew (`examples/agents.yaml`) | Researched write-up on any topic | ✅ Starter example |
 | More company models | New ready-made teams for other kinds of work | 🚧 Coming |
@@ -60,7 +60,7 @@ A company model is a single YAML file, so you can also build your own today (see
 ## Quick start
 
 ```bash
-git clone https://github.com/chithudas/agentic-os && cd agentic-os
+git clone https://github.com/chithudas/agentic-c-suite && cd agentic-c-suite
 pip install -e ".[gateway]"
 agentic-os ui examples/software_company.yaml     # opens http://127.0.0.1:8000
 ```
@@ -75,7 +75,7 @@ flowchart TB
     you(["You: idea + approval"]) --> ui["Browser UI<br/>Projects · Org chart · Tasks · Files · Settings"]
     ui --> runner["Runner"]
     runner <--> db[("SQLite checkpoints<br/>events · memory · task outputs")]
-    runner --> ceo["CEO agent"]
+    runner --> ceo["CEAO agent"]
     ceo -->|delegate / delegate_parallel| heads["Department heads<br/>Product · Engineering · Legal · Finance · ..."]
     heads -->|delegate| specs["Specialists<br/>PM · Backend · Frontend · QA · ..."]
     specs -->|write_file / read_file| ws[("Project folder<br/>output/your-project")]
@@ -122,28 +122,28 @@ flowchart LR
 
 ## You approve, you steer
 
-Agents never ship without you. When the CEO finishes, the run pauses with a **Final result ready for your
+Agents never ship without you. When the CEAO finishes, the run pauses with a **Final result ready for your
 approval** banner.
 
 ```mermaid
 sequenceDiagram
     participant You
-    participant CEO
+    participant CEAO
     participant Team
-    CEO->>Team: delegate work (in parallel)
-    Team-->>CEO: reports + files
-    CEO->>You: final result (run pauses, checkpointed)
+    CEAO->>Team: delegate work (in parallel)
+    Team-->>CEAO: reports + files
+    CEAO->>You: final result (run pauses, checkpointed)
     alt Request changes
-        You->>CEO: "Add dark mode, shorten the PRD"
-        CEO->>Team: hand rework to the right owners
-        Team-->>CEO: updated work
-        CEO->>You: revised result (round 2, 3, ...)
+        You->>CEAO: "Add dark mode, shorten the PRD"
+        CEAO->>Team: hand rework to the right owners
+        Team-->>CEAO: updated work
+        CEAO->>You: revised result (round 2, 3, ...)
     else Approve
-        You->>CEO: Approve
+        You->>CEAO: Approve
     end
 ```
 
-- **Request changes** as many rounds as you like; the CEO hands each fix back to whoever owns it.
+- **Request changes** as many rounds as you like; the CEAO hands each fix back to whoever owns it.
 - **Safe to walk away.** A result waiting for approval survives restarts; **Resume** brings the banner back.
 - **Edit the instructions.** **Edit team YAML** in the sidebar opens the whole team: every role's goal,
   backstory, instructions, who manages whom, tasks and models. Change it and save; the next run uses it.
@@ -170,7 +170,7 @@ Agent(instructions="You are a helpful assistant", tools=["web_search"]).start("L
 agentic-os examples/agents.yaml --topic "AI agents in healthcare"
 agentic-os "Explain RAG in 3 bullets" --web
 agentic-os ui examples/agents.yaml      # web UI on http://127.0.0.1:8000
-agentic-os ui examples/software_company.yaml   # 30-role company: CEO -> 9 heads -> 20 specialists
+agentic-os ui examples/software_company.yaml   # 30-role company: CEAO -> 9 heads -> 20 specialists
 ```
 
 ### Company teams (`examples/software_company.yaml`)
@@ -224,7 +224,7 @@ Check: `python3 test_agentic_os.py` (offline, no API calls).
 
 ## Author
 
-Created by [**chithudas**](https://github.com/chithudas). If agentic-os is useful to you, a ⭐ on GitHub helps
+Created by [**chithudas**](https://github.com/chithudas). If Agentic C-Suite is useful to you, a ⭐ on GitHub helps
 others find it. Issues and pull requests are welcome.
 
 ## License

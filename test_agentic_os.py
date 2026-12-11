@@ -145,13 +145,13 @@ co.start()
 agentic_os.on_event = None
 starts = {e["id"]: e for e in events if e["type"] == "start"}
 by_name = {e["agent"]: e for e in starts.values()}
-assert set(by_name) == {"CEO", "CTO", "General Counsel", "Backend Dev", "Frontend Dev", "DevOps", "QA Engineer",
+assert set(by_name) == {"CEAO", "CTAO", "General Counsel", "Backend Dev", "Frontend Dev", "DevOps", "QA Engineer",
                         "Tech Writer", "Contracts Counsel", "Compliance Officer"}, set(by_name)
-assert by_name["CEO"]["depth"] == 0 and by_name["CTO"]["depth"] == 1 and by_name["Backend Dev"]["depth"] == 2
-assert starts[by_name["Backend Dev"]["parent"]]["agent"] == "CTO"
+assert by_name["CEAO"]["depth"] == 0 and by_name["CTAO"]["depth"] == 1 and by_name["Backend Dev"]["depth"] == 2
+assert starts[by_name["Backend Dev"]["parent"]]["agent"] == "CTAO"
 assert starts[by_name["Contracts Counsel"]["parent"]]["agent"] == "General Counsel"
 ws = tmp / "output" / "demo-app"
-assert (ws / "backend-dev.md").exists() and (ws / "ceo.md").exists()
+assert (ws / "backend-dev.md").exists() and (ws / "ceao.md").exists()
 assert len([e for e in events if e["type"] == "done"]) == len(starts)
 
 # --- smart model routing
@@ -181,10 +181,10 @@ assert calls[-1]["model"] == "claude-sonnet-5-5" and "output_config" not in call
 agentic_os.on_event = None
 co_auto = from_yaml("examples/software_company.yaml", verbose=False)
 assert all(a.model == "auto" for a in co_auto.agents)
-assert next(a for a in co_auto.agents if a.name == "CEO").min_tier == "complex"
+assert next(a for a in co_auto.agents if a.name == "CEAO").min_tier == "complex"
 co_mixed = from_yaml("examples/software_company.yaml", verbose=False, model_mode="mixed")
 assert {a.name: a.model for a in co_mixed.agents}["Backend Dev"] == "claude-sonnet-5-5"
-assert {a.name: a.model for a in co_mixed.agents}["CTO"] == "claude-opus-5-5"
+assert {a.name: a.model for a in co_mixed.agents}["CTAO"] == "claude-opus-5-5"
 
 # --- approval loop in the framework: the agent that finished revises until approved
 answers = iter([(False, "more detail"), (True, "")])
@@ -196,7 +196,7 @@ assert len(appr.agents[0].history) == 4  # revision kept the earlier turn as con
 
 # --- lite: no specialists; heads carry their team's instructions
 lite = from_yaml(tmp / "co.yaml", verbose=False, lite=True)
-assert len(lite.agents) == 10 and "Backend Dev:" in next(a for a in lite.agents if a.name == "CTO").instructions
+assert len(lite.agents) == 10 and "Backend Dev:" in next(a for a in lite.agents if a.name == "CTAO").instructions
 
 # --- ui: page, background runs + /stream, approval, stop/resume, checkpoints, files
 import time
@@ -249,22 +249,22 @@ def answer(ev):  # play the human: ask for changes once, then approve
 evs = follow(run1, answer)
 types = [e["type"] for e in evs]
 assert types.count("approval") == 2 and types[-1] == "final", types
-assert [e["agent"] for e in evs if e["type"] == "start"] == ["CEO", "HR Head", "Recruiter", "CEO", "HR Head", "Recruiter"]
-revision = [e for e in evs if e["type"] == "start" and e["agent"] == "CEO"][1]
+assert [e["agent"] for e in evs if e["type"] == "start"] == ["CEAO", "HR Head", "Recruiter", "CEAO", "HR Head", "Recruiter"]
+revision = [e for e in evs if e["type"] == "start" and e["agent"] == "CEAO"][1]
 assert "cheaper please" in revision["text"] and revision["depth"] == 0
 assert [e["approved"] for e in evs if e["type"] == "decision"] == [False, True]
-ceo_id = next(e for e in evs if e.get("agent") == "CEO")["id"]
+ceo_id = next(e for e in evs if e.get("agent") == "CEAO")["id"]
 assert next(e for e in evs if e["type"] == "model" and e["id"] == ceo_id)["model"] == "claude-opus-5-5"  # min_tier
 assert all("seq" in e and "ts" in e for e in evs)
 # checkpoints: status, memory per agent, replay after the fact
 runs = get_json("/runs")
 assert runs["active"] is None and runs["runs"][0]["id"] == run1 and runs["runs"][0]["status"] == "approved"
-assert len(H.store.memory(run1)["CEO"]) == 4  # two CEO turns saved
+assert len(H.store.memory(run1)["CEAO"]) == 4  # two CEAO turns saved
 assert [e["type"] for e in follow(run1, lambda e: None)] == types  # a finished run replays from the db
 
 # files: list, read, edit, download, zip, and nothing outside the project
 files = get_json("/files?project=ui-test")
-assert {"recruiter.md", "hr-head.md", "ceo.md"} <= {f["path"] for f in files}
+assert {"recruiter.md", "hr-head.md", "ceao.md"} <= {f["path"] for f in files}
 assert urllib.request.urlopen(base + "/file?project=ui-test&path=recruiter.md").read() == b"x"
 post("/file", {"project": "ui-test", "path": "recruiter.md", "content": "edited"})
 dl = urllib.request.urlopen(base + "/download?project=ui-test&path=recruiter.md")
@@ -296,7 +296,7 @@ assert json.loads(post("/resume", {"run": run2}).read())["run"] == run2
 evs3 = follow(run2, lambda e: post("/approve", {"run": run2, "approved": True}))
 assert evs3[-1]["type"] == "final" and H.store.get(run2)["status"] == "approved", evs3[-3:]
 assert any(e["type"] == "resumed" for e in evs3)
-ceo_resumed = next(c for c in calls if c["system"].startswith("You are CEO"))
+ceo_resumed = next(c for c in calls if c["system"].startswith("You are CEAO"))
 assert agentic_os.RESUME_HEADER in ceo_resumed["messages"][-1]["content"]
 assert "General Counsel finished" in ceo_resumed["messages"][-1]["content"]
 gc_call = next(c for c in calls if c["system"].startswith("You are General Counsel"))
@@ -368,7 +368,7 @@ finally:
 # --- managers get the delegation rule; specialists don't
 co = from_yaml(Path("examples/software_company.yaml"), topic="T", verbose=False, project="note-test")
 roles = {a.name: a for a in co.agents}
-assert agentic_os.MANAGER_NOTE in roles["CTO"].instructions and agentic_os.MANAGER_NOTE in roles["CEO"].instructions
+assert agentic_os.MANAGER_NOTE in roles["CTAO"].instructions and agentic_os.MANAGER_NOTE in roles["CEAO"].instructions
 assert agentic_os.MANAGER_NOTE not in roles["Backend Dev"].instructions
 # --- the per-provider cap: never more than n requests in flight, however many threads ask
 import time as _t

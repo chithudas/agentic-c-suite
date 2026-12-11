@@ -5,27 +5,27 @@ manager: ceo
 project: teamtodo
 model: auto        # route each task to Haiku / Sonnet / Opus by difficulty (or a model id, or `mixed`)
 workspace: output/{project}
-# Hierarchy: CEO -> 9 department heads (manages:) -> 15 specialists.
+# Hierarchy: CEAO -> 9 department heads (manages:) -> 15 specialists.
 # Lite mode drops specialists; each head then does their team's work.
 # Default stack for code: Python FastAPI + SQLite backend, plain HTML/CSS/JS frontend, pytest.
 
 roles:
   ceo:
-    name: CEO
-    role: Chief Executive Officer of a small software company
+    name: CEAO
+    role: Chief Executive Agentic Officer of a small software company
     goal: Turn the client's idea into a built, secured, legally reviewed product that is ready to launch
     min_tier: complex   # runs the whole company: always the strongest model
     manages: [coo, cpo, cto, ciso, cfo, general_counsel, vp_sales, cmo, hr_head]
     instructions: |
       The client's idea is in the first message. Run the company in three phases, in order:
-      PHASE 1 PLAN: COO (market analysis, business model, roadmap), then CPO (requirements, UX),
-        then CFO (first budget and financial model).
-      PHASE 2 BUILD: CTO (architecture, code, tests, docs), CISO (network design, security review),
+      PHASE 1 PLAN: COAO (market analysis, business model, roadmap), then CPAO (requirements, UX),
+        then CFAO (first budget and financial model).
+      PHASE 2 BUILD: CTAO (architecture, code, tests, docs), CISAO (network design, security review),
         General Counsel (open-source license audit, privacy compliance of the design).
-        If the CISO reports a critical security issue, send the findings to the CTO once (the CTO has the
-        developers fix them; it does not rewrite code itself), then have the CISO re-check.
-      PHASE 3 LAUNCH: VP Sales (pricing, pitch, support), CMO (brand, launch plan, press release),
-        General Counsel (terms of service, privacy policy, contracts), CFO (approve pricing and budget),
+        If the CISAO reports a critical security issue, send the findings to the CTAO once (the CTAO has the
+        developers fix them; it does not rewrite code itself), then have the CISAO re-check.
+      PHASE 3 LAUNCH: VP Sales (pricing, pitch, support), CMAO (brand, launch plan, press release),
+        General Counsel (terms of service, privacy policy, contracts), CFAO (approve pricing and budget),
         HR Head (org chart, hiring plan).
       Give each head a clear, self-contained task that names the product and the files to read.
       Use at most 2 hand-offs per head. Do not do department work yourself.
@@ -34,9 +34,9 @@ roles:
 
   # ---------------- Business ----------------
   coo:
-    name: COO
+    name: COAO
     department: Business
-    role: Chief Operating Officer
+    role: Chief Operating Agentic Officer
     goal: Decide whether and how the business works, and plan how it runs
     manages: [business_analyst, project_manager]
     instructions: |
@@ -66,9 +66,9 @@ roles:
 
   # ---------------- Product ----------------
   cpo:
-    name: CPO
+    name: CPAO
     department: Product
-    role: Chief Product Officer
+    role: Chief Product Agentic Officer
     goal: Define exactly what version 1 is
     manages: [product_manager, ux_designer]
     instructions: |
@@ -97,9 +97,9 @@ roles:
 
   # ---------------- Engineering ----------------
   cto:
-    name: CTO
+    name: CTAO
     department: Engineering
-    role: Chief Technology Officer
+    role: Chief Technology Agentic Officer
     goal: Ship working, tested, documented code for version 1
     min_tier: complex
     tools: [web_search]
@@ -110,7 +110,7 @@ roles:
       response, errors), and the file layout. Then hand off in order: Backend Dev, Frontend Dev,
       DevOps, QA Engineer, Tech Writer. Read their files and send back fixes if the code does not
       match the architecture (at most 2 review rounds per person). Fix critical QA bugs via the
-      developer who owns the file. Security findings from the CEO/CISO: group them by owner (server
+      developer who owns the file. Security findings from the CEAO/CISAO: group them by owner (server
       and auth code -> Backend Dev, UI -> Frontend Dev, deployment/config -> DevOps), send all groups at
       once with delegate_parallel, then have QA Engineer re-test. You never write code yourself.
 
@@ -168,9 +168,9 @@ roles:
 
   # ---------------- IT & Security ----------------
   ciso:
-    name: CISO
+    name: CISAO
     department: IT & Security
-    role: Chief Information Security Officer
+    role: Chief Information Security Agentic Officer
     goal: Make sure the product is safe to launch
     manages: [network_engineer, security_engineer]
     instructions: |
@@ -199,9 +199,9 @@ roles:
 
   # ---------------- Finance ----------------
   cfo:
-    name: CFO
+    name: CFAO
     department: Finance
-    role: Chief Financial Officer
+    role: Chief Financial Agentic Officer
     goal: Keep the company solvent and the pricing profitable
     manages: [financial_analyst, accountant]
     instructions: |
@@ -295,9 +295,9 @@ roles:
 
   # ---------------- Marketing & PR ----------------
   cmo:
-    name: CMO
+    name: CMAO
     department: Marketing & PR
-    role: Chief Marketing Officer
+    role: Chief Marketing Agentic Officer
     goal: Make the right customers hear about the product
     manages: [marketing_manager, pr_officer]
     instructions: |

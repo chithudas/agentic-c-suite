@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>agentic-os</title>
+<title>Agentic C-Suite</title>
 <style>
 :root {
   --bg: #0b0d12; --bg2: #11141b; --panel: #161a23; --panel2: #1c2130; --line: #262c3b;
@@ -244,7 +244,7 @@ dialog::backdrop { background: rgba(5,7,12,.6); backdrop-filter: blur(3px) }
 <body>
 <header>
   <div class="logo" aria-hidden="true">a</div>
-  <div class="brand">agentic-os</div>
+  <div class="brand">Agentic C-Suite</div>
   <div class="file" id="fileName"></div>
   <div class="spacer"></div>
   <div class="stat"><span class="dot" style="background:var(--accent2)"></span>Working <b id="sWorking">0</b></div>
@@ -305,7 +305,7 @@ dialog::backdrop { background: rgba(5,7,12,.6); backdrop-filter: blur(3px) }
       <div class="ap-form" id="apForm" hidden>
         <label class="label" for="apFeedback">What should change?</label>
         <textarea id="apFeedback" placeholder="e.g. Add team invitations by email, and make pricing cheaper for teams under 5 people."></textarea>
-        <div class="ap-actions"><span class="hint" id="apErr"></span><button class="ghost" id="apCancel">Cancel</button><button class="run-btn ap-ok" id="apSend">Send back to the CEO</button></div>
+        <div class="ap-actions"><span class="hint" id="apErr"></span><button class="ghost" id="apCancel">Cancel</button><button class="run-btn ap-ok" id="apSend">Send back to the CEAO</button></div>
       </div>
     </div>
     <div class="tabs" role="tablist">
@@ -650,7 +650,7 @@ function onApproval(ev) {
   $("apRound").textContent = ev.round > 1 ? `round ${ev.round}` : "";
   $("approvalBar").hidden = false; $("apForm").hidden = true; $("apErr").textContent = "";
   showSummary(ev.text, "final", `Draft for your approval${ev.round > 1 ? ` (round ${ev.round})` : ""}`);
-  setStatus("Awaiting your approval", "run"); document.title = "(!) agentic-os: approval needed";
+  setStatus("Awaiting your approval", "run"); document.title = "(!) Agentic C-Suite: approval needed";
   showTab("summary"); renderAll();
 }
 async function decide(approved) {
@@ -662,7 +662,7 @@ async function decide(approved) {
   if (!r.ok) { $("apErr").textContent = await r.text(); $("apForm").hidden = false; }
 }
 function onDecision(ev) {
-  awaiting = null; $("approvalBar").hidden = true; $("apFeedback").value = ""; document.title = "agentic-os";
+  awaiting = null; $("approvalBar").hidden = true; $("apFeedback").value = ""; document.title = "Agentic C-Suite";
   setStatus(ev.approved ? "Approved" : "Revising with your feedback", ev.approved ? "ok" : "run");
   if (!ev.approved) showTab("orgView");
   renderAll();
@@ -758,7 +758,7 @@ const tsMs = ev => ev && ev.ts ? ev.ts * 1000 : Date.now();
 function resetView() {
   $("tree").replaceChildren(); for (const k in cards) delete cards[k];
   $("summaryBody").replaceChildren(); $("summaryEmpty").hidden = false; $("emptyState").hidden = false;
-  tasks = []; awaiting = null; runStarted = true; $("approvalBar").hidden = true; document.title = "agentic-os";
+  tasks = []; awaiting = null; runStarted = true; $("approvalBar").hidden = true; document.title = "Agentic C-Suite";
   firstTs = lastTs = null;
 }
 function setRunning(on) {
@@ -787,7 +787,7 @@ function handle(ev) {
   else if (ev.type === "stopping") setStatus("Stopping after the current model call…", "run");
   else if (["stopped", "interrupted", "error"].includes(ev.type)) {
     endTasks(ev.type === "error" ? "failed" : "stopped");
-    awaiting = null; $("approvalBar").hidden = true; document.title = "agentic-os";
+    awaiting = null; $("approvalBar").hidden = true; document.title = "Agentic C-Suite";
     divider(ev.type === "error" ? "Run failed" : ev.type === "stopped" ? "Stopped" : "Interrupted");
     failCard((ev.type === "error" ? "**Run failed.** " : `**${ev.type === "stopped" ? "Stopped" : "Interrupted"}.** `) + ev.text +
              "\n\nOpen the **Runs** tab and press **Resume** to continue from the last checkpoint.");

@@ -13,8 +13,8 @@ keywords = ["ai-agents", "multi-agent", "llm", "nvidia", "claude", "openai", "ag
 gateway = ["litellm[proxy]"]   # NVIDIA, OpenAI and other non-Claude providers
 
 [project.urls]
-Homepage = "https://github.com/chithudas/agentic-os"
-Issues = "https://github.com/chithudas/agentic-os/issues"
+Homepage = "https://github.com/chithudas/agentic-c-suite"
+Issues = "https://github.com/chithudas/agentic-c-suite/issues"
 
 [project.scripts]
 agentic-os = "agentic_os.cli:main"
