@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for trying Agentic C-Suite! Every note helps. Prefer email? Write to chithudas@gmail.com.
+        Thanks for trying Agentic C-Suite! Every note helps.
   - type: dropdown
     id: area
     attributes:

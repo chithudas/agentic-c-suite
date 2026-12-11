@@ -20,4 +20,4 @@ Thanks for thinking about contributing! Every kind of help is welcome, from a ty
 
 ## Questions
 
-Open an issue, or email chithudas@gmail.com. Be kind and patient with each other; everyone here is volunteering their time.
+Open an issue. Be kind and patient with each other; everyone here is volunteering their time.

@@ -250,10 +250,18 @@ or sparked an idea, a few small things make a big difference:
 - Mention it to a friend, a team or a community that would enjoy it
 - Write about it, or show it in a talk or a video, and send me the link so I can share it too
 
-## Contact
+## Author
 
-Created by [**chithudas**](https://github.com/chithudas). Questions, feedback, partnerships or just saying hi:
-**[chithudas@gmail.com](mailto:chithudas@gmail.com)**
+Created by **Chidambara Das Ganesan Nageswari** ([@chithudas](https://github.com/chithudas)).
+Questions, feedback or partnerships: [open an issue](https://github.com/chithudas/agentic-c-suite/issues/new/choose).
+
+### Other projects
+
+- [agentos-kit](https://github.com/chithudas/agentos-kit): open-source multi-agent operating system for AI software development
+- [soap_xml](https://github.com/chithudas/soap_xml): npm module for SOAP with raw XML actions
+- [bitechat](https://github.com/chithudas/bitechat): bite chat
+- [polypop.github.io](https://github.com/chithudas/polypop.github.io)
+- [All projects](https://github.com/chithudas?tab=repositories)
 
 ## License
 
