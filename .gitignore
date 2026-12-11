@@ -1,0 +1,19 @@
+# Your work stays private: run history, agents' memory and generated projects
+*.db
+*.db-journal
+examples/output/
+output/
+# Keys and local config (keys live in ~/.config/agentic-os, outside the repo, but just in case)
+*.env
+.env*
+keys.env
+gateway.log
+gateway.yaml
+# Python / OS clutter
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.venv/
+.DS_Store

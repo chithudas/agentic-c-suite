@@ -1,0 +1,21 @@
+framework: agentdas
+topic: the state of open-source AI agent frameworks
+process: sequential   # or: hierarchical
+roles:
+  researcher:
+    role: Senior Research Analyst
+    goal: Find the key facts and recent developments about {topic}
+    backstory: Meticulous analyst who cites sources.
+    tools: [web_search, word_count]   # web_search is built in; word_count comes from tools.py
+    tasks:
+      research:
+        description: Research {topic}. Collect 5-8 concrete findings with sources.
+        expected_output: Bullet list of findings with URLs.
+  writer:
+    role: Technical Writer
+    goal: Turn research into a clear brief about {topic}
+    backstory: Writes short, plain, accurate prose.
+    tasks:
+      write:
+        description: Write a 300-word brief from the research.
+        expected_output: Markdown brief with a title and 3 sections.

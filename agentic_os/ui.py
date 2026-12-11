@@ -1,0 +1,354 @@
+"""Local web UI. A run works in a background thread and checkpoints everything to agentic-os.db beside the YAML;
+the page follows it through /stream, so closing or reloading the page doesn't stop it. Stopped, failed and
+interrupted runs can be resumed. Files the team saves can be viewed, edited and downloaded."""
+import io
+import json
+import os
+import threading
+import time
+import webbrowser
+import zipfile
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, quote, urlparse
+
+import yaml
+
+import agentic_os
+from agentic_os.store import ACTIVE, Store
+
+PAGE = Path(__file__).parent / "ui.html"  # read per request, so edits show on reload
+
+
+def config(yaml_path, text):
+    cfg = yaml.safe_load(text) or {}
+    team = {}
+    for r in cfg.get("roles", {}).values():
+        if r.get("department"):
+            team[r["department"]] = team.get(r["department"], 0) + 1
+    ws, base = cfg.get("workspace"), ""
+    if ws:
+        base_path = (yaml_path.parent / ws.split("{project}")[0]).resolve()
+        try:
+            base = os.path.relpath(base_path)
+        except ValueError:
+            base = str(base_path)
+    return {"departments": agentic_os.departments(cfg), "team": team, "has_workspace": bool(ws),
+            "org": agentic_os.org_chart(cfg), "workspace_base": base, "model": cfg.get("model", ""),
+            "providers": {k: {"label": agentic_os.LABELS.get(k, k), "models": [v[t][0] for t in agentic_os.LADDER]}
+                          for k, v in agentic_os.load_providers(yaml_path.parent).items()},
+            "default_provider": agentic_os.tier_set("auto"),
+            "topic": cfg.get("topic", ""), "project": cfg.get("project", "")}
+
+
+class Runner:
+    """At most one active run (agentic_os hooks are global). Owns its thread, stop and approval."""
+
+    def __init__(self, yaml_path, store):
+        self.yaml_path, self.store = yaml_path, store
+        self.lock = threading.Lock()
+        self.run_id = None
+        self.approval = None  # threading.Event while the run waits on you
+        self.decision = None
+
+    def start(self, run_id, resume=False):
+        if not self.lock.acquire(blocking=False):
+            return False
+        self.run_id = run_id
+        agentic_os.cancel.clear()
+        self.store.set(run_id, status="running", error=None)  # before replying, so /stream sees it active
+        threading.Thread(target=self._work, args=(run_id, resume), daemon=True).start()
+        return True
+
+    def stop(self, run_id):
+        if not run_id or self.run_id != run_id:
+            return False
+        agentic_os.cancel.set()
+        self.store.add_event(run_id, {"type": "stopping"})
+        if self.approval:
+            self.approval.set()  # wake the approval wait so it can stop
+        return True
+
+    def approve(self, run_id, approved, feedback):
+        if not run_id or self.run_id != run_id or not self.approval:
+            return "Nothing is waiting for approval."
+        if not approved and not feedback:
+            return "Say what should change."
+        self.decision = {"approved": approved, "feedback": feedback}
+        self.approval.set()
+        return None
+
+    def _work(self, run_id, resume):
+        store = self.store
+
+        def record(ev):
+            kind = ev["type"]
+            if kind == "memory":
+                store.save_memory(run_id, ev["agent"], ev["history"])
+            elif kind == "task_output":
+                store.save_task_output(run_id, ev["task"], ev["output"])
+            else:
+                store.add_event(run_id, ev)
+
+        def ask(result):
+            """Checkpoint the result, then wait for your decision in the page."""
+            rounds = 1 + sum(1 for _, e in store.events(run_id) if e["type"] == "approval")
+            store.set(run_id, status="awaiting_approval", pending_result=result)
+            self.decision, self.approval = None, threading.Event()
+            record({"type": "approval", "text": result, "round": rounds})
+            self.approval.wait()
+            self.approval = None
+            agentic_os._check_cancel()
+            d = self.decision
+            store.set(run_id, status="running", pending_result=None)
+            record({"type": "decision", **d})
+            return d["approved"], d["feedback"]
+
+        agentic_os.on_event = record
+        try:
+            row = store.get(run_id)
+            team = agentic_os.from_yaml(self.yaml_path, text=row["yaml"], approve=ask, **json.loads(row["options"]))
+            result = None
+            if resume:
+                agentic_os.restore(team, [e for _, e in store.events(run_id)], store.memory(run_id),
+                                 store.task_outputs(run_id))
+                result = row["pending_result"]
+                record({"type": "resumed", "text": "Waiting for your approval again." if result else
+                        "Continuing from the last checkpoint."})
+            store.set(run_id, status="running", error=None)
+            final = team.start(result=result)
+            record({"type": "final", "text": final})
+            store.set(run_id, status="approved", final=final, pending_result=None)
+        except agentic_os.Stopped:
+            record({"type": "stopped", "text": "Stopped. Resume to continue from the last checkpoint."})
+            store.set(run_id, status="stopped")
+        except Exception as e:
+            msg = agentic_os.friendly_error(e) or f"{type(e).__name__}: {e}"
+            record({"type": "error", "text": msg})
+            store.set(run_id, status="failed", error=msg)
+        finally:
+            agentic_os.on_event = None
+            self.run_id, self.approval = None, None
+            self.lock.release()
+
+
+def make_handler(yaml_path, store=None, gateway=None):
+    """gateway: a settings.Gateway to manage keys and the model gateway from the Settings tab (None in tests)."""
+    yaml_path = Path(yaml_path).resolve()
+    db, old = yaml_path.parent / "agentic-os.db", yaml_path.parent / "agentdas.db"
+    if not store and not db.exists() and old.exists():
+        old.rename(db)  # history from before the rename comes along
+    store = store or Store(db)
+    store.mark_interrupted()
+    runner = Runner(yaml_path, store)
+
+    def workspace(project):
+        ws = (yaml.safe_load(yaml_path.read_text()) or {}).get("workspace")
+        return (yaml_path.parent / ws.replace("{project}", agentic_os.slug(project))).resolve() if ws else None
+
+    def in_workspace(project, path):
+        root = workspace(project)
+        f = (root / path).resolve() if root and path else None
+        return f if f and f.is_relative_to(root) else None
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def _local(self):
+            """Only this machine's pages: a Host check stops DNS rebinding, an Origin check stops other sites
+            posting here (keys, runs, file edits)."""
+            host = (self.headers.get("Host") or "").rsplit(":", 1)[0]
+            origin = self.headers.get("Origin")
+            ok_origin = origin is None or urlparse(origin).hostname in ("127.0.0.1", "localhost")
+            if host in ("127.0.0.1", "localhost") and (self.command == "GET" or ok_origin):
+                return True
+            self.send_error(403)
+            return False
+
+        def _body(self):
+            return json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+
+        def _send(self, code, data, ctype="text/plain; charset=utf-8", headers=()):
+            data = data.encode() if isinstance(data, str) else data
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(data)))
+            for k, v in headers:
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(data)
+
+        def _json(self, obj, code=200):
+            self._send(code, json.dumps(obj), "application/json")
+
+        def do_GET(self):
+            if not self._local():
+                return
+            url = urlparse(self.path)
+            q = {k: v[0] for k, v in parse_qs(url.query).items()}
+            if url.path == "/":
+                text = yaml_path.read_text()
+                cfg = config(yaml_path, text) | {"yaml": text, "file": yaml_path.name}
+                return self._send(200, PAGE.read_text().replace("__CONFIG__", json.dumps(cfg).replace("</", "<\\/")),
+                                  "text/html; charset=utf-8")
+            if url.path == "/settings":
+                return self._json(gateway.state() if gateway else {"keys": {}, "providers": {}, "gateway": "external"})
+            if url.path == "/runs":
+                return self._json({"active": runner.run_id, "runs": store.runs(project=q.get("project"))})
+            if url.path == "/projects":
+                out = []
+                for p in store.projects():
+                    root = workspace(p["name"]) if p["name"] else None
+                    files = sum(1 for f in root.rglob("*") if f.is_file()) if root and root.exists() else 0
+                    out.append(p | {"files": files})
+                return self._json({"active": runner.run_id, "projects": out})
+            if url.path == "/stream":
+                return self._stream(q.get("run", ""), int(q.get("after", 0)))
+            if url.path == "/files":
+                root = workspace(q.get("project", ""))
+                return self._json([] if not root or not root.exists() else [
+                    {"path": p.relative_to(root).as_posix(), "chars": p.stat().st_size}
+                    for p in sorted(root.rglob("*")) if p.is_file()])
+            if url.path in ("/file", "/download"):
+                f = in_workspace(q.get("project", ""), q.get("path", ""))
+                if not f or not f.is_file():
+                    return self._send(404, "not found")
+                if url.path == "/file":
+                    return self._send(200, f.read_text(errors="replace"))
+                return self._send(200, f.read_bytes(), "application/octet-stream",
+                                  [("Content-Disposition", f"attachment; filename*=UTF-8''{quote(f.name)}")])
+            if url.path == "/zip":
+                root = workspace(q.get("project", ""))
+                if not root or not root.exists():
+                    return self._send(404, "no files yet")
+                buf = io.BytesIO()
+                with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+                    for p in sorted(root.rglob("*")):
+                        if p.is_file():
+                            z.write(p, f"{root.name}/{p.relative_to(root).as_posix()}")
+                return self._send(200, buf.getvalue(), "application/zip",
+                                  [("Content-Disposition", f"attachment; filename*=UTF-8''{quote(root.name)}.zip")])
+            self.send_error(404)
+
+        def _stream(self, run_id, after):
+            """Send the run's saved events after `after`, then follow live ones until the run is no longer active."""
+            if not store.get(run_id):
+                return self._send(404, "unknown run")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson")
+            self.end_headers()  # HTTP/1.0: the stream ends when the connection closes
+            last, idle = after, 0.0
+            try:
+                while True:
+                    status = store.get(run_id)["status"]  # read status before events, so none are missed
+                    evs = store.events(run_id, last)
+                    for seq, ev in evs:
+                        self.wfile.write((json.dumps(ev | {"seq": seq}) + "\n").encode())
+                        last = seq
+                    if evs:
+                        self.wfile.flush()
+                        idle = 0.0
+                        continue
+                    if status not in ACTIVE:
+                        return
+                    time.sleep(0.4)  # ponytail: polling the db; a condition variable if this ever matters
+                    idle += 0.4
+                    if idle >= 15:  # a closed page shows up as a failed write; the run itself carries on
+                        self.wfile.write(b'{"type": "ping"}\n')
+                        self.wfile.flush()
+                        idle = 0.0
+            except (BrokenPipeError, ConnectionResetError):
+                return
+
+        def do_POST(self):
+            if not self._local():
+                return
+            d = self._body()
+            if self.path == "/settings":
+                if not gateway:
+                    return self._send(409, "Keys are managed outside the app (AGENTIC_OS_GATEWAY_URL is set).")
+                if runner.run_id:
+                    return self._send(409, "Stop the active run first: saving keys restarts the model gateway.")
+                try:
+                    gateway.save(d.get("keys") or {}, d.get("provider"))
+                except ValueError as e:
+                    return self._send(400, str(e))
+                return self._json(gateway.state())
+            if self.path == "/projects":
+                name = (d.get("name") or "").strip()
+                if not name or len(name) > 80:
+                    return self._send(400, "Give the project a name (up to 80 characters).")
+                store.save_project(name, (d.get("topic") or "").strip() or None)
+                return self._json({"name": name})
+            if self.path == "/run":
+                try:
+                    yaml.safe_load(d["yaml"])
+                except yaml.YAMLError as e:
+                    return self._send(400, f"YAML error: {e}")
+                if runner.run_id:
+                    return self._send(409, "Another run is active. Stop it first.")
+                opts = {"topic": d.get("topic") or None, "project": d.get("project"),
+                        "only_departments": d.get("departments"), "lite": bool(d.get("lite")),
+                        "model_mode": d.get("model_mode")}
+                run_id = store.new_run(d["yaml"], opts)
+                if not runner.start(run_id):
+                    store.set(run_id, status="failed", error="another run is active")
+                    return self._send(409, "Another run is active. Stop it first.")
+                return self._json({"run": run_id})
+            if self.path == "/resume":
+                row = store.get(d.get("run", ""))
+                if not row:
+                    return self._send(404, "unknown run")
+                if row["status"] in ACTIVE or row["status"] == "approved":
+                    return self._send(409, f"This run is {row['status']}; nothing to resume.")
+                if not runner.start(row["id"], resume=True):
+                    return self._send(409, "Another run is active. Stop it first.")
+                return self._json({"run": row["id"]})
+            if self.path == "/stop":
+                return self._send(200, "ok") if runner.stop(d.get("run")) else self._send(409, "That run isn't active.")
+            if self.path == "/approve":
+                err = runner.approve(d.get("run"), bool(d.get("approved")), (d.get("feedback") or "").strip())
+                if err:
+                    return self._send(409 if err.startswith("Nothing") else 400, err)
+                return self._send(200, "ok")
+            if self.path == "/file":
+                f = in_workspace(d.get("project", ""), d.get("path", ""))
+                if not f or not f.is_file():
+                    return self._send(404, "Only existing project files can be edited.")
+                f.write_text(d.get("content", ""))
+                return self._json({"path": d["path"], "chars": f.stat().st_size})
+            if self.path == "/save":
+                try:
+                    cfg = config(yaml_path, d["yaml"])
+                except yaml.YAMLError as e:
+                    return self._send(400, f"YAML error: {e}")
+                yaml_path.write_text(d["yaml"])
+                return self._json(cfg)
+            self.send_error(404)
+
+    Handler.runner, Handler.store, Handler.gateway = runner, store, gateway  # for tests
+    return Handler
+
+
+def serve(yaml_path="agents.yaml", port=8000, open_browser=True):
+    # Localhost only: the page can run tools.py, write files, overwrite the YAML file and set API keys.
+    from agentic_os.settings import Gateway
+    gateway = None
+    if not os.environ.get("AGENTIC_OS_GATEWAY_URL"):  # set = you run your own gateway; keys stay yours to manage
+        gateway = Gateway(Path(yaml_path).resolve().parent)
+        gateway.load()
+        gateway.start()
+    srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(yaml_path, gateway=gateway))
+    url = f"http://127.0.0.1:{srv.server_port}"
+    print(f"agentic-os UI on {url}  (Ctrl+C to stop; runs and memory are saved in agentic-os.db)")
+    if open_browser:
+        webbrowser.open(url)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        if gateway:
+            gateway.stop()
+    return srv

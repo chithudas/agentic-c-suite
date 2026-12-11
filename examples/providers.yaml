@@ -1,0 +1,23 @@
+# Model providers for the UI's Provider menu and `model: auto:<name>` in team YAML.
+# Plain `model: auto` uses the default provider (Settings tab; NVIDIA unless changed).
+# Claude is built in (Haiku / Sonnet / Opus, straight to Anthropic). The providers below go through a
+# LiteLLM gateway that agentic-os starts for you; enter their keys in the UI's Settings tab.
+# Tiers: simple = cheap and fast, standard = everyday work, complex = hardest work.
+# key: env var holding the API key. litellm_model: how LiteLLM names the model ({id} = the id below).
+# router (optional): the model that rates each task; default is the simple model.
+nvidia:
+  label: NVIDIA
+  key: NVIDIA_API_KEY
+  signup: https://build.nvidia.com/settings/api-keys
+  api_base: https://integrate.api.nvidia.com/v1
+  litellm_model: nvidia_nim/{id}
+  simple: nvidia/nemotron-3.5-lightning-30b-a3b
+  standard: nvidia/nemotron-3.5-super-vl-120b-a12b
+  complex: nvidia/nemotron-3-ultra-550b-a55b
+openai:
+  label: OpenAI   # check current model ids at platform.openai.com/docs/models
+  key: OPENAI_API_KEY
+  signup: https://platform.openai.com/api-keys
+  simple: openai/gpt-5-nano
+  standard: openai/gpt-5-mini
+  complex: openai/gpt-5

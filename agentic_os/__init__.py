@@ -1,0 +1,637 @@
+"""agentic-os: a minimal multi-agent framework (Python package: agentic_os)."""
+import importlib.util
+import os
+from concurrent.futures import ThreadPoolExecutor
+import itertools
+import re
+import threading
+from pathlib import Path
+
+from typing import Literal
+
+import anthropic
+import httpx2 as httpx  # the HTTP library this SDK is built on
+import yaml
+from anthropic import beta_tool
+from pydantic import BaseModel
+
+MODEL = "claude-opus-5-5"
+# A provider is a family of models in three tiers. model="auto" routes each task to a tier of Claude;
+# "auto:<provider>" uses that provider's tiers; "mixed[:<provider>]" puts heads on its complex tier and
+# specialists on its standard tier. Claude is built in; others come from providers.yaml beside the team YAML.
+AUTO = "auto"
+# Non-Claude models go to an Anthropic-compatible gateway (e.g. LiteLLM); Claude models still go to Anthropic.
+GATEWAY_URL = os.environ.get("AGENTIC_OS_GATEWAY_URL")
+GATEWAY_TOKEN_ENV = "AGENTIC_OS_GATEWAY_TOKEN"
+
+# Tier -> (model, effort). Ordered cheapest first: escalation moves right.
+TIERS = {"simple": ("claude-haiku-5-5", "low"),
+         "standard": ("claude-sonnet-5-5", "medium"),
+         "complex": ("claude-opus-5-5", "high")}
+LADDER = list(TIERS)
+TIER_SETS = {"claude": TIERS}       # provider -> tiers
+LABELS = {"claude": "Claude"}       # provider -> display name
+ROUTERS = {"claude": "claude-haiku-5-5"}  # provider -> model that rates tasks (default: its simple tier)
+
+
+def load_providers(folder):
+    """Read providers.yaml in `folder`: name -> {label, simple, standard, complex, router (optional)}."""
+    path = Path(folder) / "providers.yaml"
+    if path.exists():
+        for name, p in (yaml.safe_load(path.read_text()) or {}).items():
+            TIER_SETS[name] = {t: (p[t], None) for t in LADDER}
+            LABELS[name] = p.get("label", name)
+            if p.get("router"):
+                ROUTERS[name] = p["router"]
+    return TIER_SETS
+
+
+def router_model(provider):
+    return ROUTERS.get(provider) or TIER_SETS[provider]["simple"][0]
+
+
+# Provider that plain "auto" / "mixed" use (Settings tab, or AGENTIC_OS_PROVIDER); Claude if it isn't configured.
+DEFAULT_PROVIDER = os.environ.get("AGENTIC_OS_PROVIDER", "nvidia")
+
+
+def tier_set(mode):
+    """'auto:nvidia' -> 'nvidia'; plain 'auto' / 'mixed' -> the default provider."""
+    if ":" in mode:
+        return mode.split(":", 1)[1]
+    return DEFAULT_PROVIDER if DEFAULT_PROVIDER in TIER_SETS else "claude"
+NO_FALLBACK = {"claude-haiku-5-5"}  # server-side refusal fallback isn't offered for Haiku 5.5
+ROUTER_PROMPT = """You route work inside an AI software company to the cheapest model that will do it well.
+Pick one tier for the task:
+- simple: short, well-specified, low-risk output: summaries, FAQs, checklists, reformatting, routine docs from clear inputs.
+- standard: normal professional work: most writing, plans, marketing, straightforward code, reviews against a spec.
+- complex: hard reasoning or high stakes: architecture, multi-file code, security review, legal or financial judgment,
+  coordinating a team, resolving conflicting requirements, or anything where a mistake is costly.
+When unsure between two tiers, pick the higher one. Give a one-sentence reason."""
+# Server-side tools usable by name in YAML / Agent(tools=[...]).
+BUILTIN_TOOLS = {
+    "web_search": {"type": "web_search_20260318", "name": "web_search"},
+    "web_fetch": {"type": "web_fetch_20260318", "name": "web_fetch"},
+}
+WORKSPACE_NOTE = (
+    "Save every deliverable with write_file. Paths are relative to the project folder root: "
+    "write src/app.py, never ./src/app.py or src/src/app.py; check list_files for the existing layout first. "
+    "Use list_files and read_file to read other people's work before you start. "
+    "When done, reply with a short summary (under 150 words) and the paths you saved, not the full contents.")
+# Added to every role that has a team in the run.
+MANAGER_NOTE = (
+    "You lead a team: plan, assign, review and decide; your team does the work. Do not write code, documents "
+    "or fixes yourself, apart from your own plan, decisions and summary files. When work comes back to you "
+    "for rework (review findings, failed tests, security issues), split it by owner and hand each piece to the "
+    "team member who owns that area, with the exact findings and files. Pieces that don't depend on each "
+    "other go out together with delegate_parallel. Only if nobody on your team covers it may you do it yourself.")
+_client = None
+# Set to a callable(dict) to receive events: start/model/done/file for the UI, plus
+# memory (an agent's history after each turn) and task_output (sequential tasks) for checkpoints.
+on_event = None
+cancel = threading.Event()  # set to stop the current run at the next safe point
+
+
+class Stopped(Exception):
+    """The run was stopped on request."""
+
+
+def _check_cancel():
+    if cancel.is_set():
+        raise Stopped("stopped by user")
+_local = threading.local()  # per thread: ids of the agents working in this chain of hand-offs
+_ids = itertools.count(1)
+MAX_PARALLEL = 4  # at most this many hand-offs / tasks run at once per fan-out (API rate limits)
+
+
+def _stack():
+    if not hasattr(_local, "stack"):
+        _local.stack = []
+    return _local.stack
+
+
+def parallel(fns):
+    """Run zero-arg functions at the same time; results in order. Workers inherit the caller's agent
+    stack so the org chart nests them under the right parent. The first error is raised."""
+    parent = list(_stack())
+
+    def run(fn):
+        _local.stack = list(parent)
+        return fn()
+    if len(fns) <= 1:
+        return [fn() for fn in fns]
+    with ThreadPoolExecutor(min(MAX_PARALLEL, len(fns))) as pool:
+        return list(pool.map(run, fns))
+
+
+def friendly_error(e):
+    """A plain-language message for account problems that no retry will fix, else None."""
+    msg = str(e).lower()
+    if "credit balance" in msg:
+        return ("Your Anthropic account is out of credit. Add credit at console.anthropic.com "
+                "(Plans & Billing), then press Resume.")
+    if "authentication" in msg or isinstance(e, (anthropic.AuthenticationError, anthropic.PermissionDeniedError)):
+        return ("Sign-in failed. Claude: run `ant auth login` or export ANTHROPIC_API_KEY. Other providers: check "
+                "their key in ~/.config/nvidia/agent.env, restart the gateway, and that AGENTIC_OS_GATEWAY_TOKEN is set.")
+    return None
+
+
+_gateway = None
+# Requests in flight per provider, across the whole run (nested parallel hand-offs included).
+# Other providers' free tiers rate-limit hard, so the gateway default is low.
+MAX_CALLS = {"claude": int(os.environ.get("AGENTIC_OS_MAX_CALLS_CLAUDE", "8")),
+             "gateway": int(os.environ.get("AGENTIC_OS_MAX_CALLS", "3"))}
+
+
+class _Limited(httpx.BaseTransport):
+    """Caps HTTP requests in flight. The SDK's retries back off outside the cap, so a 429 wait
+    doesn't hold a slot. ponytail: the slot is freed when headers arrive; fine for non-streaming calls."""
+    def __init__(self, n, inner=None):
+        self._sem, self._inner = threading.BoundedSemaphore(n), inner or httpx.HTTPTransport()
+
+    def handle_request(self, request):
+        with self._sem:
+            return self._inner.handle_request(request)
+
+    def close(self):
+        self._inner.close()
+
+
+def client(model=None):
+    """Claude models -> Anthropic (your `ant` sign-in or ANTHROPIC_API_KEY); others -> the gateway."""
+    global _client, _gateway
+    if GATEWAY_URL and model and not model.startswith("claude"):
+        if _gateway is None:
+            _gateway = anthropic.Anthropic(  # 8 retries with backoff ride out rate limits (~40 s)
+                base_url=GATEWAY_URL, auth_token=os.environ.get(GATEWAY_TOKEN_ENV), max_retries=8,
+                http_client=anthropic.DefaultHttpxClient(transport=_Limited(MAX_CALLS["gateway"])))
+        return _gateway
+    if _client is None:
+        _client = anthropic.Anthropic(max_retries=4, http_client=anthropic.DefaultHttpxClient(
+            transport=_Limited(MAX_CALLS["claude"])))
+    return _client
+
+
+def _emit(ev):
+    if on_event:
+        on_event(ev)
+
+
+def _as_tool(t):
+    if isinstance(t, str):
+        return BUILTIN_TOOLS[t]
+    if isinstance(t, dict) or hasattr(t, "to_dict"):
+        return t  # raw server tool or already-decorated tool
+    return beta_tool(t)  # plain Python function: schema from type hints + docstring
+
+
+class _Route(BaseModel):
+    tier: Literal["simple", "standard", "complex"]
+    reason: str
+
+
+def route(agent, prompt, tiers="claude"):
+    """Ask a small model how hard this task is. Returns (tier, reason). Never below agent.min_tier;
+    on any router failure, picks the top tier so quality never drops by accident."""
+    ask = (f"Role: {agent.name} ({agent.role})\nLeads a team: {'yes' if agent.manages_team else 'no'}\n\n"
+           f"Task:\n{prompt[:8000]}")
+    rm = router_model(tiers)
+    try:
+        if rm.startswith("claude"):
+            r = client(rm).messages.parse(
+                model=rm, max_tokens=2000, output_config={"effort": "low"}, system=ROUTER_PROMPT,
+                output_format=_Route, messages=[{"role": "user", "content": ask}])
+            tier, reason = r.parsed_output.tier, r.parsed_output.reason
+        else:  # structured output is unreliable through gateways: ask for two plain lines instead
+            r = client(rm).messages.create(
+                model=rm, max_tokens=2000, messages=[{"role": "user", "content": ask}],
+                system=ROUTER_PROMPT + "\nAnswer in exactly this form:\nTIER: <simple|standard|complex>\nREASON: <one sentence>")
+            text = "".join(b.text for b in r.content if b.type == "text")
+            tier = re.search(r"TIER:\W*(simple|standard|complex)", text, re.I).group(1).lower()
+            reason = (re.search(r"REASON:\W*(.+)", text) or re.search(r"(.+)", text)).group(1).strip()
+    except Exception as e:  # ponytail: any router problem -> safest tier, the run continues
+        if friendly_error(e):
+            raise  # billing / sign-in: every call will fail the same way, stop now
+        tier, reason = "complex", f"router unavailable ({type(e).__name__}), using the strongest model"
+    if LADDER.index(tier) < LADDER.index(agent.min_tier):
+        tier, reason = agent.min_tier, reason + f" (raised to this role's minimum: {agent.min_tier})"
+    return tier, reason
+
+
+def workspace_tools(root):
+    """write_file / read_file / list_files, confined to one folder."""
+    root = Path(root).resolve()
+
+    def inside(path):
+        full = (root / path).resolve()
+        return full if full.is_relative_to(root) else None
+
+    def write_file(path: str, content: str) -> str:
+        """Save a file in the project folder, creating folders as needed. Overwrites an existing file.
+
+        Args:
+            path: Path relative to the project folder, e.g. docs/requirements.md
+            content: The complete file content.
+        """
+        f = inside(path)
+        if f is None:
+            return "error: path must stay inside the project folder"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(content)
+        _emit({"type": "file", "agent_id": _stack()[-1] if _stack() else None,
+               "path": f.relative_to(root).as_posix(), "chars": len(content)})
+        return f"saved {path} ({len(content)} chars)"
+
+    def read_file(path: str) -> str:
+        """Read a file from the project folder.
+
+        Args:
+            path: Path relative to the project folder.
+        """
+        f = inside(path)
+        if f is None or not f.is_file():
+            return f"error: {path} not found"
+        return f.read_text()
+
+    def list_files() -> str:
+        """List every file saved in the project folder so far."""
+        files = sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()) if root.exists() else []
+        return "\n".join(files) or "(no files yet)"
+
+    return [beta_tool(write_file), beta_tool(read_file), beta_tool(list_files)]
+
+
+class Agent:
+    def __init__(self, name="Agent", role="Assistant", goal="", backstory="", instructions="",
+                 tools=(), model=MODEL, memory=True, verbose=True, department=None, min_tier="simple"):
+        self.name, self.role, self.goal, self.backstory = name, role, goal, backstory
+        self.instructions, self.model, self.memory, self.verbose = instructions, model, memory, verbose
+        self.department, self._min_tier = department, min_tier
+        self.resume_note = None  # one-shot context added to the next task after a resume
+        self.tools = [_as_tool(t) for t in tools]
+        # Text-only user/assistant turns: no thinking blocks are replayed, so switching models
+        # between turns is safe.
+        self.history = []
+        self._busy = threading.Lock()  # one task at a time per agent, even when work runs in parallel
+
+    @property
+    def manages_team(self):
+        return any(hasattr(t, "to_dict") and t.to_dict()["name"].startswith("ask_") for t in self.tools)
+
+    @property
+    def min_tier(self):
+        """Lowest tier auto-routing may pick. Managers never go below standard: delegating and
+        reviewing need judgment."""
+        floor = "standard" if self.manages_team else "simple"
+        return max(self._min_tier, floor, key=LADDER.index)
+
+    @property
+    def system(self):
+        parts = [f"You are {self.name}, a {self.role}."]
+        if self.goal: parts.append(f"Your goal: {self.goal}")
+        if self.backstory: parts.append(f"Background: {self.backstory}")
+        if self.instructions: parts.append(self.instructions)
+        return "\n".join(parts)
+
+    def _call(self, model, effort, prompt):
+        claude = model.startswith("claude")
+        # Server tools (web_search/web_fetch) and refusal fallbacks exist only on Claude: drop them elsewhere.
+        tools = self.tools if claude else [t for t in self.tools if not isinstance(t, dict)]
+        kw = dict(model=model, max_tokens=16000, system=self.system, tools=tools,
+                  messages=self.history + [{"role": "user", "content": prompt}], max_iterations=40)
+        if effort and claude:
+            kw["output_config"] = {"effort": effort}
+        if not claude:
+            kw["thread"] = False  # server-held history is Claude-only; elsewhere every turn sends the full history
+        if claude and model not in NO_FALLBACK:
+            kw.update(betas=["server-side-fallback-2026-07-01"], fallbacks="default")
+        runner, msg, said = client(model).beta.messages.tool_runner(**kw), None, []
+        for msg in runner:  # one model reply per step: a safe point to stop between steps
+            if cancel.is_set():
+                runner.close()
+                raise Stopped("stopped by user")
+            said = [b for b in msg.content if b.type == "text" and b.text.strip()] or said
+        if msg is not None and not any(b.type == "text" and b.text.strip() for b in msg.content):
+            msg.content = said + list(msg.content)  # some models report next to a tool call, then end empty
+        return msg
+
+    def start(self, prompt: str) -> str:
+        with self._busy:
+            return self._start(prompt)
+
+    def _start(self, prompt):
+        _check_cancel()
+        if self.resume_note:
+            prompt, self.resume_note = prompt + "\n\n" + self.resume_note, None
+        stack = _stack()
+        eid, parent = next(_ids), (stack[-1] if stack else None)
+        auto = self.model.split(":")[0] == AUTO
+        tiers = tier_set(self.model) if auto else None
+        _emit({"type": "start", "id": eid, "parent": parent, "depth": len(stack), "agent": self.name,
+               "role": self.role, "department": self.department, "model": None if auto else self.model,
+               "text": prompt})
+        if not on_event and self.verbose:
+            print(f"\n{'  ' * len(_stack())}▶ {self.name}: {prompt[:200]}")
+        stack.append(eid)
+        try:
+            tier, reason = route(self, prompt, tiers) if auto else (None, None)
+            while True:
+                model, effort = TIER_SETS[tiers][tier] if auto else (self.model, None)
+                _emit({"type": "model", "id": eid, "model": model, "effort": effort, "tier": tier, "reason": reason})
+                if not on_event and self.verbose and auto:
+                    print(f"{'  ' * len(_stack())}  ↳ {model} ({effort}): {reason}")
+                msg = self._call(model, effort, prompt)
+                answer = "".join(b.text for b in msg.content if b.type == "text")
+                problem = {"refusal": "the model declined", "max_tokens": "the reply was cut off"}.get(
+                    msg.stop_reason) or ("" if answer.strip() else "the reply was empty")
+                if not problem:
+                    break
+                # ponytail: escalation re-runs the whole task (files get rewritten, a manager re-delegates);
+                # resume from the partial transcript if that ever costs too much.
+                if auto and tier != LADDER[-1]:
+                    reason = f"escalated from {tier}: {problem}"
+                    tier = LADDER[LADDER.index(tier) + 1]
+                    continue
+                if msg.stop_reason == "refusal":
+                    raise RuntimeError(f"{self.name}: request refused ({msg.stop_details})")
+                break  # cut off or empty on the strongest model: return what there is
+        except Exception as e:
+            _emit({"type": "done", "id": eid, "error": True, "text": f"{type(e).__name__}: {e}"})
+            raise
+        finally:
+            stack.pop()
+        if self.memory:
+            self.history += [{"role": "user", "content": prompt},
+                             {"role": "assistant", "content": answer or "(no text)"}]
+            _emit({"type": "memory", "agent": self.name, "history": self.history})
+        _emit({"type": "done", "id": eid, "text": answer})
+        if not on_event and self.verbose:
+            print(f"{'  ' * len(_stack())}✔ {self.name}:\n{answer}")
+        return answer
+
+    chat = run = start
+
+    def as_tool(self):
+        """Expose this agent as a tool a manager agent can delegate to."""
+        def delegate(task: str) -> str:
+            if cancel.is_set():
+                return "STOPPED: the run is being stopped; do not continue."
+            return self.start(task)
+        delegate.__name__ = "ask_" + re.sub(r"\W", "_", self.name.lower())
+        delegate.__doc__ = (f"Delegate a task to {self.name} ({self.role}). {self.goal}\n\n"
+                            "Args:\n    task: Full, self-contained description of the work.")
+        return beta_tool(delegate)
+
+
+def team_tool(members):
+    """One tool that hands several independent pieces of work to the team at once."""
+    by_name = {m.name.lower(): m for m in members}
+
+    def delegate_parallel(assignments: list[dict[str, str]]) -> str:
+        """Hand several independent pieces of work to your team at the same time; they run in parallel.
+        Use this whenever two or more pieces don't need each other's results. Use the single ask_ tools
+        when one piece depends on another.
+
+        Args:
+            assignments: One entry per piece of work: {"member": team member's name, "task": full,
+                self-contained description of the work}.
+        """
+        if cancel.is_set():
+            return "STOPPED: the run is being stopped; do not continue."
+        jobs = []
+        for a in assignments:
+            m = by_name.get(str(a.get("member", "")).lower())
+            if m is None:
+                return f"error: unknown member {a.get('member')!r}; team: {', '.join(x.name for x in members)}"
+            jobs.append((m, a.get("task", "")))
+        outs = parallel([lambda m=m, t=t: m.start(t) for m, t in jobs])
+        return "\n\n".join(f"## {m.name}\n{o}" for (m, _), o in zip(jobs, outs))
+    return beta_tool(delegate_parallel)
+
+
+def _team_tools(members):
+    return [m.as_tool() for m in members] + ([team_tool(members)] if len(members) > 1 else [])
+
+
+class Task:
+    def __init__(self, description, expected_output="", agent=None, context=None, name=None):
+        self.description, self.expected_output, self.agent = description, expected_output, agent
+        self.context, self.name, self.output = context, name or description[:40], None
+
+    def prompt(self, context_outputs):
+        p = self.description
+        if self.expected_output: p += f"\n\nExpected output: {self.expected_output}"
+        if context_outputs: p += "\n\nContext from earlier tasks:\n" + "\n---\n".join(context_outputs)
+        return p
+
+
+class Agents:
+    def __init__(self, agents, tasks=None, process="sequential", manager_model=MODEL, verbose=True,
+                 manager=None, brief="", workspace=None, approve=None):
+        self.agents, self.process, self.manager_model, self.verbose = agents, process, manager_model, verbose
+        self.manager, self.brief, self.workspace = manager, brief, workspace
+        # approve(result) -> (approved: bool, feedback: str). Asked only about the final result;
+        # every approval inside the team stays automatic.
+        self.approve = approve
+        self._finisher = None  # the agent that produced the final result, who handles revisions
+        # No tasks given: one task per agent from its goal.
+        self.tasks = tasks if tasks is not None else [Task(a.goal or a.instructions, agent=a) for a in agents]
+
+    def start(self, prompt=None, result=None) -> str:
+        """Run the team, then ask for approval if `approve` is set.
+        result: a final result saved before an interruption; skips straight to approval."""
+        if self.process not in ("hierarchical", "sequential"):
+            raise ValueError(f"unknown process: {self.process}")
+        if result is not None:  # who would have produced it, so they can handle revisions
+            if self.process == "hierarchical":
+                self._finisher = self.manager or self._generic_manager()
+            else:
+                self._finisher = (self.tasks[-1].agent if self.tasks else None) or self.agents[-1]
+        elif self.process == "hierarchical":
+            result = self._hierarchical(prompt)
+        else:
+            result = self._sequential(prompt)
+        while self.approve:
+            approved, feedback = self.approve(result)
+            if approved:
+                break
+            result = self._finisher.start(
+                "The client reviewed your final result and asked for changes:\n\n" + feedback +
+                "\n\nMake the changes (hand work back to your team if needed), then give the updated final result.")
+        return result
+
+    def _sequential(self, prompt):
+        """Tasks run in order, except that a task with an explicit `context` waits only for those tasks:
+        everything whose inputs are ready runs at the same time."""
+        deps = {id(t): (t.context if t.context is not None else self.tasks[i - 1:i])
+                for i, t in enumerate(self.tasks)}
+
+        def run(t):
+            ctx = [c.output for c in deps[id(t)]]
+            if prompt and not deps[id(t)]: ctx.insert(0, prompt)
+            t.output = (t.agent or self.agents[0]).start(t.prompt(ctx))
+            _emit({"type": "task_output", "task": t.name, "output": t.output})
+
+        while todo := [t for t in self.tasks if t.output is None]:  # finished before a resume: kept
+            ready = [t for t in todo if all(c.output is not None for c in deps[id(t)])]
+            if not ready:
+                raise ValueError("task context refers to a task that never runs")
+            parallel([lambda t=t: run(t) for t in ready])
+        if self.tasks:
+            self._finisher = self.tasks[-1].agent or self.agents[0]
+            return self.tasks[-1].output
+
+    def _hierarchical(self, prompt):
+        prompt = prompt or self.brief
+        plan = "\n".join(f"- {t.description} (expected: {t.expected_output or 'n/a'})" for t in self.tasks)
+        if self.manager:  # a named top role (e.g. CEO) whose team comes from `manages:`
+            self._finisher = self.manager
+            return self.manager.start(prompt + (f"\n\nTasks:\n{plan}" if plan else ""))
+        self._finisher = self._generic_manager()
+        return self._finisher.start((prompt + "\n\n" if prompt else "") + "Tasks:\n" + plan)
+
+    def _generic_manager(self):
+        return Agent("Manager", "project manager", model=self.manager_model, verbose=self.verbose,
+                     instructions="Plan the work, delegate each piece to the best team member "
+                                  "with its tool, review results, then give the final answer.",
+                     tools=_team_tools(self.agents))
+
+    run = start
+
+
+RESUME_HEADER = ("NOTE: this run was interrupted and is now resuming. Files saved so far are still in the "
+                 "project folder (use list_files and read_file). Do not redo finished work; continue from where it stopped.")
+
+
+def restore(team, events, memory, task_outputs):
+    """Load a checkpoint into a freshly built team: each agent's memory, finished sequential task outputs,
+    and a one-shot note for every manager listing what its direct reports already finished."""
+    global _ids
+    for a in team.agents:
+        a.history = memory.get(a.name, a.history)
+    for t in team.tasks:
+        t.output = task_outputs.get(t.name)
+    _ids = itertools.count(max((e["id"] for e in events if "id" in e), default=0) + 1)  # keep ids unique per run
+    starts = {e["id"]: e for e in events if e["type"] == "start"}
+    finished = {}
+    for e in events:
+        s = starts.get(e.get("id"))
+        if e["type"] == "done" and not e.get("error") and s and s.get("parent") in starts:
+            task = (s["text"] or "").strip().split("\n")[0][:200]
+            finished.setdefault(starts[s["parent"]]["agent"], []).append(
+                f"- {s['agent']} finished \"{task}\": {(e['text'] or '')[:600]}")
+    top = team.manager or (team._finisher if team.process == "hierarchical" else None)
+    for a in team.agents:
+        lines = finished.get(a.name)
+        if lines or a is top:
+            a.resume_note = RESUME_HEADER + ("\n\nAlready finished by your team:\n" + "\n".join(lines) if lines else "")
+
+
+def _load_tools_module(folder):
+    path = Path(folder) / "tools.py"
+    if not path.exists():
+        return None
+    spec = importlib.util.spec_from_file_location("agentic_os_user_tools", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def slug(s):
+    return re.sub(r"[^a-z0-9]+", "-", (s or "").lower()).strip("-") or "project"
+
+
+def departments(cfg):
+    """Department names in YAML order."""
+    return list(dict.fromkeys(r["department"] for r in cfg.get("roles", {}).values() if r.get("department")))
+
+
+def org_chart(cfg):
+    """The hierarchy as data: top role key and one node per role (for the UI's org chart)."""
+    roles = cfg.get("roles", {})
+    boss = {m: k for k, r in roles.items() for m in r.get("manages", [])}
+    return {"top": cfg.get("manager"), "nodes": [
+        {"key": k, "name": r.get("name", k), "role": r.get("role", k), "department": r.get("department"),
+         "manages": [m for m in r.get("manages", []) if m in roles], "boss": boss.get(k)}
+        for k, r in roles.items()]}
+
+
+def from_yaml(path, topic=None, verbose=True, text=None, project=None,
+              only_departments=None, lite=False, specialist_model=None, approve=None, model_mode=None):
+    """Load an agents.yaml (roles -> tasks). Custom tools come from tools.py beside it.
+
+    text: edited YAML to use instead of the file (tools.py is still found beside path).
+    Company options: `manages:` builds managers-of-managers, `manager:` names the top role,
+    `workspace:` gives everyone file tools in that folder ({project} is filled in).
+    only_departments: run only these departments. lite: drop specialists; their heads do the work.
+    specialist_model: model for roles managed by a department head (default MODEL).
+    model_mode (or top-level `model:` in the YAML): "auto" routes every task to Haiku/Sonnet/Opus by difficulty,
+    "mixed" puts heads on Opus and specialists on Sonnet, or a model id for everyone. A role's `llm:` always wins;
+    `min_tier:` (simple/standard/complex) sets the lowest tier auto-routing may pick for that role."""
+    cfg = yaml.safe_load(text if text is not None else Path(path).read_text())
+    topic = topic or cfg.get("topic", "")
+    fmt = lambda s: (s or "").replace("{topic}", topic)
+    user_tools = _load_tools_module(Path(path).parent)
+    load_providers(Path(path).parent)
+    roles, top = cfg.get("roles", {}), cfg.get("manager")
+    mode = model_mode or cfg.get("model") or MODEL
+    boss = {m: k for k, r in roles.items() for m in r.get("manages", [])}
+    is_specialist = lambda k: k in boss and boss[k] != top
+
+    keep = {k: r for k, r in roles.items()
+            if not (only_departments is not None and r.get("department")
+                    and r["department"] not in only_departments)
+            and not (lite and is_specialist(k))}
+
+    workspace = None
+    if cfg.get("workspace"):
+        workspace = Path(path).parent / cfg["workspace"].replace("{project}", slug(project or cfg.get("project") or topic))
+        file_tools = workspace_tools(workspace)
+
+    agents, tasks, by_key, by_task = [], [], {}, {}
+    for key, r in keep.items():
+        tools = [getattr(user_tools, n) if user_tools and hasattr(user_tools, n) else n
+                 for n in r.get("tools", [])]
+        instructions = fmt(r.get("instructions"))
+        team = [m for m in r.get("manages", []) if m in roles]
+        if lite and team and key != top:
+            instructions += "\n\nIn this run you have no team. Do your team's work yourself:\n" + "\n".join(
+                f"- {roles[m].get('name', m)}: {fmt(roles[m].get('instructions'))}" for m in team)
+        if workspace:
+            tools += file_tools
+            instructions += "\n\n" + WORKSPACE_NOTE
+        if r.get("llm"):
+            model = r["llm"]
+        elif mode.split(":")[0] == "mixed":
+            model = TIER_SETS[tier_set(mode)]["standard" if is_specialist(key) else "complex"][0]
+        elif specialist_model and is_specialist(key):
+            model = specialist_model
+        else:
+            model = mode
+        a = by_key[key] = Agent(name=r.get("name", key), role=fmt(r.get("role", key)), goal=fmt(r.get("goal")),
+                                backstory=fmt(r.get("backstory")), instructions=instructions, tools=tools,
+                                model=model, verbose=verbose, department=r.get("department"),
+                                min_tier=r.get("min_tier", "simple"))
+        agents.append(a)
+        for tname, t in (r.get("tasks") or {}).items():
+            # context: [earlier task names] -> those outputs; omitted -> previous task's output
+            ctx = [by_task[c] for c in t["context"]] if "context" in t else None
+            by_task[tname] = Task(fmt(t["description"]), fmt(t.get("expected_output")),
+                                  agent=a, name=tname, context=ctx)
+            tasks.append(by_task[tname])
+
+    for key, r in keep.items():  # second pass: managers get one delegate tool per team member in this run
+        team = [by_key[m] for m in r.get("manages", []) if m in by_key]
+        if team:
+            by_key[key].tools += _team_tools(team)
+            by_key[key].instructions += "\n\n" + MANAGER_NOTE + "\nYour team in this run: " + \
+                ", ".join(m.name for m in team) + \
+                ". Anyone not listed is not part of this run: skip their work, or read their files from earlier runs."
+
+    # A named top manager runs from its own instructions, so no tasks are invented from goals.
+    return Agents(agents, tasks if tasks or by_key.get(top) else None,
+                  process=cfg.get("process", "sequential"), verbose=verbose,
+                  manager=by_key.get(top), brief=topic, workspace=workspace, approve=approve)
+
+
+__all__ = ["Agent", "Task", "Agents", "from_yaml", "departments", "org_chart",
+           "workspace_tools", "restore", "Stopped", "MODEL", "friendly_error", "parallel", "load_providers"]

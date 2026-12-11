@@ -1,0 +1,30 @@
+[project]
+name = "agentic-os"
+version = "0.1.0"
+description = "Run a whole AI company: hierarchical agent teams on NVIDIA, Claude, OpenAI and more, with a live web UI"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "chithudas"}]
+requires-python = ">=3.10"
+dependencies = ["anthropic>=2.19", "pyyaml>=6"]
+keywords = ["ai-agents", "multi-agent", "llm", "nvidia", "claude", "openai", "agent-framework"]
+
+[project.optional-dependencies]
+gateway = ["litellm[proxy]"]   # NVIDIA, OpenAI and other non-Claude providers
+
+[project.urls]
+Homepage = "https://github.com/chithudas/agentic-os"
+Issues = "https://github.com/chithudas/agentic-os/issues"
+
+[project.scripts]
+agentic-os = "agentic_os.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["agentic_os"]
+
+[tool.setuptools.package-data]
+agentic_os = ["ui.html"]

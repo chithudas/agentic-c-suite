@@ -1,0 +1,461 @@
+"""Offline check: a fake client stands in for the API. Run: python3 test_agentic_os.py"""
+import json
+import re
+import shutil
+import tempfile
+import threading
+import urllib.request
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from types import SimpleNamespace as NS
+
+import os
+os.environ["AGENTIC_OS_PROVIDER"] = "claude"  # these checks were written for Claude tiers; NVIDIA default tested below
+import httpx2 as httpx
+
+import agentic_os
+from agentic_os import Agent, Agents, Task, from_yaml
+
+calls = []
+gate = {"agent": None, "hit": threading.Event(), "open": threading.Event()}
+meet = {"names": set(), "barrier": None}  # these agents must be running at the same moment
+
+
+def fake_runner(**kw):
+    """Acts like the model: every manager delegates to its whole team once; anyone with
+    write_file saves <their name>.md. Returns a short text reply."""
+    calls.append(kw)
+    name = re.match(r"You are (.+?), a ", kw["system"]).group(1)
+    if name == gate["agent"]:  # simulate a slow call, so a test can stop the run mid-way
+        gate["hit"].set()
+        gate["open"].wait()
+    if name in meet["names"]:
+        meet["barrier"].wait()  # times out (BrokenBarrierError) unless they really run in parallel
+    if "delegate_parallel" in [t.to_dict()["name"] for t in kw["tools"] if hasattr(t, "to_dict")] \
+            and "PARALLEL" in kw["messages"][-1]["content"]:
+        team = re.findall(r"ask_(\w+)", " ".join(t.to_dict()["name"] for t in kw["tools"] if hasattr(t, "to_dict")))
+        tool = next(t for t in kw["tools"] if hasattr(t, "to_dict") and t.to_dict()["name"] == "delegate_parallel")
+        out = tool.call({"assignments": [{"member": m.replace("_", " "), "task": "part"} for m in team]})
+        return FakeRunner(NS(stop_reason="end_turn", stop_details=None, content=[NS(type="text", text=out)]))
+    tools = {t.to_dict()["name"]: t for t in kw["tools"] if hasattr(t, "call")}
+    outs = [t.call({"task": f"work from {name}"}) for n, t in tools.items() if n.startswith("ask_")]
+    if "write_file" in tools:
+        tools["write_file"].call({"path": f"{agentic_os.slug(name)}.md", "content": "x"})
+    text = "FINAL:" + "|".join(outs) if outs else f"out({len(kw['messages'][-1]['content'])})"
+    if "EMPTY_ON_HAIKU" in kw["messages"][-1]["content"] and "haiku" in kw["model"]:
+        text = ""  # simulate a cheap model failing, to test escalation
+    msg = NS(stop_reason="end_turn", stop_details=None, content=[NS(type="text", text=text)])
+    return FakeRunner(msg)
+
+
+class FakeRunner:  # iterates like the SDK's tool runner: one message per step
+    def __init__(self, msg):
+        self.msg = msg
+
+    def __iter__(self):
+        yield self.msg
+
+    def close(self):
+        pass
+
+
+routes = []
+
+
+def fake_parse(**kw):
+    """Plays the router: the tier is whatever word appears in the task, default standard."""
+    task = kw["messages"][0]["content"]
+    routes.append(kw)
+    if "ROUTER_DOWN" in task:
+        raise RuntimeError("down")
+    tier = next((t for t in ("simple", "complex") if f"[{t}]" in task), "standard")
+    return NS(parsed_output=NS(tier=tier, reason=f"looks {tier}"))
+
+
+agentic_os._client = NS(beta=NS(messages=NS(tool_runner=fake_runner)), messages=NS(parse=fake_parse))
+
+# --- sequential: task 2 receives task 1 output as context
+a, b = Agent("A", verbose=False), Agent("B", verbose=False)
+t1, t2 = Task("first", agent=a), Task("second", agent=b)
+res = Agents([a, b], [t1, t2]).start()
+assert t1.output in calls[1]["messages"][-1]["content"], "context not passed"
+assert res == t2.output and calls[0]["fallbacks"] == "default"
+assert len(a.history) == 2  # memory kept
+
+# --- parallel: tasks whose context is ready run together; a manager fans out with delegate_parallel
+meet.update(names={"P1", "P2"}, barrier=threading.Barrier(2, timeout=5))
+p1, p2, p3 = Agent("P1", verbose=False), Agent("P2", verbose=False), Agent("P3", verbose=False)
+u1, u2 = Task("one", agent=p1), Task("two", agent=p2, context=[])
+u3 = Task("three", agent=p3, context=[u1, u2])
+assert Agents([p1, p2, p3], [u1, u2, u3]).start("go") == u3.output  # P1 and P2 met at the barrier
+assert u1.output in calls[-1]["messages"][-1]["content"] and u2.output in calls[-1]["messages"][-1]["content"]
+meet["barrier"] = threading.Barrier(2, timeout=5)
+boss = Agents([p1, p2], process="hierarchical", verbose=False)
+out = boss.start("PARALLEL please")
+assert "## P1" in out and "## P2" in out
+starts = []
+agentic_os.on_event = lambda e: starts.append(e) if e["type"] == "start" else None
+meet["barrier"] = threading.Barrier(2, timeout=5)
+boss.start("PARALLEL again")
+agentic_os.on_event = None
+mgr = next(e for e in starts if e["agent"] == "Manager")
+assert {e["agent"] for e in starts if e["parent"] == mgr["id"]} == {"P1", "P2"}  # nested under the manager
+meet["names"] = set()
+
+# --- account problems stop the run with a plain message (router included)
+def broke(**kw):
+    raise RuntimeError("400 Your credit balance is too low to access the Anthropic API")
+agentic_os._client.messages.parse, saved = broke, agentic_os._client.messages.parse
+try:
+    Agent("Z", model=agentic_os.AUTO, verbose=False).start("hi")
+    raise AssertionError("expected the billing error to stop the run")
+except RuntimeError as e:
+    assert "out of credit" in agentic_os.friendly_error(e)
+agentic_os._client.messages.parse = saved
+
+# --- generic hierarchical: manager gets one delegate tool per agent and they run
+calls.clear()
+res = Agents([Agent("Res One", verbose=False), Agent("W", verbose=False)], process="hierarchical",
+             verbose=False).start("goal")
+assert [t.to_dict()["name"] for t in calls[0]["tools"]] == ["ask_res_one", "ask_w", "delegate_parallel"]
+assert res.startswith("FINAL:out(") and res.count("|") == 1
+
+# --- yaml: roles, {topic}, builtin + tools.py tools, task context
+team = from_yaml("examples/agents.yaml", topic="X", verbose=False)
+r = team.agents[0]
+assert "X" in r.goal and r.tools[0]["name"] == "web_search" and r.tools[1].to_dict()["name"] == "word_count"
+assert [t.name for t in team.tasks] == ["research", "write"]
+ag = from_yaml("examples/agency.yaml", verbose=False)
+assert [c.name for c in ag.tasks[3].context] == ["brief", "research", "draft"]
+
+# --- file tools stay inside their folder
+tmp = Path(tempfile.mkdtemp())
+w, rd, ls = (t.call for t in agentic_os.workspace_tools(tmp / "ws"))
+assert w({"path": "docs/a.md", "content": "hi"}).startswith("saved") and rd({"path": "docs/a.md"}) == "hi"
+assert w({"path": "../escape.md", "content": "x"}).startswith("error") and not (tmp / "escape.md").exists()
+assert w({"path": "/etc/passwd2", "content": "x"}).startswith("error")
+assert rd({"path": "../../etc/hosts"}).startswith("error") and ls({}) == "docs/a.md"
+
+# --- company: 3 levels, events carry parent/depth, files land in the workspace
+shutil.copy("examples/software_company.yaml", tmp / "co.yaml")
+events = []
+agentic_os.on_event = events.append
+co = from_yaml(tmp / "co.yaml", verbose=False, project="Demo App", only_departments=["Engineering", "Legal"])
+co.start()
+agentic_os.on_event = None
+starts = {e["id"]: e for e in events if e["type"] == "start"}
+by_name = {e["agent"]: e for e in starts.values()}
+assert set(by_name) == {"CEO", "CTO", "General Counsel", "Backend Dev", "Frontend Dev", "DevOps", "QA Engineer",
+                        "Tech Writer", "Contracts Counsel", "Compliance Officer"}, set(by_name)
+assert by_name["CEO"]["depth"] == 0 and by_name["CTO"]["depth"] == 1 and by_name["Backend Dev"]["depth"] == 2
+assert starts[by_name["Backend Dev"]["parent"]]["agent"] == "CTO"
+assert starts[by_name["Contracts Counsel"]["parent"]]["agent"] == "General Counsel"
+ws = tmp / "output" / "demo-app"
+assert (ws / "backend-dev.md").exists() and (ws / "ceo.md").exists()
+assert len([e for e in events if e["type"] == "done"]) == len(starts)
+
+# --- smart model routing
+events = []
+agentic_os.on_event = events.append
+calls.clear()
+Agent("R", model="auto", verbose=False).start("[simple] list three colours")
+assert calls[-1]["model"] == "claude-haiku-5-5" and calls[-1]["output_config"] == {"effort": "low"}
+assert "fallbacks" not in calls[-1], "Haiku 5.5 has no server-side fallback"
+assert routes[-1]["model"] == "claude-haiku-5-5" and routes[-1]["output_format"].__name__ == "_Route"
+Agent("R", model="auto", verbose=False).start("[complex] design the system")
+assert calls[-1]["model"] == "claude-opus-5-5" and calls[-1]["fallbacks"] == "default"
+Agent("R", model="auto", verbose=False, min_tier="complex").start("[simple] tiny")
+assert calls[-1]["model"] == "claude-opus-5-5"  # role minimum wins over the router
+boss = Agent("Boss", model="auto", verbose=False, tools=[Agent("Kid", model="auto", verbose=False).as_tool()])
+calls.clear(); boss.start("[simple] coordinate")
+assert calls[0]["model"] == "claude-sonnet-5-5"  # managers never drop below standard
+events.clear(); calls.clear()
+Agent("R", model="auto", verbose=False).start("[simple] EMPTY_ON_HAIKU please")
+assert [c["model"] for c in calls] == ["claude-haiku-5-5", "claude-sonnet-5-5"]
+models = [e for e in events if e["type"] == "model"]
+assert len(models) == 2 and models[1]["reason"].startswith("escalated from simple")
+calls.clear(); Agent("R", model="auto", verbose=False).start("ROUTER_DOWN")
+assert calls[-1]["model"] == "claude-opus-5-5"  # router failure -> strongest model
+calls.clear(); Agent("R", model="claude-sonnet-5-5", verbose=False).start("[simple] fixed")
+assert calls[-1]["model"] == "claude-sonnet-5-5" and "output_config" not in calls[-1]  # no routing when fixed
+agentic_os.on_event = None
+co_auto = from_yaml("examples/software_company.yaml", verbose=False)
+assert all(a.model == "auto" for a in co_auto.agents)
+assert next(a for a in co_auto.agents if a.name == "CEO").min_tier == "complex"
+co_mixed = from_yaml("examples/software_company.yaml", verbose=False, model_mode="mixed")
+assert {a.name: a.model for a in co_mixed.agents}["Backend Dev"] == "claude-sonnet-5-5"
+assert {a.name: a.model for a in co_mixed.agents}["CTO"] == "claude-opus-5-5"
+
+# --- approval loop in the framework: the agent that finished revises until approved
+answers = iter([(False, "more detail"), (True, "")])
+seen = []
+appr = Agents([Agent("S", verbose=False)], approve=lambda r: (seen.append(r), next(answers))[1])
+appr.start("x")
+assert len(seen) == 2 and "more detail" in calls[-1]["messages"][-1]["content"]
+assert len(appr.agents[0].history) == 4  # revision kept the earlier turn as context
+
+# --- lite: no specialists; heads carry their team's instructions
+lite = from_yaml(tmp / "co.yaml", verbose=False, lite=True)
+assert len(lite.agents) == 10 and "Backend Dev:" in next(a for a in lite.agents if a.name == "CTO").instructions
+
+# --- ui: page, background runs + /stream, approval, stop/resume, checkpoints, files
+import time
+from agentic_os.store import Store
+from agentic_os.ui import make_handler
+
+srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(tmp / "co.yaml"))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+base = f"http://127.0.0.1:{srv.server_port}"
+H = srv.RequestHandlerClass
+page = urllib.request.urlopen(base + "/").read().decode()
+assert "agentic-os" in page and '"Engineering"' in page and '"org"' in page and '"manages"' in page
+post = lambda path, d: urllib.request.urlopen(urllib.request.Request(base + path, json.dumps(d).encode()))
+get_json = lambda path: json.loads(urllib.request.urlopen(base + path).read())
+
+
+def http_error(fn):
+    try:
+        fn()
+    except urllib.error.HTTPError as e:
+        return e.code
+    raise AssertionError("expected an HTTP error")
+
+
+def follow(run_id, on_approval):
+    """Read /stream to the end like the page does, answering approvals."""
+    evs = []
+    for line in urllib.request.urlopen(f"{base}/stream?run={run_id}&after=0"):
+        ev = json.loads(line)
+        evs.append(ev)
+        if ev["type"] == "approval":
+            on_approval(ev)
+    return evs
+
+
+assert http_error(lambda: post("/approve", {"run": "nope", "approved": True})) == 409
+body = {"yaml": (tmp / "co.yaml").read_text(), "topic": "T", "project": "ui-test",
+        "departments": ["HR"], "lite": False, "model_mode": "auto"}
+run1 = json.loads(post("/run", body).read())["run"]
+
+
+def answer(ev):  # play the human: ask for changes once, then approve
+    if ev["round"] == 1:
+        assert http_error(lambda: post("/approve", {"run": run1, "approved": False, "feedback": "  "})) == 400
+        post("/approve", {"run": run1, "approved": False, "feedback": "cheaper please"})
+    else:
+        post("/approve", {"run": run1, "approved": True})
+
+
+evs = follow(run1, answer)
+types = [e["type"] for e in evs]
+assert types.count("approval") == 2 and types[-1] == "final", types
+assert [e["agent"] for e in evs if e["type"] == "start"] == ["CEO", "HR Head", "Recruiter", "CEO", "HR Head", "Recruiter"]
+revision = [e for e in evs if e["type"] == "start" and e["agent"] == "CEO"][1]
+assert "cheaper please" in revision["text"] and revision["depth"] == 0
+assert [e["approved"] for e in evs if e["type"] == "decision"] == [False, True]
+ceo_id = next(e for e in evs if e.get("agent") == "CEO")["id"]
+assert next(e for e in evs if e["type"] == "model" and e["id"] == ceo_id)["model"] == "claude-opus-5-5"  # min_tier
+assert all("seq" in e and "ts" in e for e in evs)
+# checkpoints: status, memory per agent, replay after the fact
+runs = get_json("/runs")
+assert runs["active"] is None and runs["runs"][0]["id"] == run1 and runs["runs"][0]["status"] == "approved"
+assert len(H.store.memory(run1)["CEO"]) == 4  # two CEO turns saved
+assert [e["type"] for e in follow(run1, lambda e: None)] == types  # a finished run replays from the db
+
+# files: list, read, edit, download, zip, and nothing outside the project
+files = get_json("/files?project=ui-test")
+assert {"recruiter.md", "hr-head.md", "ceo.md"} <= {f["path"] for f in files}
+assert urllib.request.urlopen(base + "/file?project=ui-test&path=recruiter.md").read() == b"x"
+post("/file", {"project": "ui-test", "path": "recruiter.md", "content": "edited"})
+dl = urllib.request.urlopen(base + "/download?project=ui-test&path=recruiter.md")
+assert dl.read() == b"edited" and "attachment" in dl.headers["Content-Disposition"]
+import io, zipfile
+z = zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(base + "/zip?project=ui-test").read()))
+assert "ui-test/recruiter.md" in z.namelist() and z.read("ui-test/recruiter.md") == b"edited"
+assert http_error(lambda: urllib.request.urlopen(base + "/file?project=ui-test&path=../../co.yaml")) == 404
+assert http_error(lambda: post("/file", {"project": "ui-test", "path": "../../co.yaml", "content": "x"})) == 404
+assert "roles" in (tmp / "co.yaml").read_text()
+assert http_error(lambda: post("/file", {"project": "ui-test", "path": "new.md", "content": "x"})) == 404
+
+# stop mid-run, then resume from the checkpoint
+gate.update(agent="Recruiter")
+gate["hit"].clear(); gate["open"].clear()
+body2 = body | {"departments": ["Legal", "HR"], "project": "stop-test"}
+run2 = json.loads(post("/run", body2).read())["run"]
+assert gate["hit"].wait(10), "run never reached the Recruiter"
+assert http_error(lambda: post("/run", body2)) == 409  # one active run at a time
+post("/stop", {"run": run2})
+gate["open"].set()
+evs2 = follow(run2, lambda e: None)
+assert evs2[-1]["type"] == "stopped" and H.store.get(run2)["status"] == "stopped", [e["type"] for e in evs2]
+mem = H.store.memory(run2)
+assert {"General Counsel", "Contracts Counsel", "Compliance Officer"} <= set(mem) and "Recruiter" not in mem
+gate.update(agent=None)
+calls.clear()
+assert json.loads(post("/resume", {"run": run2}).read())["run"] == run2
+evs3 = follow(run2, lambda e: post("/approve", {"run": run2, "approved": True}))
+assert evs3[-1]["type"] == "final" and H.store.get(run2)["status"] == "approved", evs3[-3:]
+assert any(e["type"] == "resumed" for e in evs3)
+ceo_resumed = next(c for c in calls if c["system"].startswith("You are CEO"))
+assert agentic_os.RESUME_HEADER in ceo_resumed["messages"][-1]["content"]
+assert "General Counsel finished" in ceo_resumed["messages"][-1]["content"]
+gc_call = next(c for c in calls if c["system"].startswith("You are General Counsel"))
+assert len(gc_call["messages"]) == 3  # its saved memory (2 turns) came back
+ids = [e["id"] for e in evs3 if e["type"] == "start"]
+assert len(ids) == len(set(ids)), "event ids must stay unique across a resume"
+assert http_error(lambda: post("/resume", {"run": run2})) == 409  # approved: nothing to resume
+
+# server restart while a run was active -> marked interrupted and resumable
+st = Store(tmp / "agentic-os.db")
+ghost = st.new_run((tmp / "co.yaml").read_text(), {"topic": "T", "project": "ghost"})
+make_handler(tmp / "co.yaml")  # a new server start on the same db
+assert st.get(ghost)["status"] == "interrupted"
+assert st.events(ghost)[-1][1]["type"] == "interrupted"
+# projects: one card per project with its latest run, task counts and files; runs filter by project
+projs = {p["name"]: p for p in get_json("/projects")["projects"]}
+assert projs["ui-test"]["latest"]["status"] == "approved" and projs["ui-test"]["files"] >= 3
+st2 = projs["stop-test"]["latest"]
+assert st2["id"] == run2 and st2["failed"] == 0 and st2["stopped"] >= 1 and st2["done"] == st2["total"], st2
+c = projs["ui-test"]["latest"]
+assert c["total"] == c["done"] == 6 and c["working"] == 0
+assert http_error(lambda: post("/projects", {"name": "  "})) == 400
+post("/projects", {"name": "fresh-idea", "topic": "A thing"})
+fresh = next(p for p in get_json("/projects")["projects"] if p["name"] == "fresh-idea")
+assert fresh["latest"] is None and fresh["runs"] == 0 and fresh["topic"] == "A thing"
+assert [r["id"] for r in get_json("/runs?project=ui-test")["runs"]] == [run1]
+# a project made before the projects table existed is picked up from its runs
+legacy = Store(tmp / "legacy.db")
+legacy.db.execute("DROP TABLE projects")
+legacy.db.execute("INSERT INTO runs (id, created, updated, status, options) VALUES ('r1', 1, 2, 'stopped', '{\"project\": \"old\"}')")
+legacy.db.commit()
+assert [p["name"] for p in Store(tmp / "legacy.db").projects()] == ["old"]
+
+srv.shutdown()
+shutil.rmtree(tmp)
+
+# --- two model families: Claude goes to Anthropic, other models to the gateway; each has its own tiers
+gw_calls, gw_asked = [], []
+def gw_runner(**kw):
+    gw_calls.append(kw)
+    return FakeRunner(NS(stop_reason="end_turn", stop_details=None, content=[NS(type="text", text="nv-out")]))
+agentic_os._gateway = NS(beta=NS(messages=NS(tool_runner=gw_runner)), messages=NS(
+    create=lambda **kw: gw_asked.append(kw) or NS(content=[NS(type="text", text="TIER: **complex**\nREASON: hard")])))
+agentic_os.GATEWAY_URL = "http://gateway.test"
+try:
+    calls.clear()
+    nv = from_yaml(Path("examples/software_company.yaml"), topic="T", verbose=False, project="gw-test",
+                   only_departments=["Business"], model_mode="auto:nvidia")  # providers.yaml beside it
+    assert {a.model for a in nv.agents} == {"auto:nvidia"}
+    analyst = next(a for a in nv.agents if any(isinstance(t, dict) for t in a.tools))  # has web_search
+    analyst.start("look into it")
+    assert gw_asked[0]["model"] == "nvidia/nemotron-3.5-lightning-30b-a3b"  # plain-text router, its simple tier
+    k = gw_calls[0]
+    assert k["model"] == "nvidia/nemotron-3-ultra-550b-a55b" and k["thread"] is False and "fallbacks" not in k and "output_config" not in k
+    assert not any(isinstance(t, dict) for t in k["tools"]) and not calls  # no Claude-only tools; nothing to Anthropic
+    claude_team = from_yaml(Path("examples/software_company.yaml"), topic="T", verbose=False, project="gw-test",
+                            only_departments=["Business"], model_mode="auto")
+    claude_team.agents[-1].start("do it")
+    assert calls and calls[0]["model"].startswith("claude") and len(gw_calls) == 1  # Claude still goes to Anthropic
+    mixed = from_yaml(Path("examples/software_company.yaml"), topic="T", verbose=False, project="gw-test",
+                      only_departments=["Business"], model_mode="mixed:openai")
+    assert {a.model for a in mixed.agents} == {"openai/gpt-5", "openai/gpt-5-mini"}
+    assert {a.model for a in from_yaml(Path("examples/software_company.yaml"), topic="T", verbose=False,
+            project="gw-test", only_departments=["Business"], model_mode="mixed").agents} == \
+        {"claude-opus-5-5", "claude-sonnet-5-5"}
+finally:
+    agentic_os.GATEWAY_URL, agentic_os._gateway = None, None
+    shutil.rmtree(Path("examples/output/gw-test"), ignore_errors=True)
+# --- managers get the delegation rule; specialists don't
+co = from_yaml(Path("examples/software_company.yaml"), topic="T", verbose=False, project="note-test")
+roles = {a.name: a for a in co.agents}
+assert agentic_os.MANAGER_NOTE in roles["CTO"].instructions and agentic_os.MANAGER_NOTE in roles["CEO"].instructions
+assert agentic_os.MANAGER_NOTE not in roles["Backend Dev"].instructions
+# --- the per-provider cap: never more than n requests in flight, however many threads ask
+import time as _t
+class SlowInner(httpx.BaseTransport):
+    live = peak = 0
+    lock = threading.Lock()
+    def handle_request(self, request):
+        with self.lock:
+            SlowInner.live += 1; SlowInner.peak = max(SlowInner.peak, SlowInner.live)
+        _t.sleep(0.05)
+        with self.lock:
+            SlowInner.live -= 1
+        return httpx.Response(200, json={})
+cap = agentic_os._Limited(3, SlowInner())
+agentic_os.parallel([lambda: [cap.handle_request(httpx.Request("POST", "http://x")) for _ in range(3)]] * 8)
+assert SlowInner.peak == 3, SlowInner.peak
+# --- the real clients build (cap + retries wired into the SDK's HTTP client)
+saved = agentic_os._client, agentic_os._gateway, agentic_os.GATEWAY_URL
+agentic_os._client = agentic_os._gateway = None
+agentic_os.GATEWAY_URL = "http://127.0.0.1:9"
+import os
+os.environ.setdefault("ANTHROPIC_API_KEY", "test-not-used")
+real_gw, real_claude = agentic_os.client("nvidia/x"), agentic_os.client("claude-opus-5-5")
+assert real_gw is not real_claude and real_gw.max_retries == 8 and str(real_gw.base_url).startswith("http://127.0.0.1:9")
+agentic_os._client, agentic_os._gateway, agentic_os.GATEWAY_URL = saved
+# --- history saved under the old file name moves to agentic-os.db on the next start
+old_dir = Path(tempfile.mkdtemp())
+(old_dir / "t.yaml").write_text("roles: {}\n")
+old_run = Store(old_dir / "agentdas.db").new_run("roles: {}", {})
+make_handler(old_dir / "t.yaml")
+assert not (old_dir / "agentdas.db").exists() and Store(old_dir / "agentic-os.db").get(old_run)
+shutil.rmtree(old_dir)
+# --- default provider: plain auto / mixed follow it (NVIDIA unless changed)
+agentic_os.DEFAULT_PROVIDER = "nvidia"
+co = from_yaml(Path("examples/software_company.yaml"), topic="T", verbose=False, project="note-test",
+               only_departments=["Business"], model_mode="mixed")
+assert {a.model for a in co.agents} == {"nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b"}
+assert agentic_os.tier_set("auto") == "nvidia" and agentic_os.tier_set("auto:claude") == "claude"
+agentic_os.DEFAULT_PROVIDER = "claude"
+
+# --- settings: keys are saved privately, never echoed, and only from this machine's pages
+from agentic_os import settings
+cfgs = settings.gateway_config(settings.read_providers("examples"))
+names = {m["model_name"]: m["litellm_params"] for m in cfgs["model_list"]}
+assert names["nvidia/nemotron-3-ultra-550b-a55b"]["model"] == "nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b"
+assert names["openai/gpt-5"] == {"model": "openai/gpt-5", "api_key": "os.environ/OPENAI_API_KEY"}
+kdir = Path(tempfile.mkdtemp())
+settings.KEYS_FILE, settings.OLD_KEYS_FILE = kdir / "keys.env", kdir / "old.env"
+settings.OLD_KEYS_FILE.write_text("NVIDIA_API_KEY='nvapi-OLDOLDOLD123'\nANTHROPIC_AUTH_TOKEN='sk-gatewayold'\n")
+gw = settings.Gateway(Path("examples"), settings.KEYS_FILE)
+gw.start = lambda: None  # don't launch LiteLLM in the check
+gw.load()  # first start imports the old manual setup and makes a gateway token
+k = settings.read_keys(settings.KEYS_FILE)
+assert k["NVIDIA_API_KEY"] == "nvapi-OLDOLDOLD123" and k[settings.TOKEN].startswith("sk-") and "ANTHROPIC_AUTH_TOKEN" not in k
+assert oct(settings.KEYS_FILE.stat().st_mode & 0o777) == "0o600"
+(kdir / "co.yaml").write_text("roles: {}\n")
+srv3 = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(kdir / "co.yaml", gateway=gw))
+threading.Thread(target=srv3.serve_forever, daemon=True).start()
+b3 = f"http://127.0.0.1:{srv3.server_port}"
+def post3(path, d, headers=None):
+    return urllib.request.urlopen(urllib.request.Request(b3 + path, json.dumps(d).encode(), headers or {}))
+st = json.loads(post3("/settings", {"keys": {"OPENAI_API_KEY": "sk-proj-SECRETVALUE123"}, "provider": "openai"}).read())
+assert st["keys"]["OPENAI_API_KEY"] and st["provider"] == "openai" and agentic_os.DEFAULT_PROVIDER == "openai"
+page3 = urllib.request.urlopen(b3 + "/settings").read().decode()
+assert "SECRETVALUE" not in page3 and "OLDOLDOLD" not in page3  # write-only
+assert os.environ["OPENAI_API_KEY"] == "sk-proj-SECRETVALUE123"
+post3("/settings", {"keys": {"OPENAI_API_KEY": None}})  # Remove
+assert "OPENAI_API_KEY" not in settings.read_keys(settings.KEYS_FILE) and "OPENAI_API_KEY" not in os.environ
+for bad in ({"keys": {"OPENAI_API_KEY": "has space 'quote"}}, {"keys": {"PATH": "x" * 20}}, {"provider": "nope"}):
+    assert http_error(lambda: post3("/settings", bad)) == 400
+assert http_error(lambda: post3("/settings", {"keys": {}}, {"Origin": "https://evil.example"})) == 403
+assert http_error(lambda: urllib.request.urlopen(urllib.request.Request(b3 + "/settings", headers={"Host": "evil.example"}))) == 403
+srv3.shutdown()
+agentic_os.DEFAULT_PROVIDER = "claude"
+for env in ("NVIDIA_API_KEY", settings.TOKEN, settings.PROVIDER):
+    os.environ.pop(env, None)
+shutil.rmtree(kdir)
+# --- a reply given next to a tool call is kept when the model then ends with an empty turn
+class TwoSteps(FakeRunner):
+    def __iter__(self):
+        yield NS(stop_reason="tool_use", stop_details=None, content=[NS(type="text", text="the report"), NS(type="tool_use")])
+        yield NS(stop_reason="end_turn", stop_details=None, content=[])
+saved = agentic_os._client
+agentic_os._client = NS(beta=NS(messages=NS(tool_runner=lambda **kw: TwoSteps(None))))
+try:
+    assert Agent(name="R", role="r", goal="g", model="claude-opus-5-5", verbose=False).start("x") == "the report"
+finally:
+    agentic_os._client = saved
+
+print("ok")
