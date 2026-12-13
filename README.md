@@ -16,6 +16,8 @@ and you approve the final result, on NVIDIA, Claude, OpenAI or any model you plu
 
 ![Agentic C-Suite demo: a CEAO agent delegating to Product and Marketing teams in the live org chart](docs/demo.gif)
 
+![UI tour: projects, full org chart, Lite mode and department selection](docs/ui-tour.gif)
+
 </div>
 
 ## Why Agentic C-Suite
