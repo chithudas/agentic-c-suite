@@ -14,8 +14,6 @@ and you approve the final result, on NVIDIA, Claude, OpenAI or any model you plu
 ![Providers](https://img.shields.io/badge/models-NVIDIA%20%7C%20Claude%20%7C%20OpenAI-76b900)
 [![Watch for new company models](https://img.shields.io/github/watchers/chithudas/agentic-c-suite?style=social&label=Watch%20for%20new%20models)](https://github.com/chithudas/agentic-c-suite/subscription)
 
-![Agentic C-Suite demo: a CEAO agent delegating to Product and Marketing teams in the live org chart](docs/demo.gif)
-
 ![Detailed UI tour: every tab and sidebar option, and a live run with time, token use and the model chosen for each task](docs/ui-tour.gif)
 
 </div>
