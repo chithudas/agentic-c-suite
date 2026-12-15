@@ -13,7 +13,7 @@ Thanks for thinking about contributing! Every kind of help is welcome, from a ty
 ## Making a change
 
 1. Fork the repo and create a branch.
-2. `pip install -e ".[gateway]"`
+2. Install it in a virtual environment, as in the [Quick start](README.md#quick-start) (Python 3.10+).
 3. Make your change. Keep it small and focused.
 4. Run the offline tests: `python3 test_agentic_os.py` (no API keys or network needed).
 5. Open a pull request saying what changed and why.

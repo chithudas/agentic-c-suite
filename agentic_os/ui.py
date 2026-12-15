@@ -287,7 +287,7 @@ def make_handler(yaml_path, store=None, gateway=None):
                 if runner.run_id:
                     return self._send(409, "Stop the active run first: saving keys restarts the model gateway.")
                 try:
-                    gateway.save(d.get("keys") or {}, d.get("provider"))
+                    gateway.save(d.get("keys") or {}, d.get("provider"), d.get("switch"))
                 except ValueError as e:
                     return self._send(400, str(e))
                 return self._json(gateway.state())

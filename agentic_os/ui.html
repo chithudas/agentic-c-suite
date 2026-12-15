@@ -374,6 +374,7 @@ dialog::backdrop { background: rgba(5,7,12,.6); backdrop-filter: blur(3px) }
           <div class="hint">Used by smart switching unless a team picks another provider.</div>
         </div>
         <div id="keyRows"></div>
+        <label class="hint"><input type="checkbox" id="keySwitch" checked> Switch to the next key automatically when one hits a rate or usage limit</label>
         <div class="hint" id="gwStatus"></div>
         <button class="run-btn" id="saveKeys">Save settings</button>
         <div class="hint" id="keysMsg" role="status"></div>
@@ -968,21 +969,27 @@ async function loadSettings() {
   const dp = $("defProvider"); dp.innerHTML = "";
   Object.entries(st.providers).forEach(([k, p]) => dp.add(new Option(p.label, k)));
   dp.value = st.provider;
+  $("keySwitch").checked = st.switch !== false;
   const rows = $("keyRows"); rows.innerHTML = "";
   Object.entries(st.providers).forEach(([k, p]) => {
     if (!p.key) return;
-    const set = st.keys[p.key], row = document.createElement("div"); row.className = "keyrow";
-    row.innerHTML = `<div class="top"><span></span><span class="${set ? "pill-ok" : "pill-no"}">${set ? "● saved" : "○ not set"}</span></div>
+    const n = st.keys[p.key] || 0, row = document.createElement("div"); row.className = "keyrow";
+    row.innerHTML = `<div class="top"><span></span><span class="${n ? "pill-ok" : "pill-no"}">${n ? `● ${n} saved` : "○ not set"}</span></div>
       <input type="password" autocomplete="off" spellcheck="false">
       <div class="hint"></div>`;
     row.querySelector(".top span").textContent = `${p.label} API key`;
     const inp = row.querySelector("input"); inp.dataset.key = p.key;
     inp.setAttribute("aria-label", `${p.label} API key`);
-    inp.placeholder = set ? "Saved. Type a new key to replace it." : (k === "claude" ? "Optional: leave empty to use `ant auth login`" : "Paste your key");
+    inp.placeholder = n ? "Add another key (used if one hits a limit)" : (k === "claude" ? "Optional: leave empty to use `ant auth login`" : "Paste your key");
     const h = row.querySelector(".hint");
+    for (let i = 0; i < n; i++) {
+      const line = document.createElement("div"), rm = document.createElement("a");
+      line.className = "hint"; line.textContent = `Key ${i + 1} · saved`;
+      rm.href = "#"; rm.textContent = "Remove"; rm.style.marginLeft = "12px"; rm.setAttribute("aria-label", `Remove ${p.label} key ${i + 1}`);
+      rm.onclick = e => { e.preventDefault(); saveSettings({ [p.key]: i }); };
+      line.append(rm); inp.before(line);
+    }
     if (p.signup) { const a = document.createElement("a"); a.href = p.signup; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Get a key"; h.append(a); }
-    if (set) { const rm = document.createElement("a"); rm.href = "#"; rm.textContent = "Remove"; rm.style.marginLeft = "12px";
-      rm.onclick = e => { e.preventDefault(); saveSettings({ [p.key]: null }); }; h.append(rm); }
     rows.append(row);
   });
   clearTimeout(settingsTimer);
@@ -992,7 +999,7 @@ async function saveSettings(extra) {
   const keys = extra || {};
   if (!extra) document.querySelectorAll("#keyRows input").forEach(i => { if (i.value.trim()) keys[i.dataset.key] = i.value.trim(); });
   $("keysMsg").textContent = "Saving…"; $("saveKeys").disabled = true;
-  const r = await fetch("/settings", { method: "POST", body: JSON.stringify({ keys, provider: $("defProvider").value }) });
+  const r = await fetch("/settings", { method: "POST", body: JSON.stringify({ keys, provider: $("defProvider").value, switch: $("keySwitch").checked }) });
   $("saveKeys").disabled = false;
   if (!r.ok) { $("keysMsg").textContent = await r.text(); return; }
   $("keysMsg").textContent = "Saved.";

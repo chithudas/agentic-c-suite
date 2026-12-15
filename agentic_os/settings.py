@@ -23,6 +23,7 @@ OLD_KEYS_FILE = Path("~/.config/nvidia/agent.env").expanduser()  # from the manu
 CLAUDE_KEY = "ANTHROPIC_API_KEY"  # optional: without it Claude uses your `ant auth login`
 TOKEN = "AGENTIC_OS_GATEWAY_TOKEN"
 PROVIDER = "AGENTIC_OS_PROVIDER"
+SWITCH = "AGENTIC_OS_KEY_SWITCH"  # "off" = only ever use each provider's first key
 _VALUE = re.compile(r"^[A-Za-z0-9._\-:+/=]{8,512}$")  # what API keys look like; no quotes, spaces or newlines
 
 
@@ -48,12 +49,22 @@ def write_keys(values, path=None):
     os.chmod(path, 0o600)
 
 
+def split_keys(value):
+    """A provider may hold several keys, stored comma-separated in the order they are tried."""
+    return [k for k in (value or "").split(",") if k]
+
+
+def active_keys(keys, name):
+    found = split_keys(keys.get(name))
+    return found[:1] if keys.get(SWITCH) == "off" else found
+
+
 def key_names(providers):
     """Env var holding each provider's key; Claude's is optional."""
     return {name: (p.get("key") if name != "claude" else CLAUDE_KEY) for name, p in providers.items()}
 
 
-def gateway_config(providers, token_env=TOKEN):
+def gateway_config(providers, token_env=TOKEN, counts=None):
     """LiteLLM config for every non-Claude provider in providers.yaml."""
     models = []
     for p in providers.values():
@@ -64,10 +75,18 @@ def gateway_config(providers, token_env=TOKEN):
             params = {"model": p.get("litellm_model", "{id}").format(id=mid), "api_key": f"os.environ/{p['key']}"}
             if p.get("api_base"):
                 params["api_base"] = p["api_base"]
-            if not any(m["model_name"] == mid for m in models):
-                models.append({"model_name": mid, "litellm_params": params})
-    return {"model_list": models, "litellm_settings": {"drop_params": True},
-            "general_settings": {"master_key": f"os.environ/{token_env}"}}
+            if any(m["model_name"] == mid for m in models):
+                continue
+            n = (counts or {}).get(p["key"], 1)
+            for i in range(1, n + 1):  # one deployment per key: LiteLLM moves on from a limited one
+                extra = {"api_key": f"os.environ/{p['key']}__{i}"} if n > 1 else {}
+                models.append({"model_name": mid, "litellm_params": params | extra})
+    cfg = {"model_list": models, "litellm_settings": {"drop_params": True},
+           "general_settings": {"master_key": f"os.environ/{token_env}"}}
+    most = max((counts or {}).values(), default=1)
+    if most > 1:
+        cfg["router_settings"] = {"num_retries": most, "cooldown_time": 60}
+    return cfg
 
 
 def read_providers(folder):
@@ -98,12 +117,16 @@ class Gateway:
             write_keys(keys, self.keys_path)
         for k, v in keys.items():
             os.environ[k] = v
+        agentic_os.CLAUDE_KEYS = active_keys(keys, CLAUDE_KEY)
+        if agentic_os.CLAUDE_KEYS:
+            os.environ[CLAUDE_KEY] = agentic_os.CLAUDE_KEYS[0]
         agentic_os.DEFAULT_PROVIDER = keys.get(PROVIDER) or agentic_os.DEFAULT_PROVIDER
         agentic_os._client = None  # a new ANTHROPIC_API_KEY takes effect on the next call
         return keys
 
-    def save(self, updates, provider=None):
-        """updates: {ENV_NAME: value}; "" leaves a key as it is, None removes it."""
+    def save(self, updates, provider=None, switch=None):
+        """updates: {ENV_NAME: value}. Text adds one or more keys (comma-separated) after the saved ones,
+        a number removes the key at that position, None removes them all, "" changes nothing."""
         names = set(key_names(read_providers(self.folder)).values()) - {None}
         keys = read_keys(self.keys_path)
         for k, v in updates.items():
@@ -112,21 +135,33 @@ class Gateway:
             if v is None:
                 keys.pop(k, None)
                 os.environ.pop(k, None)
+            elif isinstance(v, int):
+                left = split_keys(keys.get(k))
+                del left[v:v + 1]
+                if left:
+                    keys[k] = ",".join(left)
+                else:
+                    keys.pop(k, None)
+                    os.environ.pop(k, None)
             elif v.strip():
-                if not _VALUE.match(v.strip()):
+                new = [x.strip() for x in v.split(",") if x.strip()]
+                if not all(_VALUE.match(x) for x in new):
                     raise ValueError(f"{k} doesn't look like an API key (no spaces or quotes)")
-                keys[k] = v.strip()
+                keys[k] = ",".join(dict.fromkeys(split_keys(keys.get(k)) + new))
         if provider:
             if provider not in read_providers(self.folder):
                 raise ValueError(f"unknown provider {provider}")
             keys[PROVIDER] = provider
+        if switch is not None:
+            keys[SWITCH] = "on" if switch else "off"
         write_keys(keys, self.keys_path)
         self.load()
         self.restart()
 
     def state(self):
         keys, providers = read_keys(self.keys_path), read_providers(self.folder)
-        return {"keys": {env: bool(keys.get(env)) for env in key_names(providers).values() if env},
+        return {"keys": {env: len(split_keys(keys.get(env))) for env in key_names(providers).values() if env},
+                "switch": keys.get(SWITCH) != "off",
                 "providers": {n: {"label": p.get("label", n), "key": env, "signup": p.get("signup", "")}
                               for n, env in key_names(providers).items() for p in [providers[n]]},
                 "provider": agentic_os.DEFAULT_PROVIDER, "gateway": self.status, "keys_file": str(self.keys_path).replace(str(Path.home()), "~", 1)}
@@ -145,8 +180,15 @@ class Gateway:
                 s.bind(("127.0.0.1", 0))
                 port = s.getsockname()[1]
             cfg = self.keys_path.parent / "gateway.yaml"
-            cfg.write_text(yaml.safe_dump(gateway_config(providers)))
-            env = {**os.environ, **read_keys(self.keys_path)}
+            saved = read_keys(self.keys_path)
+            env, counts = {**os.environ, **saved}, {}
+            for name in {p["key"] for p in providers.values() if p.get("key")}:
+                found = active_keys({**env, SWITCH: saved.get(SWITCH)}, name)
+                counts[name] = len(found)
+                if found:
+                    env[name] = found[0]
+                    env.update({f"{name}__{i}": k for i, k in enumerate(found, 1)})
+            cfg.write_text(yaml.safe_dump(gateway_config(providers, counts=counts)))
             self.proc = subprocess.Popen([exe, "--config", str(cfg), "--host", "127.0.0.1", "--port", str(port)],
                                          env=env, stdout=os.fdopen(os.open(self.log, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w"),
                                          stderr=subprocess.STDOUT)
