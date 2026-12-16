@@ -5,6 +5,7 @@
 # Tiers: simple = cheap and fast, standard = everyday work, complex = hardest work.
 # key: env var holding the API key. litellm_model: how LiteLLM names the model ({id} = the id below).
 # router (optional): the model that rates each task; default is the simple model.
+# vision (optional): a model that can see, to describe pictures attached to the idea; without one they're listed only.
 nvidia:
   label: NVIDIA
   key: NVIDIA_API_KEY
@@ -14,6 +15,7 @@ nvidia:
   simple: nvidia/nemotron-3.5-lightning-30b-a3b
   standard: nvidia/nemotron-3.5-super-vl-120b-a12b
   complex: nvidia/nemotron-3-ultra-550b-a55b
+  vision: nvidia/nemotron-3.5-super-vl-120b-a12b   # describes pictures attached to the idea
 openai:
   label: OpenAI   # check current model ids at platform.openai.com/docs/models
   key: OPENAI_API_KEY
@@ -21,3 +23,4 @@ openai:
   simple: openai/gpt-5-nano
   standard: openai/gpt-5-mini
   complex: openai/gpt-5
+  vision: openai/gpt-5-mini

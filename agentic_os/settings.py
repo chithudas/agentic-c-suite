@@ -3,6 +3,7 @@
 Keys live in one private file (chmod 600), by default ~/.config/agentic-os/keys.env, and are never sent back
 to the browser. Non-Claude providers are reached through a LiteLLM gateway that this module starts on a free
 localhost port, with a config generated from providers.yaml, and restarts whenever keys change."""
+import json
 import os
 import re
 import secrets
@@ -48,25 +49,61 @@ def write_keys(values, path=None):
     os.chmod(path, 0o600)
 
 
+MAX_KEYS = 10       # key slots per gateway provider: NVIDIA_API_KEY, NVIDIA_API_KEY_2 ... NVIDIA_API_KEY_10
+RETIRE_S = 1200     # after a key change, the old gateway keeps serving calls already in progress this long
+COOLDOWN_S = 300    # a key that hits its rate limit or quota rests this long before it is tried again
+_LABEL = re.compile(r"^[\w .@&()+-]{0,40}$")  # a key's owner or nickname, e.g. "Asha" or "team key 2"
+
+
 def key_names(providers):
-    """Env var holding each provider's key; Claude's is optional."""
+    """Env var holding each provider's first key; Claude's is optional."""
     return {name: (p.get("key") if name != "claude" else CLAUDE_KEY) for name, p in providers.items()}
 
 
-def gateway_config(providers, token_env=TOKEN):
-    """LiteLLM config for every non-Claude provider in providers.yaml."""
-    models = []
-    for p in providers.values():
-        if not p.get("key"):
+def slot_names(base, provider_name=None):
+    """Every env var that may hold a key for this provider, in the order they are tried.
+    Claude calls go straight to Anthropic, not through the gateway, so Claude has one slot."""
+    if not base:
+        return []
+    if provider_name == "claude" or base == CLAUDE_KEY:
+        return [base]
+    return [base] + [f"{base}_{i}" for i in range(2, MAX_KEYS + 1)]
+
+
+def all_slots(providers):
+    return {slot for name, base in key_names(providers).items() for slot in slot_names(base, name)}
+
+
+def gateway_config(providers, token_env=TOKEN, keys=None):
+    """LiteLLM config for every non-Claude provider in providers.yaml.
+
+    Each saved key of a provider becomes its own deployment of the same model, with `order` set by its slot.
+    LiteLLM sends calls to the lowest-order key that is healthy; when a key fails with a rate limit (429),
+    used-up credit (402) or a bad key (401), it is cooled down for COOLDOWN_S and the call is retried on the
+    next key, so a team's work carries on when one member's key runs out."""
+    keys = keys if keys is not None else read_keys()
+    models, seen = [], set()
+    for name, p in providers.items():
+        if not p.get("key") or name == "claude":
             continue
-        for tier in ("simple", "standard", "complex"):
-            mid = p[tier]
-            params = {"model": p.get("litellm_model", "{id}").format(id=mid), "api_key": f"os.environ/{p['key']}"}
-            if p.get("api_base"):
-                params["api_base"] = p["api_base"]
-            if not any(m["model_name"] == mid for m in models):
-                models.append({"model_name": mid, "litellm_params": params})
+        slots = [s for s in slot_names(p["key"], name) if keys.get(s)] or [p["key"]]
+        for tier in ("simple", "standard", "complex", "vision"):  # vision: describes attached pictures
+            mid = p.get(tier)
+            if not mid or mid in seen:
+                continue
+            seen.add(mid)
+            for order, slot in enumerate(slots, 1):
+                params = {"model": p.get("litellm_model", "{id}").format(id=mid), "api_key": f"os.environ/{slot}",
+                          "order": order}
+                if p.get("api_base"):
+                    params["api_base"] = p["api_base"]
+                if len(slots) > 1:
+                    params["max_retries"] = 0  # on a limit, move to the next key at once instead of retrying this one
+                models.append({"model_name": mid, "litellm_params": params,
+                               "model_info": {"id": f"{mid}@{slot}", "key_slot": slot}})
     return {"model_list": models, "litellm_settings": {"drop_params": True},
+            "router_settings": {"num_retries": MAX_KEYS, "allowed_fails": 0, "cooldown_time": COOLDOWN_S,
+                                "retry_after": 0},
             "general_settings": {"master_key": f"os.environ/{token_env}"}}
 
 
@@ -85,6 +122,21 @@ class Gateway:
         self.folder, self.keys_path = Path(folder), keys_path or KEYS_FILE
         self.proc, self.status, self.lock = None, "off", threading.Lock()
         self.log = self.keys_path.parent / "gateway.log"
+        self.labels_path = self.keys_path.parent / "key_labels.json"  # names only, never key values
+        self.retiring = []
+
+    def read_labels(self):
+        try:
+            data = json.loads(self.labels_path.read_text())
+            return {k: v for k, v in data.items() if isinstance(v, str)} if isinstance(data, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def write_labels(self, labels):
+        self.labels_path.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(self.labels_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            json.dump({k: v for k, v in sorted(labels.items()) if v}, f, indent=1)
 
     def load(self):
         """Read keys into this process (first run: import the old manual setup) and pick the default provider."""
@@ -102,40 +154,75 @@ class Gateway:
         agentic_os._client = None  # a new ANTHROPIC_API_KEY takes effect on the next call
         return keys
 
-    def save(self, updates, provider=None):
-        """updates: {ENV_NAME: value}; "" leaves a key as it is, None removes it."""
-        names = set(key_names(read_providers(self.folder)).values()) - {None}
-        keys = read_keys(self.keys_path)
+    def save(self, updates, provider=None, labels=None, order=None):
+        """updates: {SLOT: value}; "" leaves a key as it is, None removes it.
+        labels: {SLOT: name}. order: {provider: [SLOT, ...]}, the saved keys in the order to try them;
+        keys are moved into slots 1, 2, 3... in that order (with their names)."""
+        providers = read_providers(self.folder)
+        names = all_slots(providers)
+        keys, label_map = read_keys(self.keys_path), self.read_labels()
         for k, v in updates.items():
             if k not in names:
                 raise ValueError(f"unknown key {k}")
             if v is None:
                 keys.pop(k, None)
+                label_map.pop(k, None)
                 os.environ.pop(k, None)
             elif v.strip():
                 if not _VALUE.match(v.strip()):
                     raise ValueError(f"{k} doesn't look like an API key (no spaces or quotes)")
                 keys[k] = v.strip()
+        for k, v in (labels or {}).items():
+            if k not in names:
+                raise ValueError(f"unknown key {k}")
+            v = (v or "").strip()
+            if not _LABEL.match(v):
+                raise ValueError("Key names can use letters, numbers, spaces and . @ & ( ) + - (up to 40).")
+            label_map[k] = v
+        for pname, wanted in (order or {}).items():
+            base = key_names(providers).get(pname)
+            slots = slot_names(base, pname)
+            if not slots or not isinstance(wanted, list) or any(s not in slots for s in wanted):
+                raise ValueError(f"bad key order for {pname}")
+            saved = [s for s in wanted if keys.get(s)] + [s for s in slots if keys.get(s) and s not in wanted]
+            vals = [(keys[s], label_map.get(s, "")) for s in saved]
+            for s in slots:
+                keys.pop(s, None)
+                label_map.pop(s, None)
+                os.environ.pop(s, None)
+            for s, (val, lab) in zip(slots, vals):
+                keys[s], label_map[s] = val, lab
         if provider:
-            if provider not in read_providers(self.folder):
+            if provider not in providers:
                 raise ValueError(f"unknown provider {provider}")
             keys[PROVIDER] = provider
         write_keys(keys, self.keys_path)
+        self.write_labels(label_map)
         self.load()
         self.restart()
 
     def state(self):
         keys, providers = read_keys(self.keys_path), read_providers(self.folder)
+        labels = self.read_labels()
         return {"keys": {env: bool(keys.get(env)) for env in key_names(providers).values() if env},
-                "providers": {n: {"label": p.get("label", n), "key": env, "signup": p.get("signup", "")}
+                "providers": {n: {"label": p.get("label", n), "key": env, "signup": p.get("signup", ""),
+                                  "slots": slot_names(env, n),
+                                  # saved keys in the order they are tried: slot and name only, never the key
+                                  "saved": [{"slot": s, "label": labels.get(s, "")}
+                                            for s in slot_names(env, n) if keys.get(s)]}
                               for n, env in key_names(providers).items() for p in [providers[n]]},
+                "cooldown_s": COOLDOWN_S,
                 "provider": agentic_os.DEFAULT_PROVIDER, "gateway": self.status, "keys_file": str(self.keys_path).replace(str(Path.home()), "~", 1)}
 
-    def start(self):
+    def start(self, swap_from=None):
+        """Start LiteLLM on a free port. With swap_from (the gateway now serving), calls keep going to the old
+        gateway until the new one is ready; then they switch, and the old one is retired once the calls it is
+        still serving have had time to finish. So keys can be saved in the middle of a run."""
         with self.lock:
             providers = read_providers(self.folder)
             if not any(p.get("key") for p in providers.values()):
                 self.status = "off"
+                self._retire(swap_from, 0)
                 return
             exe = shutil.which("litellm")
             if not exe:
@@ -144,39 +231,77 @@ class Gateway:
             with socket.socket() as s:
                 s.bind(("127.0.0.1", 0))
                 port = s.getsockname()[1]
-            cfg = self.keys_path.parent / "gateway.yaml"
-            cfg.write_text(yaml.safe_dump(gateway_config(providers)))
+            cfg = self.keys_path.parent / f"gateway-{port}.yaml"  # its own file: the old gateway may still be running
+            cfg.write_text(yaml.safe_dump(gateway_config(providers, keys=read_keys(self.keys_path)), sort_keys=False))
             env = {**os.environ, **read_keys(self.keys_path)}
-            self.proc = subprocess.Popen([exe, "--config", str(cfg), "--host", "127.0.0.1", "--port", str(port)],
-                                         env=env, stdout=os.fdopen(os.open(self.log, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w"),
-                                         stderr=subprocess.STDOUT)
-            agentic_os.GATEWAY_URL, agentic_os._gateway = f"http://127.0.0.1:{port}", None
+            mode = os.O_WRONLY | os.O_CREAT | (os.O_APPEND if swap_from else os.O_TRUNC)
+            proc = subprocess.Popen([exe, "--config", str(cfg), "--host", "127.0.0.1", "--port", str(port)],
+                                    env=env, stdout=os.fdopen(os.open(self.log, mode, 0o600), "w"),
+                                    stderr=subprocess.STDOUT)
+            proc.cfg = cfg
+            self.proc = proc
+            if not swap_from:
+                agentic_os.GATEWAY_URL, agentic_os._gateway = f"http://127.0.0.1:{port}", None
             self.status = "starting"
-        threading.Thread(target=self._wait_ready, args=(self.proc, port), daemon=True).start()
+        threading.Thread(target=self._wait_ready, args=(proc, port, swap_from), daemon=True).start()
 
-    def _wait_ready(self, proc, port):
+    def _wait_ready(self, proc, port, swap_from=None):
         for _ in range(90):
             if proc.poll() is not None:
-                self.status = "failed"
-                return
+                break
             try:
                 urllib.request.urlopen(f"http://127.0.0.1:{port}/health/liveliness", timeout=2)
-                self.status = "ready"
-                return
             except OSError:
                 time.sleep(1)
-        self.status = "failed"
+                continue
+            with self.lock:
+                if self.proc is not proc:  # replaced again while starting
+                    self._retire(proc, 0)
+                    return
+                agentic_os.GATEWAY_URL, agentic_os._gateway = f"http://127.0.0.1:{port}", None
+                self.status = "ready"
+            self._retire(swap_from, RETIRE_S)
+            return
+        with self.lock:
+            if self.proc is proc and swap_from and swap_from.poll() is None:
+                self.proc = swap_from  # the new keys didn't start: keep serving with the old gateway
+                self.status = "failed"
+                self._retire(proc, 0)
+                return
+            if self.proc is proc:
+                self.status = "failed"
+
+    def _retire(self, proc, after):
+        """Stop an old gateway `after` seconds from now, giving calls in progress on it time to finish."""
+        if not proc:
+            return
+        def stop_later():
+            time.sleep(after)
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(10)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+            try:
+                proc.cfg.unlink()
+            except (AttributeError, OSError):
+                pass
+        self.retiring.append(proc)
+        threading.Thread(target=stop_later, daemon=True).start()
 
     def stop(self):
         with self.lock:
-            if self.proc and self.proc.poll() is None:
-                self.proc.terminate()
-                try:
-                    self.proc.wait(10)
-                except subprocess.TimeoutExpired:
-                    self.proc.kill()
-            self.proc, self.status = None, "off"
+            for proc in [self.proc, *self.retiring]:
+                if proc and proc.poll() is None:
+                    proc.terminate()
+                    try:
+                        proc.wait(10)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+            self.proc, self.status, self.retiring = None, "off", []
 
     def restart(self):
-        self.stop()
-        self.start()
+        """New keys take effect without stopping a run: start the new gateway, then switch over."""
+        old = self.proc if self.proc and self.proc.poll() is None else None
+        self.start(swap_from=old)
