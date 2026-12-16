@@ -1,6 +1,7 @@
 """Local web UI. A run works in a background thread and checkpoints everything to agentic-os.db beside the YAML;
 the page follows it through /stream, so closing or reloading the page doesn't stop it. Stopped, failed and
 interrupted runs can be resumed. Files the team saves can be viewed, edited and downloaded."""
+import base64
 import io
 import json
 import os
@@ -15,6 +16,7 @@ from urllib.parse import parse_qs, quote, urlparse
 import yaml
 
 import agentic_os
+from agentic_os import attachments
 from agentic_os.store import ACTIVE, Store
 
 PAGE = Path(__file__).parent / "ui.html"  # read per request, so edits show on reload
@@ -107,7 +109,18 @@ class Runner:
         agentic_os.on_event = record
         try:
             row = store.get(run_id)
-            team = agentic_os.from_yaml(self.yaml_path, text=row["yaml"], approve=ask, **json.loads(row["options"]))
+            opts = json.loads(row["options"])
+            files = opts.pop("attachments", None) or []
+            brief = ""
+            if files:  # re-read on resume too: descriptions are cached, so only new work costs anything
+                record({"type": "status", "text": f"Reading {len(files)} attached file(s)…"})
+                agentic_os.load_providers(self.yaml_path.parent)
+                folder = Path(files[0]).parent
+                brief = attachments.build_brief(files, folder, agentic_os.vision_model(opts.get("model_mode")),
+                                                status=lambda t: record({"type": "status", "text": t}))
+                (folder / "brief.md").write_text(brief)
+                record({"type": "status", "text": "Attached files read: the brief is ready"})
+            team = agentic_os.from_yaml(self.yaml_path, text=row["yaml"], approve=ask, attachments=brief, **opts)
             result = None
             if resume:
                 agentic_os.restore(team, [e for _, e in store.events(run_id)], store.memory(run_id),
@@ -183,6 +196,38 @@ def make_handler(yaml_path, store=None, gateway=None):
 
         def _body(self):
             return json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+
+        def _save_uploads(self, d, cfg):
+            """Write the files sent with a run, as [{name, data: base64}], where the team can read them: the
+            project's brief/ folder, or uploads/ beside the YAML for a team without a workspace.
+            Returns their paths; raises ValueError with a message for the page."""
+            sent = d.get("files") or []
+            if not sent:
+                return []
+            if not isinstance(sent, list) or not all(isinstance(f, dict) for f in sent):
+                raise ValueError("Attached files arrived in an unexpected shape.")
+            ws = cfg.get("workspace") if isinstance(cfg, dict) else None
+            proj = agentic_os.slug(d.get("project") or cfg.get("project") or d.get("topic") or cfg.get("topic") or "")
+            folder = (yaml_path.parent / ws.replace("{project}", proj) / "brief" if ws else
+                      yaml_path.parent / "uploads" / f"{proj or 'run'}-{int(time.time())}")
+            files, total = [], 0
+            for f in sent:
+                name = attachments.safe_name(f.get("name"))
+                if not attachments.kind(name):
+                    raise ValueError(f"{name}: this file type can't be read. Use " + ", ".join(attachments.ACCEPT) + ".")
+                try:
+                    data = base64.b64decode(f.get("data") or "", validate=True)
+                except ValueError:
+                    raise ValueError(f"{name}: the file didn't arrive intact; attach it again.")
+                total += len(data)
+                if len(data) > attachments.MAX_FILE or total > attachments.MAX_TOTAL:
+                    raise ValueError(f"Attachments are limited to {attachments.MAX_FILE >> 20} MB a file and "
+                                     f"{attachments.MAX_TOTAL >> 20} MB in all.")
+                files.append((name, data))
+            folder.mkdir(parents=True, exist_ok=True)
+            for name, data in files:
+                (folder / name).write_bytes(data)
+            return [str(folder / name) for name, _ in files]
 
         def _send(self, code, data, ctype="text/plain; charset=utf-8", headers=()):
             data = data.encode() if isinstance(data, str) else data
@@ -284,10 +329,8 @@ def make_handler(yaml_path, store=None, gateway=None):
             if self.path == "/settings":
                 if not gateway:
                     return self._send(409, "Keys are managed outside the app (AGENTIC_OS_GATEWAY_URL is set).")
-                if runner.run_id:
-                    return self._send(409, "Stop the active run first: saving keys restarts the model gateway.")
                 try:
-                    gateway.save(d.get("keys") or {}, d.get("provider"), d.get("switch"))
+                    gateway.save(d.get("keys") or {}, d.get("provider"), d.get("labels"), d.get("order"))
                 except ValueError as e:
                     return self._send(400, str(e))
                 return self._json(gateway.state())
@@ -299,14 +342,20 @@ def make_handler(yaml_path, store=None, gateway=None):
                 return self._json({"name": name})
             if self.path == "/run":
                 try:
-                    yaml.safe_load(d["yaml"])
+                    run_cfg = yaml.safe_load(d["yaml"]) or {}
                 except yaml.YAMLError as e:
                     return self._send(400, f"YAML error: {e}")
                 if runner.run_id:
                     return self._send(409, "Another run is active. Stop it first.")
+                try:
+                    files = self._save_uploads(d, run_cfg)
+                except ValueError as e:
+                    return self._send(400, str(e))
                 opts = {"topic": d.get("topic") or None, "project": d.get("project"),
                         "only_departments": d.get("departments"), "lite": bool(d.get("lite")),
                         "model_mode": d.get("model_mode")}
+                if files:
+                    opts["attachments"] = files
                 run_id = store.new_run(d["yaml"], opts)
                 if not runner.start(run_id):
                     store.set(run_id, status="failed", error="another run is active")

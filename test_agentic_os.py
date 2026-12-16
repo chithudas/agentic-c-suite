@@ -273,6 +273,57 @@ assert runs["active"] is None and runs["runs"][0]["id"] == run1 and runs["runs"]
 assert len(H.store.memory(run1)["CEAO"]) == 4  # two CEAO turns saved
 assert [e["type"] for e in follow(run1, lambda e: None)] == types  # a finished run replays from the db
 
+# --- ideas attached as files: documents give their text, pictures (also inside documents) a cached description
+import base64, io, zipfile
+from PIL import Image
+from agentic_os import attachments
+
+
+def png(color, size=(200, 120)):
+    buf = io.BytesIO(); Image.new("RGB", size, color).save(buf, "PNG"); return buf.getvalue()
+
+
+def docx(text, pic):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("word/document.xml", f"<w:document><w:body><w:p><w:r><w:t>{text}</w:t></w:r></w:p>"
+                                        "<w:p><w:r><w:t>Second &amp; last line</w:t></w:r></w:p></w:body></w:document>")
+        z.writestr("word/media/image1.png", pic)
+        z.writestr("word/media/icon.png", png("black", (16, 16)))  # icon-sized: skipped
+    return buf.getvalue()
+
+
+pdf = io.BytesIO(); Image.new("RGB", (300, 200), "green").save(pdf, "PDF")
+described = []
+real_describe = attachments.describe
+attachments.describe = lambda media_type, data, model: described.append(model) or f"FAKE DESC {len(described)}"
+b64 = lambda b: base64.b64encode(b).decode()
+assert agentic_os.vision_model("auto") == "claude-sonnet-5-5" and agentic_os.vision_model("claude-haiku-5-5")
+upload = [{"name": "spec.docx", "data": b64(docx("Shared to-do list for teams", png("red")))},
+          {"name": "../../notes.md", "data": b64(b"Must work offline.")},
+          {"name": "mockup.png", "data": b64(png("blue"))},
+          {"name": "scan.pdf", "data": b64(pdf.getvalue())}]
+assert http_error(lambda: post("/run", body | {"files": [{"name": "x.exe", "data": b64(b"MZ")}]})) == 400
+assert http_error(lambda: post("/run", body | {"files": [{"name": "a.txt", "data": "%%%"}]})) == 400
+run_a = json.loads(post("/run", body | {"project": "att-test", "files": upload}).read())["run"]
+evs_a = follow(run_a, lambda ev: post("/approve", {"run": run_a, "approved": True}))
+first = next(e for e in evs_a if e["type"] == "start" and e["agent"] == "CEAO")["text"]
+assert "Shared to-do list for teams" in first and "Second & last line" in first and "Must work offline." in first
+assert first.count("FAKE DESC") == 3 and "#### Picture: spec.docx › image1.png" in first, first  # icon skipped
+assert described == ["claude-sonnet-5-5"] * 3 and evs_a[-1]["type"] == "final"
+assert any(e["type"] == "status" and "Reading picture" in e["text"] for e in evs_a)
+brief_files = {f["path"] for f in get_json("/files?project=att-test")}
+assert {"brief/spec.docx", "brief/notes.md", "brief/mockup.png", "brief/scan.pdf", "brief/brief.md"} <= brief_files
+assert get_json("/runs")["runs"][0]["options"]["attachments"][1].endswith("brief/notes.md")  # name made safe
+# a resumed run reads the cached descriptions: no picture is described twice
+folder = Path(get_json("/runs")["runs"][0]["options"]["attachments"][0]).parent
+again = attachments.build_brief(sorted(folder.glob("*.p*")), folder, "claude-sonnet-5-5")
+assert len(described) == 3 and again.count("FAKE DESC") == 2
+assert "listed only" not in attachments.build_brief([folder / "mockup.png"], folder, None)  # cached still wins
+(folder / "other.png").write_bytes(png("yellow"))
+assert "no model that can see" in attachments.build_brief([folder / "other.png"], folder, None)
+attachments.describe = real_describe
+
 # files: list, read, edit, download, zip, and nothing outside the project
 files = get_json("/files?project=ui-test")
 assert {"recruiter.md", "hr-head.md", "ceao.md"} <= {f["path"] for f in files}
@@ -422,15 +473,24 @@ agentic_os.DEFAULT_PROVIDER = "claude"
 
 # --- settings: keys are saved privately, never echoed, and only from this machine's pages
 from agentic_os import settings
-cfgs = settings.gateway_config(settings.read_providers("examples"))
+cfgs = settings.gateway_config(settings.read_providers("examples"), keys={})
 names = {m["model_name"]: m["litellm_params"] for m in cfgs["model_list"]}
 assert names["nvidia/nemotron-3-ultra-550b-a55b"]["model"] == "nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b"
-assert names["openai/gpt-5"] == {"model": "openai/gpt-5", "api_key": "os.environ/OPENAI_API_KEY"}
+assert names["openai/gpt-5"] == {"model": "openai/gpt-5", "api_key": "os.environ/OPENAI_API_KEY", "order": 1}
+# several keys for one provider: one deployment each, tried in slot order, moving on at once when a key is limited
+cfgm = settings.gateway_config(settings.read_providers("examples"),
+                               keys={"NVIDIA_API_KEY": "a" * 10, "NVIDIA_API_KEY_3": "c" * 10, "NVIDIA_API_KEY_2": "b" * 10})
+ultra = [m["litellm_params"] for m in cfgm["model_list"] if m["model_name"] == "nvidia/nemotron-3-ultra-550b-a55b"]
+assert [(p["api_key"], p["order"], p["max_retries"]) for p in ultra] == [
+    ("os.environ/NVIDIA_API_KEY", 1, 0), ("os.environ/NVIDIA_API_KEY_2", 2, 0), ("os.environ/NVIDIA_API_KEY_3", 3, 0)]
+assert cfgm["router_settings"]["allowed_fails"] == 0 and cfgm["router_settings"]["cooldown_time"] == settings.COOLDOWN_S
+assert settings.slot_names("ANTHROPIC_API_KEY", "claude") == ["ANTHROPIC_API_KEY"]
+assert len(settings.slot_names("NVIDIA_API_KEY", "nvidia")) == settings.MAX_KEYS
 kdir = Path(tempfile.mkdtemp())
 settings.KEYS_FILE, settings.OLD_KEYS_FILE = kdir / "keys.env", kdir / "old.env"
 settings.OLD_KEYS_FILE.write_text("NVIDIA_API_KEY='nvapi-OLDOLDOLD123'\nANTHROPIC_AUTH_TOKEN='sk-gatewayold'\n")
 gw = settings.Gateway(Path("examples"), settings.KEYS_FILE)
-gw.start = lambda: None  # don't launch LiteLLM in the check
+gw.start = lambda **kw: None  # don't launch LiteLLM in the check
 gw.load()  # first start imports the old manual setup and makes a gateway token
 k = settings.read_keys(settings.KEYS_FILE)
 assert k["NVIDIA_API_KEY"] == "nvapi-OLDOLDOLD123" and k[settings.TOKEN].startswith("sk-") and "ANTHROPIC_AUTH_TOKEN" not in k
@@ -448,13 +508,27 @@ assert "SECRETVALUE" not in page3 and "OLDOLDOLD" not in page3  # write-only
 assert os.environ["OPENAI_API_KEY"] == "sk-proj-SECRETVALUE123"
 post3("/settings", {"keys": {"OPENAI_API_KEY": None}})  # Remove
 assert "OPENAI_API_KEY" not in settings.read_keys(settings.KEYS_FILE) and "OPENAI_API_KEY" not in os.environ
-for bad in ({"keys": {"OPENAI_API_KEY": "has space 'quote"}}, {"keys": {"PATH": "x" * 20}}, {"provider": "nope"}):
+# a team's keys: named, tried in order, reordered with their names, never echoed
+post3("/settings", {"keys": {"NVIDIA_API_KEY_2": "nvapi-BENBENBEN222", "NVIDIA_API_KEY_3": "nvapi-CHENCHEN333"},
+                    "labels": {"NVIDIA_API_KEY": "Asha", "NVIDIA_API_KEY_2": "Ben", "NVIDIA_API_KEY_3": "Chen"}})
+saved = lambda: [(s["slot"], s["label"]) for s in json.loads(urllib.request.urlopen(b3 + "/settings").read())["providers"]["nvidia"]["saved"]]
+assert saved() == [("NVIDIA_API_KEY", "Asha"), ("NVIDIA_API_KEY_2", "Ben"), ("NVIDIA_API_KEY_3", "Chen")]
+post3("/settings", {"order": {"nvidia": ["NVIDIA_API_KEY_3", "NVIDIA_API_KEY", "NVIDIA_API_KEY_2"]}})
+assert saved() == [("NVIDIA_API_KEY", "Chen"), ("NVIDIA_API_KEY_2", "Asha"), ("NVIDIA_API_KEY_3", "Ben")]
+k = settings.read_keys(settings.KEYS_FILE)
+assert (k["NVIDIA_API_KEY"], k["NVIDIA_API_KEY_2"], k["NVIDIA_API_KEY_3"]) == ("nvapi-CHENCHEN333", "nvapi-OLDOLDOLD123", "nvapi-BENBENBEN222")
+assert "BENBEN" not in urllib.request.urlopen(b3 + "/settings").read().decode()
+post3("/settings", {"keys": {"NVIDIA_API_KEY_2": None}})
+assert saved() == [("NVIDIA_API_KEY", "Chen"), ("NVIDIA_API_KEY_3", "Ben")] and "NVIDIA_API_KEY_2" not in os.environ
+for bad in ({"keys": {"OPENAI_API_KEY": "has space 'quote"}}, {"keys": {"PATH": "x" * 20}}, {"provider": "nope"},
+            {"labels": {"NVIDIA_API_KEY": "<script>"}}, {"keys": {"NVIDIA_API_KEY_11": "nvapi-x1234567"}},
+            {"order": {"nvidia": ["OPENAI_API_KEY"]}}, {"keys": {"ANTHROPIC_API_KEY_2": "sk-ant-x1234567"}}):
     assert http_error(lambda: post3("/settings", bad)) == 400
 assert http_error(lambda: post3("/settings", {"keys": {}}, {"Origin": "https://evil.example"})) == 403
 assert http_error(lambda: urllib.request.urlopen(urllib.request.Request(b3 + "/settings", headers={"Host": "evil.example"}))) == 403
 srv3.shutdown()
 agentic_os.DEFAULT_PROVIDER = "claude"
-for env in ("NVIDIA_API_KEY", settings.TOKEN, settings.PROVIDER):
+for env in ("NVIDIA_API_KEY", "NVIDIA_API_KEY_2", "NVIDIA_API_KEY_3", settings.TOKEN, settings.PROVIDER):
     os.environ.pop(env, None)
 shutil.rmtree(kdir)
 # --- a reply given next to a tool call is kept when the model then ends with an empty turn

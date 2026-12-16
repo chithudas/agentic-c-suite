@@ -53,6 +53,12 @@ textarea.idea { min-height: 92px; resize: vertical }
 .seg button { border: 0; background: transparent; padding: 7px; border-radius: 8px; cursor: pointer; color: var(--mute); font-weight: 600 }
 .seg button[aria-pressed=true] { background: var(--panel2); color: var(--ink); box-shadow: var(--shadow) }
 .hint { font-size: 12px; color: var(--faint) }
+.attach { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px }
+.attach .ghost { padding: 6px 10px; font-size: 13px }
+.fchip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; font-size: 12.5px; padding: 3px 4px 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel2) }
+.fchip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px }
+.fchip button { border: 0; background: transparent; color: var(--mute); cursor: pointer; padding: 0 6px; font-size: 15px; line-height: 1 }
+textarea.idea.dragover { border-color: var(--accent); outline: 2px dashed var(--accent); outline-offset: 2px }
 .disclaimer { text-align: center; font-size: 12px; color: var(--faint); padding: 6px 12px; border-top: 1px solid var(--line); background: var(--bg) }
 input[type=password] { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; width: 100% }
 .settings { max-width: 640px; padding: 20px; display: flex; flex-direction: column; gap: 16px }
@@ -60,6 +66,18 @@ input[type=password] { background: var(--panel); border: 1px solid var(--line); 
 .keyrow .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 600 }
 .pill-ok { color: #34d399 } .pill-no { color: var(--faint) }
 .keyrow a { color: var(--accent); font-size: 12px }
+.klist { list-style: none; margin: 4px 0 2px; padding: 0; display: grid; gap: 6px }
+.kitem { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2) }
+.knum { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 50%; font-size: 12px; font-weight: 700; background: var(--panel); border: 1px solid var(--line) }
+.kitem .klabel { flex: 1; min-width: 0; padding: 6px 10px }
+.ktag { font-size: 11px; color: var(--faint); white-space: nowrap } .kitem:first-child .ktag { color: var(--ok) }
+.kbtn { padding: 5px 9px; font-size: 13px } .kbtn:disabled { opacity: .35; cursor: default } .krm { color: var(--bad) }
+.kadds { display: grid; gap: 6px } .kadd { display: grid; grid-template-columns: 1fr 160px; gap: 6px }
+.kmore { align-self: flex-start; padding: 6px 12px; font-size: 13px } .kmore[hidden] { display: none }
+.kmsg { font-size: 13px; font-weight: 600; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel) }
+.kmsg[hidden] { display: none }
+.kmsg.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); background: color-mix(in srgb, var(--ok) 8%, var(--panel)) }
+.kmsg.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 50%, var(--line)); background: color-mix(in srgb, var(--bad) 8%, var(--panel)) }
 .chips { display: flex; flex-wrap: wrap; gap: 6px }
 .chip { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 5px 11px 5px 9px; cursor: pointer; font-size: 13px; display: flex; gap: 7px; align-items: center; color: var(--mute) }
 .chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); opacity: .35 }
@@ -240,8 +258,71 @@ dialog::backdrop { background: rgba(5,7,12,.6); backdrop-filter: blur(3px) }
 .dlg footer { display: flex; gap: 8px; justify-content: flex-end; padding: 14px 16px }
 @media (max-width: 1250px) { header .stat:nth-of-type(n+4) { display: none } }
 @media (max-width: 900px) { .trow { grid-template-columns: 34px 1fr auto auto } .trow .desc, .trow .by { display: none } }
-@media (max-width: 900px) { .app { grid-template-columns: 1fr } aside { border-right: 0; border-bottom: 1px solid var(--line) } .files { grid-template-columns: 1fr } }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+
+/* Mobile: setup panel becomes a slide-out drawer */
+.menu-btn, .drawer-head, .scrim { display: none }
+@media (max-width: 900px) {
+  body { height: 100dvh; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr) }
+  header { flex-wrap: wrap; gap: 6px 10px; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)) }
+  header .file { display: none }
+  .team-pick { min-width: 0; max-width: 60vw; margin-right: auto; text-overflow: ellipsis }
+  header .pill { display: block; order: 4; max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  .menu-btn { display: inline-flex; align-items: center; gap: 6px; order: 2; padding: 7px 12px; min-height: 36px; white-space: nowrap }
+  header .spacer { order: 3; flex-basis: 100%; height: 0 }
+  header .stat:nth-of-type(n) { display: flex; order: 5; font-size: 12px }
+  header .stat:has(#sHandoffs), header .stat:has(#sModels), header .stat:has(#sFiles) { display: none }
+  .app { grid-template-columns: minmax(0, 1fr) }
+  main { min-width: 0 }
+  aside { position: fixed; top: 0; bottom: 0; left: 0; z-index: 60; width: min(88vw, 380px); border-right: 1px solid var(--line);
+          padding-top: max(18px, env(safe-area-inset-top)); padding-bottom: max(18px, env(safe-area-inset-bottom));
+          box-shadow: 0 20px 60px rgba(0,0,0,.45); transform: translateX(-105%); visibility: hidden;
+          transition: transform .22s ease, visibility 0s .22s }
+  body.drawer-open aside { transform: none; visibility: visible; transition: transform .22s ease }
+  body.drawer-open .scrim { display: block; position: fixed; inset: 0; z-index: 55; background: rgba(5,7,12,.55); backdrop-filter: blur(2px) }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 700 }
+  .drawer-head .ghost { padding: 6px 12px }
+  .files { grid-template-columns: 1fr; height: auto }
+  .flist { max-height: 40vh }
+}
+@media (max-width: 640px) {
+  input[type=text], input[type=password], textarea, select { font-size: 16px }  /* stops iOS zoom on focus */
+  .brand { display: none }
+  .tabs { overflow-x: auto; padding: 4px 8px 0; scrollbar-width: none; -webkit-overflow-scrolling: touch }
+  .tabs::-webkit-scrollbar { display: none }
+  .tab { flex: none; padding: 10px 12px; min-height: 44px }
+  .view { padding: 14px 12px 40px }
+  .empty { margin: 6vh auto }
+  .children { margin-left: 6px; padding-left: 10px }
+  .head { padding: 10px 12px; gap: 10px }
+  .body { padding: 10px 12px 12px }
+  .org { align-items: stretch } .org-top { align-self: center; max-width: 100% }
+  .org-depts { grid-template-columns: minmax(0, 1fr) }
+  .dept-name { flex-wrap: wrap; gap: 2px 8px }
+  .dept-name > span { white-space: normal; min-width: 0 }
+  .trow .mbadge[style*="hidden"] { display: none }
+  .onode.ceo { width: 100%; max-width: 340px }
+  .trow { display: flex; flex-wrap: wrap; gap: 8px 10px; padding: 10px }
+  .trow .who, .head .who { flex: 1 1 calc(100% - 50px); min-width: 0 }
+  .head { flex-wrap: wrap; row-gap: 6px }
+  .tasks { grid-template-columns: minmax(0, 1fr) }
+  .md th, .md td { min-width: 8em; overflow-wrap: normal }
+  .rrow { display: flex; flex-wrap: wrap; gap: 8px 10px; padding: 12px }
+  .rrow .when { flex-basis: 100% } .rrow .what { flex: 1 1 100%; min-width: 0 } .rrow .acts { margin-left: auto }
+  .rrow .what .n { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical }
+  .ptools { flex-wrap: wrap; padding: 12px 12px 0 } .pform { margin: 10px 12px 0 }
+  .pgrid { grid-template-columns: 1fr; padding: 12px 12px 20px }
+  .approval { margin: 10px 10px 0 }
+  .ap-text { min-width: 0; flex-basis: calc(100% - 44px) }
+  .ap-row > button { flex: 1 1 auto }
+  .ap-actions { flex-wrap: wrap }
+  .fview { padding: 12px; min-height: 200px }
+  .fedit { min-height: 50vh }
+  .settings { padding: 4px 0 }
+  .kadd { grid-template-columns: 1fr } .kitem { flex-wrap: wrap } .kitem .klabel { flex-basis: calc(100% - 30px) } .ktag { margin-right: auto }
+  .disclaimer { font-size: 11px; padding: 4px 10px; padding-bottom: max(4px, env(safe-area-inset-bottom)) }
+  dialog { width: 100vw; height: 100dvh; max-width: none; max-height: none; border-radius: 0 }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important } aside { transition: none !important } }
 </style>
 </head>
 <body>
@@ -260,13 +341,21 @@ dialog::backdrop { background: rgba(5,7,12,.6); backdrop-filter: blur(3px) }
   <div class="stat">Files <b id="sFiles">0</b></div>
   <div class="stat">Time <b id="sTime">0:00</b></div>
   <div class="pill" id="status" role="status" aria-live="polite">Idle</div>
+  <button class="ghost menu-btn" id="menuBtn" aria-expanded="false" aria-controls="setup"><span aria-hidden="true">☰</span> Setup</button>
 </header>
 
 <div class="app">
-  <aside>
+  <aside id="setup" aria-label="Run setup">
+    <div class="drawer-head"><span>Run setup</span><button class="ghost" id="drawerClose">Close</button></div>
     <div class="field">
       <label class="label" for="topic">Idea</label>
-      <textarea class="idea" id="topic" placeholder="Describe the product or task"></textarea>
+      <textarea class="idea" id="topic" placeholder="Describe the product or task, or attach a document"></textarea>
+      <div class="attach" id="attach">
+        <button class="ghost" id="attachBtn" type="button">Attach document or pictures</button>
+        <input type="file" id="files" multiple hidden
+               accept=".pdf,.docx,.pptx,.txt,.md,.markdown,.csv,.tsv,.json,.yaml,.yml,.html,.htm,.xml,.png,.jpg,.jpeg,.gif,.webp">
+      </div>
+      <div class="hint">PDF, Word, PowerPoint, text or pictures: drop them on the box or paste a screenshot. Pictures are described in writing for the whole team.</div>
     </div>
     <div class="field" id="projectField">
       <label class="label" for="project">Project folder</label>
@@ -377,8 +466,8 @@ dialog::backdrop { background: rgba(5,7,12,.6); backdrop-filter: blur(3px) }
         <label class="hint"><input type="checkbox" id="keySwitch" checked> Switch to the next key automatically when one hits a rate or usage limit</label>
         <div class="hint" id="gwStatus"></div>
         <button class="run-btn" id="saveKeys">Save settings</button>
-        <div class="hint" id="keysMsg" role="status"></div>
-        <div class="hint">Keys are stored only on this computer, in <code id="keysFile"></code> (readable by you alone), and are never shown again after saving. Saving restarts the model gateway.</div>
+        <div class="kmsg" id="keysMsg" role="status" aria-live="polite" hidden></div>
+        <div class="hint">Keys are stored only on this computer, in <code id="keysFile"></code> (readable by you alone), and are never shown again after saving. You can save during a run: calls already in progress finish on the old keys, and new calls use the new ones.</div>
       </div>
     </section>
     <section class="view" id="summary" role="tabpanel" hidden>
@@ -387,6 +476,7 @@ dialog::backdrop { background: rgba(5,7,12,.6); backdrop-filter: blur(3px) }
     </section>
   </main>
 </div>
+<div class="scrim" id="scrim"></div>
 <div class="disclaimer" role="note">Agentic C-Suite can make mistakes. Check important info.</div>
 
 <dialog id="dlg">
@@ -797,6 +887,7 @@ function handle(ev) {
   else if (ev.type === "approval") onApproval(ev);
   else if (ev.type === "decision") onDecision(ev);
   else if (ev.type === "final") { showSummary(ev.text, "final", "Approved by you"); setStatus("Done · approved", "ok"); showTab("summary"); }
+  else if (ev.type === "status") setStatus(ev.text, "run");
   else if (ev.type === "stopping") setStatus("Stopping after the current model call…", "run");
   else if (["stopped", "interrupted", "error"].includes(ev.type)) {
     endTasks(ev.type === "error" ? "failed" : "stopped");
@@ -909,7 +1000,8 @@ function renderRuns(active) {
   for (const run of runsList) {
     const row = el("div", "rrow" + (run.id === currentRun ? " current" : ""));
     const o = run.options || {};
-    const scope = [o.lite ? "Lite" : "Full", o.only_departments ? `${o.only_departments.length} depts` : "", o.model_mode || ""].filter(Boolean).join(" · ");
+    const scope = [o.lite ? "Lite" : "Full", o.only_departments ? `${o.only_departments.length} depts` : "", o.model_mode || "",
+                   o.attachments?.length ? `${o.attachments.length} file${o.attachments.length > 1 ? "s" : ""} attached` : ""].filter(Boolean).join(" · ");
     row.innerHTML = `<div class="when">${esc(new Date(run.created * 1000).toLocaleString())}</div>
       <div class="what"><div class="n">${esc(o.topic || CFG.topic || "(topic from YAML)")}</div>
       <div class="r">${esc(o.project || "")}${scope ? " · " + esc(scope) : ""} · ${run.tasks} tasks${run.error ? " · " + esc(run.error.slice(0, 80)) : ""}</div></div>`;
@@ -937,15 +1029,69 @@ async function stopRun(runId) {
   setStatus(r.ok ? "Stopping after the current model call…" : await r.text(), r.ok ? "run" : "bad");
 }
 $("stop").onclick = () => stopRun(currentRun);
+// ---------- files attached to the idea ----------
+const ACCEPT = $("files").accept.split(","), MAX_FILE = 20 << 20, MAX_TOTAL = 40 << 20;
+let attached = [];
+function renderAttached() {
+  const box = $("attach"); box.querySelectorAll(".fchip").forEach(c => c.remove());
+  attached.forEach((f, i) => {
+    const c = el("span", "fchip"), n = el("span"), x = el("button", "", "×");
+    n.textContent = f.name; n.title = `${f.name} · ${(f.size / 1024).toFixed(0)} KB`;
+    x.type = "button"; x.title = `Remove ${f.name}`; x.setAttribute("aria-label", `Remove ${f.name}`);
+    x.onclick = () => { attached.splice(i, 1); renderAttached(); };
+    c.append(n, x); box.insertBefore(c, $("attachBtn"));
+  });
+}
+function addFiles(list) {
+  for (let f of list) {
+    if (!f.name || f.name === "image.png") f = new File([f], `pasted-${attached.length + 1}.${(f.type.split("/")[1] || "png")}`, { type: f.type });
+    const ext = "." + f.name.split(".").pop().toLowerCase();
+    if (!ACCEPT.includes(ext)) { setStatus(`${f.name}: can't read this file type`, "bad"); continue; }
+    if (f.size > MAX_FILE) { setStatus(`${f.name} is over 20 MB`, "bad"); continue; }
+    if (attached.reduce((n, a) => n + a.size, 0) + f.size > MAX_TOTAL) { setStatus("Attachments are limited to 40 MB in all", "bad"); break; }
+    attached.push(f);
+  }
+  renderAttached();
+}
+const asBase64 = f => new Promise((ok, fail) => {
+  const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => fail(r.error); r.readAsDataURL(f);
+});
+$("attachBtn").onclick = () => $("files").click();
+$("files").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
+const ideaBox = $("topic");
+ideaBox.addEventListener("dragover", e => { e.preventDefault(); ideaBox.classList.add("dragover"); });
+ideaBox.addEventListener("dragleave", () => ideaBox.classList.remove("dragover"));
+ideaBox.addEventListener("drop", e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); ideaBox.classList.remove("dragover"); addFiles(e.dataTransfer.files); });
+ideaBox.addEventListener("paste", e => {
+  const pics = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith("image/"));
+  if (pics.length) { e.preventDefault(); addFiles(pics); }
+});
+
 $("run").onclick = async () => {
   if (runActive) return;
   const payload = { yaml: $("yaml").value, topic: $("topic").value, project: projectName(), lite,
                     departments: depts.length ? [...selected] : null, model_mode: $("modelMode").value };
+  if (attached.length) {
+    setStatus(`Sending ${attached.length} attached file(s)…`, "run");
+    try { payload.files = await Promise.all(attached.map(async f => ({ name: f.name, data: await asBase64(f) }))); }
+    catch (e) { setStatus(`Couldn't read an attached file: ${e}`, "bad"); return; }
+  }
   const r = await fetch("/run", { method: "POST", body: JSON.stringify(payload) });
   if (!r.ok) { setStatus(await r.text(), "bad"); return; }
+  attached = []; renderAttached();  // saved in the project's brief/ folder now
   const { run } = await r.json();
   await refreshRuns(); attach(run);
 };
+
+// ---------- mobile setup drawer ----------
+function drawer(open) {
+  document.body.classList.toggle("drawer-open", open);
+  $("menuBtn").setAttribute("aria-expanded", String(open));
+}
+$("menuBtn").onclick = () => drawer(!document.body.classList.contains("drawer-open"));
+$("drawerClose").onclick = $("scrim").onclick = () => drawer(false);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("drawer-open")) drawer(false); });
+$("run").addEventListener("click", () => drawer(false));
 
 // ---------- YAML editor ----------
 $("editYaml").onclick = () => $("dlg").showModal();
@@ -962,47 +1108,112 @@ const GW_TEXT = { ready: "Model gateway: running.", starting: "Model gateway: st
   missing: "Model gateway: LiteLLM isn't installed. Run: pip install 'litellm[proxy]'",
   external: "Keys are managed outside the app (AGENTIC_OS_GATEWAY_URL is set)." };
 let settingsTimer = null;
+let settingsState = null, keyOrder = {};
 async function loadSettings() {
-  const st = await (await fetch("/settings")).json();
+  const st = settingsState = await (await fetch("/settings")).json();
   $("keysFile").textContent = st.keys_file || "";
   $("gwStatus").textContent = GW_TEXT[st.gateway] || "";
   const dp = $("defProvider"); dp.innerHTML = "";
   Object.entries(st.providers).forEach(([k, p]) => dp.add(new Option(p.label, k)));
   dp.value = st.provider;
-  $("keySwitch").checked = st.switch !== false;
-  const rows = $("keyRows"); rows.innerHTML = "";
+  const rows = $("keyRows"); rows.innerHTML = ""; keyOrder = {};
   Object.entries(st.providers).forEach(([k, p]) => {
     if (!p.key) return;
-    const n = st.keys[p.key] || 0, row = document.createElement("div"); row.className = "keyrow";
-    row.innerHTML = `<div class="top"><span></span><span class="${n ? "pill-ok" : "pill-no"}">${n ? `● ${n} saved` : "○ not set"}</span></div>
-      <input type="password" autocomplete="off" spellcheck="false">
-      <div class="hint"></div>`;
-    row.querySelector(".top span").textContent = `${p.label} API key`;
-    const inp = row.querySelector("input"); inp.dataset.key = p.key;
-    inp.setAttribute("aria-label", `${p.label} API key`);
-    inp.placeholder = n ? "Add another key (used if one hits a limit)" : (k === "claude" ? "Optional: leave empty to use `ant auth login`" : "Paste your key");
-    const h = row.querySelector(".hint");
-    for (let i = 0; i < n; i++) {
-      const line = document.createElement("div"), rm = document.createElement("a");
-      line.className = "hint"; line.textContent = `Key ${i + 1} · saved`;
-      rm.href = "#"; rm.textContent = "Remove"; rm.style.marginLeft = "12px"; rm.setAttribute("aria-label", `Remove ${p.label} key ${i + 1}`);
-      rm.onclick = e => { e.preventDefault(); saveSettings({ [p.key]: i }); };
-      line.append(rm); inp.before(line);
+    const multi = (p.slots || []).length > 1, saved = p.saved || (st.keys[p.key] ? [{ slot: p.key, label: "" }] : []);
+    const row = el("div", "keyrow"); row.dataset.provider = k;
+    const top = el("div", "top"), title = el("span"), pill = el("span", saved.length ? "pill-ok" : "pill-no");
+    title.textContent = multi ? `${p.label} API keys` : `${p.label} API key`;
+    pill.textContent = saved.length ? (multi ? `● ${saved.length} saved` : "● saved") : "○ not set";
+    top.append(title, pill); row.append(top);
+    if (multi) {
+      keyOrder[k] = saved.map(s => s.slot);
+      if (saved.length) {
+        const list = el("ol", "klist"); list.setAttribute("aria-label", `${p.label} keys, in the order they are tried`);
+        saved.forEach((s, i) => {
+          const li = el("li", "kitem");
+          const n = el("span", "knum", String(i + 1));
+          const name = el("input"); name.type = "text"; name.className = "klabel"; name.maxLength = 40;
+          name.value = s.label; name.placeholder = "Whose key? e.g. Asha"; name.dataset.slot = s.slot; name.dataset.orig = s.label;
+          name.setAttribute("aria-label", `Name for ${p.label} key ${i + 1}`);
+          const tag = el("span", "ktag", i === 0 ? "used first" : "backup");
+          const up = el("button", "ghost kbtn", "↑"), down = el("button", "ghost kbtn", "↓"), rm = el("button", "ghost kbtn krm", "Remove");
+          up.title = "Try this key earlier"; down.title = "Try this key later";
+          up.setAttribute("aria-label", `Move ${p.label} key ${i + 1} up`); down.setAttribute("aria-label", `Move ${p.label} key ${i + 1} down`);
+          up.disabled = i === 0; down.disabled = i === saved.length - 1;
+          const move = d => { const o = [...keyOrder[k]]; [o[i], o[i + d]] = [o[i + d], o[i]]; saveSettings({ order: { [k]: o } }); };
+          up.onclick = () => move(-1); down.onclick = () => move(1);
+          rm.onclick = () => { if (confirm(`Remove ${p.label} key ${i + 1}${s.label ? " (" + s.label + ")" : ""}?`)) saveSettings({ keys: { [s.slot]: null } }); };
+          li.append(n, name, tag, up, down, rm); list.append(li);
+        });
+        row.append(list);
+      }
+      const adds = el("div", "kadds"); row.append(adds);
+      const free = p.slots.filter(sl => !saved.some(s => s.slot === sl));
+      const addRow = () => {
+        if (adds.children.length >= free.length) return;
+        const r = el("div", "kadd");
+        const v = el("input"); v.type = "password"; v.autocomplete = "off"; v.spellcheck = false; v.className = "knew";
+        v.placeholder = saved.length || adds.children.length ? "Paste another key" : "Paste your key";
+        v.setAttribute("aria-label", `New ${p.label} API key`);
+        const nm = el("input"); nm.type = "text"; nm.maxLength = 40; nm.className = "knewlabel"; nm.placeholder = "Name (optional)";
+        nm.setAttribute("aria-label", `Name for the new ${p.label} key`);
+        r.append(v, nm); adds.append(r);
+        more.hidden = adds.children.length >= free.length;
+      };
+      const more = el("button", "ghost kmore", "+ Add another key"); more.type = "button"; more.onclick = addRow;
+      addRow(); row.append(more);
+      if (!free.length) { more.hidden = true; adds.append(el("div", "hint", `All ${p.slots.length} key slots are in use.`)); }
+      const h = el("div", "hint");
+      h.textContent = `Calls use the first key. If it hits its rate limit or runs out of credit, the next key takes over at once and the first rests for ${Math.round((st.cooldown_s || 300) / 60)} min before it is tried again. `;
+      if (p.signup) { const a = el("a", "", "Get a key"); a.href = p.signup; a.target = "_blank"; a.rel = "noopener"; h.append(a); }
+      row.append(h);
+    } else {
+      const set = saved.length > 0;
+      const inp = el("input"); inp.type = "password"; inp.autocomplete = "off"; inp.spellcheck = false; inp.className = "knew";
+      inp.dataset.slot = p.key; inp.setAttribute("aria-label", `${p.label} API key`);
+      inp.placeholder = set ? "Saved. Type a new key to replace it." : (k === "claude" ? "Optional: leave empty to use `ant auth login`" : "Paste your key");
+      const h = el("div", "hint");
+      if (p.signup) { const a = el("a", "", "Get a key"); a.href = p.signup; a.target = "_blank"; a.rel = "noopener"; h.append(a); }
+      if (set) { const rm = el("a", "", "Remove"); rm.href = "#"; rm.style.marginLeft = "12px";
+        rm.onclick = e => { e.preventDefault(); saveSettings({ keys: { [p.key]: null } }); }; h.append(rm); }
+      row.append(inp, h);
     }
-    if (p.signup) { const a = document.createElement("a"); a.href = p.signup; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Get a key"; h.append(a); }
     rows.append(row);
   });
   clearTimeout(settingsTimer);
   if (st.gateway === "starting") settingsTimer = setTimeout(loadSettings, 2000);
 }
+function collectKeyEdits() {
+  const keys = {}, labels = {};
+  document.querySelectorAll("#keyRows .keyrow").forEach(row => {
+    const p = settingsState?.providers?.[row.dataset.provider]; if (!p) return;
+    const used = new Set((p.saved || []).map(s => s.slot));
+    const free = (p.slots || []).filter(s => !used.has(s));
+    row.querySelectorAll(".klabel").forEach(i => { if (i.value.trim() !== i.dataset.orig) labels[i.dataset.slot] = i.value.trim(); });
+    row.querySelectorAll(".kadd").forEach(r => {
+      const v = r.querySelector(".knew").value.trim(); if (!v) return;
+      const slot = free.shift(); if (!slot) return;
+      keys[slot] = v; const nm = r.querySelector(".knewlabel").value.trim(); if (nm) labels[slot] = nm;
+    });
+    row.querySelectorAll(".knew[data-slot]").forEach(i => { if (i.value.trim()) keys[i.dataset.slot] = i.value.trim(); });
+  });
+  return { keys, labels };
+}
+function keysMsg(text, kind) {
+  const m = $("keysMsg"); m.textContent = text; m.className = "kmsg " + (kind || ""); m.hidden = !text;
+  if (text) m.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
 async function saveSettings(extra) {
-  const keys = extra || {};
-  if (!extra) document.querySelectorAll("#keyRows input").forEach(i => { if (i.value.trim()) keys[i.dataset.key] = i.value.trim(); });
-  $("keysMsg").textContent = "Saving…"; $("saveKeys").disabled = true;
-  const r = await fetch("/settings", { method: "POST", body: JSON.stringify({ keys, provider: $("defProvider").value, switch: $("keySwitch").checked }) });
+  const payload = extra ? { keys: {}, ...extra } : collectKeyEdits();
+  payload.provider = $("defProvider").value;
+  const added = Object.values(payload.keys || {}).filter(Boolean).length;
+  keysMsg("Saving…"); $("saveKeys").disabled = true;
+  let r;
+  try { r = await fetch("/settings", { method: "POST", body: JSON.stringify(payload) }); }
+  catch (e) { $("saveKeys").disabled = false; keysMsg("Couldn't reach the app: " + (e.message || e) + ". Check your connection and try again.", "bad"); return; }
   $("saveKeys").disabled = false;
-  if (!r.ok) { $("keysMsg").textContent = await r.text(); return; }
-  $("keysMsg").textContent = "Saved.";
+  if (!r.ok) { keysMsg("Not saved: " + (await r.text()), "bad"); return; }
+  keysMsg(added ? `Saved ${added} new key${added > 1 ? "s" : ""}. ${runActive ? "Calls already in progress finish on the old keys; new calls use the new ones." : ""}` : "Saved.", "ok");
   CFG.default_provider = $("defProvider").value;
   if (pv.value !== CFG.default_provider && PROV[CFG.default_provider]) { pv.value = CFG.default_provider; fillModes(); modelHint(); }
   loadSettings();

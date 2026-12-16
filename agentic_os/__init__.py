@@ -32,6 +32,7 @@ LADDER = list(TIERS)
 TIER_SETS = {"claude": TIERS}       # provider -> tiers
 LABELS = {"claude": "Claude"}       # provider -> display name
 ROUTERS = {"claude": "claude-haiku-5-5"}  # provider -> model that rates tasks (default: its simple tier)
+VISION = {"claude": "claude-sonnet-5-5"}  # provider -> model that describes attached pictures (`vision:` in providers.yaml)
 
 
 def load_providers(folder):
@@ -43,7 +44,23 @@ def load_providers(folder):
             LABELS[name] = p.get("label", name)
             if p.get("router"):
                 ROUTERS[name] = p["router"]
+            if p.get("vision"):
+                VISION[name] = p["vision"]
     return TIER_SETS
+
+
+def vision_model(mode=None):
+    """The model that describes pictures for a run in `mode` (auto[:p], mixed[:p] or a model id); None if
+    that provider has none."""
+    mode = mode or MODEL
+    if mode.split(":")[0] in (AUTO, "mixed"):
+        return VISION.get(tier_set(mode))
+    if mode.startswith("claude"):
+        return VISION["claude"]
+    for name, tiers in TIER_SETS.items():
+        if mode in (m for m, _ in tiers.values()):
+            return VISION.get(name)
+    return None
 
 
 def router_model(provider):
@@ -478,9 +495,10 @@ class Task:
 
 class Agents:
     def __init__(self, agents, tasks=None, process="sequential", manager_model=MODEL, verbose=True,
-                 manager=None, brief="", workspace=None, approve=None):
+                 manager=None, brief="", workspace=None, approve=None, attachments=""):
         self.agents, self.process, self.manager_model, self.verbose = agents, process, manager_model, verbose
         self.manager, self.brief, self.workspace = manager, brief, workspace
+        self.attachments = attachments  # Markdown from files attached to the idea: goes with the brief
         # approve(result) -> (approved: bool, feedback: str). Asked only about the final result;
         # every approval inside the team stays automatic.
         self.approve = approve
@@ -519,7 +537,8 @@ class Agents:
 
         def run(t):
             ctx = [c.output for c in deps[id(t)]]
-            if prompt and not deps[id(t)]: ctx.insert(0, prompt)
+            if not deps[id(t)]:  # first tasks get the client's input
+                ctx[:0] = [x for x in (prompt, self.attachments) if x]
             t.output = (t.agent or self.agents[0]).start(t.prompt(ctx))
             _emit({"type": "task_output", "task": t.name, "output": t.output})
 
@@ -533,7 +552,7 @@ class Agents:
             return self.tasks[-1].output
 
     def _hierarchical(self, prompt):
-        prompt = prompt or self.brief
+        prompt = "\n\n".join(x for x in (prompt or self.brief, self.attachments) if x)
         plan = "\n".join(f"- {t.description} (expected: {t.expected_output or 'n/a'})" for t in self.tasks)
         if self.manager:  # a named top role (e.g. CEAO) whose team comes from `manages:`
             self._finisher = self.manager
@@ -608,7 +627,8 @@ def org_chart(cfg):
 
 
 def from_yaml(path, topic=None, verbose=True, text=None, project=None,
-              only_departments=None, lite=False, specialist_model=None, approve=None, model_mode=None):
+              only_departments=None, lite=False, specialist_model=None, approve=None, model_mode=None,
+              attachments=""):
     """Load an agents.yaml (roles -> tasks). Custom tools come from tools.py beside it.
 
     text: edited YAML to use instead of the file (tools.py is still found beside path).
@@ -618,7 +638,8 @@ def from_yaml(path, topic=None, verbose=True, text=None, project=None,
     specialist_model: model for roles managed by a department head (default MODEL).
     model_mode (or top-level `model:` in the YAML): "auto" routes every task to Haiku/Sonnet/Opus by difficulty,
     "mixed" puts heads on Opus and specialists on Sonnet, or a model id for everyone. A role's `llm:` always wins;
-    `min_tier:` (simple/standard/complex) sets the lowest tier auto-routing may pick for that role."""
+    `min_tier:` (simple/standard/complex) sets the lowest tier auto-routing may pick for that role.
+    attachments: Markdown from files attached to the idea (see attachments.build_brief), given with the brief."""
     cfg = yaml.safe_load(text if text is not None else Path(path).read_text())
     topic = topic or cfg.get("topic", "")
     fmt = lambda s: (s or "").replace("{topic}", topic)
@@ -682,7 +703,8 @@ def from_yaml(path, topic=None, verbose=True, text=None, project=None,
     # A named top manager runs from its own instructions, so no tasks are invented from goals.
     return Agents(agents, tasks if tasks or by_key.get(top) else None,
                   process=cfg.get("process", "sequential"), verbose=verbose,
-                  manager=by_key.get(top), brief=topic, workspace=workspace, approve=approve)
+                  manager=by_key.get(top), brief=topic, workspace=workspace, approve=approve,
+                  attachments=attachments)
 
 
 __all__ = ["Agent", "Task", "Agents", "from_yaml", "departments", "org_chart",

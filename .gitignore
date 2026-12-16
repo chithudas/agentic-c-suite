@@ -1,8 +1,12 @@
 # Your work stays private: run history, agents' memory and generated projects
 *.db
 *.db-journal
+*.db-wal
+*.db-shm
 examples/output/
 output/
+# Files attached to ideas (teams without a project folder keep them here)
+uploads/
 # Keys and local config (keys live in ~/.config/agentic-os, outside the repo, but just in case)
 *.env
 .env*
