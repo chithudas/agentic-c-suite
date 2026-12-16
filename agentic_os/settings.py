@@ -24,6 +24,7 @@ OLD_KEYS_FILE = Path("~/.config/nvidia/agent.env").expanduser()  # from the manu
 CLAUDE_KEY = "ANTHROPIC_API_KEY"  # optional: without it Claude uses your `ant auth login`
 TOKEN = "AGENTIC_OS_GATEWAY_TOKEN"
 PROVIDER = "AGENTIC_OS_PROVIDER"
+SWITCH = "AGENTIC_OS_KEY_SWITCH"  # "off" = only ever use each provider's first key
 _VALUE = re.compile(r"^[A-Za-z0-9._\-:+/=]{8,512}$")  # what API keys look like; no quotes, spaces or newlines
 
 
@@ -150,6 +151,9 @@ class Gateway:
             write_keys(keys, self.keys_path)
         for k, v in keys.items():
             os.environ[k] = v
+        agentic_os.CLAUDE_KEYS = active_keys(keys, CLAUDE_KEY)
+        if agentic_os.CLAUDE_KEYS:
+            os.environ[CLAUDE_KEY] = agentic_os.CLAUDE_KEYS[0]
         agentic_os.DEFAULT_PROVIDER = keys.get(PROVIDER) or agentic_os.DEFAULT_PROVIDER
         agentic_os._client = None  # a new ANTHROPIC_API_KEY takes effect on the next call
         return keys
@@ -168,8 +172,17 @@ class Gateway:
                 keys.pop(k, None)
                 label_map.pop(k, None)
                 os.environ.pop(k, None)
+            elif isinstance(v, int):
+                left = split_keys(keys.get(k))
+                del left[v:v + 1]
+                if left:
+                    keys[k] = ",".join(left)
+                else:
+                    keys.pop(k, None)
+                    os.environ.pop(k, None)
             elif v.strip():
-                if not _VALUE.match(v.strip()):
+                new = [x.strip() for x in v.split(",") if x.strip()]
+                if not all(_VALUE.match(x) for x in new):
                     raise ValueError(f"{k} doesn't look like an API key (no spaces or quotes)")
                 keys[k] = v.strip()
         for k, v in (labels or {}).items():
@@ -196,6 +209,8 @@ class Gateway:
             if provider not in providers:
                 raise ValueError(f"unknown provider {provider}")
             keys[PROVIDER] = provider
+        if switch is not None:
+            keys[SWITCH] = "on" if switch else "off"
         write_keys(keys, self.keys_path)
         self.write_labels(label_map)
         self.load()

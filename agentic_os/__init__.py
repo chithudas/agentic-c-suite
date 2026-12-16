@@ -173,6 +173,33 @@ class _Limited(httpx.BaseTransport):
         self._inner.close()
 
 
+CLAUDE_KEYS = []  # set from the Settings tab; with more than one, a limited key hands over to the next
+
+
+class _Rotate(httpx.BaseTransport):
+    """Send with the current API key; on a rate, credit or sign-in failure, try the next one and stay on it."""
+    def __init__(self, keys, inner=None):
+        self._keys, self._i, self._inner = keys, 0, inner or httpx.HTTPTransport()
+
+    def handle_request(self, request):
+        start, n = self._i, len(self._keys)
+        for step in range(n):
+            i = (start + step) % n
+            request.headers["x-api-key"] = self._keys[i]
+            r = self._inner.handle_request(request)
+            spent = r.status_code in (401, 402, 403, 429) or (
+                r.status_code == 400 and b"credit balance" in r.read())
+            if not spent:
+                self._i = i
+                return r
+            if step == n - 1:  # every key failed: the SDK backs off and retries, or reports it
+                return r
+            r.close()
+
+    def close(self):
+        self._inner.close()
+
+
 def client(model=None):
     """Claude models -> Anthropic (your `ant` sign-in or ANTHROPIC_API_KEY); others -> the gateway."""
     global _client, _gateway
@@ -184,7 +211,7 @@ def client(model=None):
         return _gateway
     if _client is None:
         _client = anthropic.Anthropic(max_retries=4, http_client=anthropic.DefaultHttpxClient(
-            transport=_Limited(MAX_CALLS["claude"])))
+            transport=_Limited(MAX_CALLS["claude"], _Rotate(CLAUDE_KEYS) if len(CLAUDE_KEYS) > 1 else None)))
     return _client
 
 

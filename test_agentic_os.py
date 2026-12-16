@@ -557,4 +557,27 @@ for f in Path("examples").glob("*.yaml"):
     assert all(m in cfg["roles"] for r in cfg["roles"].values() for m in r.get("manages", [])), f
     assert from_yaml(f, verbose=False).agents and from_yaml(f, verbose=False, lite=True).agents, f
 
+# --- several keys per provider: add, remove, switch off, and Claude failover
+g = settings.Gateway(tempfile.mkdtemp(), Path(tempfile.mkdtemp()) / "keys.env")
+g.restart = lambda: None
+g.save({"ANTHROPIC_API_KEY": "key-one-11, key-two-22"})
+g.save({"ANTHROPIC_API_KEY": "key-three3"})
+assert g.state()["keys"]["ANTHROPIC_API_KEY"] == 3 and len(agentic_os.CLAUDE_KEYS) == 3
+g.save({"ANTHROPIC_API_KEY": 1})
+assert agentic_os.CLAUDE_KEYS == ["key-one-11", "key-three3"]
+g.save({}, switch=False)
+assert agentic_os.CLAUDE_KEYS == ["key-one-11"] and g.state()["switch"] is False
+g.save({"ANTHROPIC_API_KEY": None}, switch=True)
+assert agentic_os.CLAUDE_KEYS == [] and "ANTHROPIC_API_KEY" not in os.environ
+used = []
+def upstream(req):
+    used.append(req.headers["x-api-key"])
+    return httpx.Response(429 if used[-1] == "a" else 200)
+rot = agentic_os._Rotate(["a", "b"], httpx.MockTransport(upstream))
+for _ in range(2):
+    assert rot.handle_request(httpx.Request("POST", "http://x", content=b"{}")).status_code == 200
+assert used == ["a", "b", "b"]
+cfg_ = settings.gateway_config({"n": {"key": "N_KEY", "simple": "s", "standard": "s", "complex": "s"}}, counts={"N_KEY": 2})
+assert [m["litellm_params"]["api_key"] for m in cfg_["model_list"]] == ["os.environ/N_KEY__1", "os.environ/N_KEY__2"]
+
 print("ok")
