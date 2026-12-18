@@ -1,5 +1,6 @@
 """agentic-os: a minimal multi-agent framework (Python package: agentic_os)."""
 import importlib.util
+import json
 import os
 from concurrent.futures import ThreadPoolExecutor
 import itertools
@@ -89,6 +90,13 @@ BUILTIN_TOOLS = {
     "web_search": {"type": "web_search_20260318", "name": "web_search"},
     "web_fetch": {"type": "web_fetch_20260318", "name": "web_fetch"},
 }
+READ_CHARS = 40_000  # read_file returns at most this much at once (~10k tokens); longer files come in parts
+# Tokens one model call may send before older tool results in that task are shortened. A task that reads and writes
+# many files re-sends all of them on every step; without this, a long task outgrows the model's context window.
+CONTEXT_BUDGET = int(os.environ.get("AGENTIC_OS_CONTEXT_BUDGET", "250000"))
+KEEP_RECENT = 6  # messages at the end of a task's conversation that are never shortened
+TRIMMED = ("[older tool output removed to keep this conversation within the model's context window; "
+           "read the file again if you still need it]")
 WORKSPACE_NOTE = (
     "Save every deliverable with write_file. Paths are relative to the project folder root: "
     "write src/app.py, never ./src/app.py or src/src/app.py; check list_files for the existing layout first. "
@@ -159,15 +167,33 @@ MAX_CALLS = {"claude": int(os.environ.get("AGENTIC_OS_MAX_CALLS_CLAUDE", "8")),
              "gateway": int(os.environ.get("AGENTIC_OS_MAX_CALLS", "3"))}
 
 
+# Set to a callable(key slot, input tokens, output tokens) to count gateway tokens per API key. The gateway names
+# the key that served each reply in its x-litellm-model-id header ("<model>@<slot>", see settings.gateway_config).
+on_key_use = None
+
+
 class _Limited(httpx.BaseTransport):
     """Caps HTTP requests in flight. The SDK's retries back off outside the cap, so a 429 wait
-    doesn't hold a slot. ponytail: the slot is freed when headers arrive; fine for non-streaming calls."""
-    def __init__(self, n, inner=None):
+    doesn't hold a slot. ponytail: the slot is freed when headers arrive; fine for non-streaming calls.
+    count_keys: report each reply's tokens to on_key_use, by the key that served it."""
+    def __init__(self, n, inner=None, count_keys=False):
         self._sem, self._inner = threading.BoundedSemaphore(n), inner or httpx.HTTPTransport()
+        self._count = count_keys
 
     def handle_request(self, request):
         with self._sem:
-            return self._inner.handle_request(request)
+            resp = self._inner.handle_request(request)
+        served = resp.headers.get("x-litellm-model-id", "")
+        if self._count and on_key_use and resp.status_code == 200 and "@" in served \
+                and "json" in resp.headers.get("content-type", ""):
+            resp.read()  # the SDK reads the same cached body afterwards
+            try:
+                u = json.loads(resp.content).get("usage") or {}
+                inp = sum(u.get(k) or 0 for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+                on_key_use(served.rsplit("@", 1)[1], inp, u.get("output_tokens") or 0)
+            except Exception:  # counting must never break a call
+                pass
+        return resp
 
     def close(self):
         self._inner.close()
@@ -180,12 +206,40 @@ def client(model=None):
         if _gateway is None:
             _gateway = anthropic.Anthropic(  # 8 retries with backoff ride out rate limits (~40 s)
                 base_url=GATEWAY_URL, auth_token=os.environ.get(GATEWAY_TOKEN_ENV), max_retries=8,
-                http_client=anthropic.DefaultHttpxClient(transport=_Limited(MAX_CALLS["gateway"])))
+                http_client=anthropic.DefaultHttpxClient(transport=_Limited(MAX_CALLS["gateway"], count_keys=True)))
         return _gateway
     if _client is None:
         _client = anthropic.Anthropic(max_retries=4, http_client=anthropic.DefaultHttpxClient(
             transport=_Limited(MAX_CALLS["claude"])))
     return _client
+
+
+def _size(x):
+    return len(x) if isinstance(x, str) else len(json.dumps(x, default=str))
+
+
+def trim_tool_output(messages, keep=None):
+    """Shorten big tool results (files read) and big tool-call inputs (files written) in all but the last `keep`
+    messages. Text the agents wrote and the task itself stay whole; tool ids stay, so every call keeps its result."""
+    out, cut = [], len(messages) - (KEEP_RECENT if keep is None else keep)
+    for n, m in enumerate(messages):
+        content = m.get("content") if isinstance(m, dict) else None
+        if n >= cut or not isinstance(content, list):
+            out.append(m)
+            continue
+        blocks = []
+        for b in content:
+            get = b.get if isinstance(b, dict) else lambda k, d=None, b=b: getattr(b, k, d)
+            if get("type") == "tool_result" and _size(get("content") or "") > 600:
+                b = {"type": "tool_result", "tool_use_id": get("tool_use_id"), "content": TRIMMED,
+                     **({"is_error": True} if get("is_error") else {})}
+            elif get("type") == "tool_use" and _size(get("input") or {}) > 600:
+                b = {"type": "tool_use", "id": get("id"), "name": get("name"),
+                     "input": {k: (v if _size(v) <= 300 else "[shortened: saved earlier]")
+                               for k, v in (get("input") or {}).items()}}
+            blocks.append(b)
+        out.append({**m, "content": blocks})
+    return out
 
 
 def _emit(ev):
@@ -278,16 +332,28 @@ def workspace_tools(root):
                "path": f.relative_to(root).as_posix(), "chars": len(content)})
         return f"saved {path} ({len(content)} chars)"
 
-    def read_file(path: str) -> str:
-        """Read a file from the project folder.
+    def read_file(path: str, offset: int = 0) -> str:
+        """Read a file from the project folder. Long files come in parts: the reply says the offset to ask for next.
 
         Args:
             path: Path relative to the project folder.
+            offset: Character to start from (0 for the beginning).
         """
         f = inside(path)
         if f is None or not f.is_file():
             return f"error: {path} not found"
-        return f.read_text()
+        try:
+            text = f.read_text()
+        except UnicodeDecodeError:
+            where = " Its text and pictures are written out in brief/brief.md." if f.parent.name == "brief" else ""
+            return f"error: {path} is not a text file (a PDF, Office file or picture).{where}"
+        offset = max(0, int(offset or 0))
+        part = text[offset:offset + READ_CHARS]
+        if offset == 0 and len(text) <= READ_CHARS:
+            return part
+        end = offset + len(part)
+        more = f" Call read_file with offset={end} for the next part." if end < len(text) else ""
+        return f"[{path}: characters {offset:,}-{end:,} of {len(text):,}.{more}]\n{part}"
 
     def list_files() -> str:
         """List every file saved in the project folder so far."""
@@ -350,6 +416,9 @@ class Agent:
                     runner.close()
                     raise Stopped("stopped by user")
                 said = [b for b in msg.content if b.type == "text" and b.text.strip()] or said
+                if i > CONTEXT_BUDGET and not claude:  # Claude keeps the history server-side (threads)
+                    runner.set_messages_params(lambda p: {**p, "messages": trim_tool_output(p["messages"])})
+                    _emit({"type": "trimmed", "id": _stack()[-1] if _stack() else None, "tokens": i})
         finally:
             _pay(model, inp, out)  # tokens are spent even if the run stops or fails here
         if msg is not None and not any(b.type == "text" and b.text.strip() for b in msg.content):

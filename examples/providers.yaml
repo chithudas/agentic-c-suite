@@ -5,12 +5,14 @@
 # Tiers: simple = cheap and fast, standard = everyday work, complex = hardest work.
 # key: env var holding the API key. litellm_model: how LiteLLM names the model ({id} = the id below).
 # router (optional): the model that rates each task; default is the simple model.
+# rpm (optional): requests per minute one key may make; Settings shows each key's last minute against it.
 # vision (optional): a model that can see, to describe pictures attached to the idea; without one they're listed only.
 nvidia:
   label: NVIDIA
   key: NVIDIA_API_KEY
   signup: https://build.nvidia.com/settings/api-keys
   api_base: https://integrate.api.nvidia.com/v1
+  rpm: 40   # free tier: requests per minute per key (no daily quota); shown per key in Settings
   litellm_model: nvidia_nim/{id}
   simple: nvidia/nemotron-3.5-lightning-30b-a3b
   standard: nvidia/nemotron-3.5-super-vl-120b-a12b

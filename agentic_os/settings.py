@@ -3,6 +3,8 @@
 Keys live in one private file (chmod 600), by default ~/.config/agentic-os/keys.env, and are never sent back
 to the browser. Non-Claude providers are reached through a LiteLLM gateway that this module starts on a free
 localhost port, with a config generated from providers.yaml, and restarts whenever keys change."""
+import collections
+import hashlib
 import json
 import os
 import re
@@ -51,7 +53,7 @@ def write_keys(values, path=None):
 
 MAX_KEYS = 10       # key slots per gateway provider: NVIDIA_API_KEY, NVIDIA_API_KEY_2 ... NVIDIA_API_KEY_10
 RETIRE_S = 1200     # after a key change, the old gateway keeps serving calls already in progress this long
-COOLDOWN_S = 300    # a key that hits its rate limit or quota rests this long before it is tried again
+COOLDOWN_S = 60     # a key that hits its rate limit rests this long before it is tried again (limits are per minute)
 _LABEL = re.compile(r"^[\w .@&()+-]{0,40}$")  # a key's owner or nickname, e.g. "Asha" or "team key 2"
 
 
@@ -115,6 +117,64 @@ def read_providers(folder):
     return out
 
 
+class KeyUsage:
+    """Tokens and requests each API key has served: in the last minute, today and in all.
+
+    Kept by a fingerprint of the key, never the key itself, because keys move between slots when reordered.
+    Providers like NVIDIA have no daily quota and don't report what a key has left; their limit is requests per
+    minute (`rpm:` in providers.yaml), so the last minute is counted here. The day is local time."""
+
+    def __init__(self, path):
+        self.path, self.lock = Path(path), threading.Lock()
+        self.recent = collections.defaultdict(collections.deque)  # fingerprint -> times of recent requests
+        try:
+            self.data = json.loads(self.path.read_text())
+        except (OSError, ValueError):
+            self.data = {}
+        self.data.setdefault("keys", {})
+        self.data.pop("limits", None)
+
+    @staticmethod
+    def fingerprint(value):
+        return hashlib.sha256(value.encode()).hexdigest()[:16]
+
+    def _save(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.path.with_suffix(".tmp")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            json.dump(self.data, f, indent=1)
+        os.replace(tmp, self.path)
+
+    def add(self, fp, inp, out, now=None):
+        now = now or time.time()
+        with self.lock:
+            self.recent[fp].append(now)
+            e = self.data["keys"].setdefault(fp, {"day": "", "today": 0, "today_calls": 0, "total": 0, "calls": 0})
+            today = time.strftime("%Y-%m-%d", time.localtime(now))
+            if e["day"] != today:
+                e.update(day=today, today=0, today_calls=0)
+            e["today"] += inp + out
+            e["today_calls"] += 1
+            e["total"] += inp + out
+            e["calls"] += 1
+            e["last"] = now
+            self._save()
+
+    def get(self, fp, now=None):
+        """{minute, today, today_calls, total, calls} for one key; minute = requests in the last 60 seconds."""
+        now = now or time.time()
+        with self.lock:
+            q = self.recent[fp]
+            while q and q[0] <= now - 60:
+                q.popleft()
+            minute, e = len(q), dict(self.data["keys"].get(fp) or {})
+        if e.get("day") != time.strftime("%Y-%m-%d", time.localtime(now)):
+            e.update(today=0, today_calls=0)
+        return {"minute": minute, "today": e.get("today", 0), "today_calls": e.get("today_calls", 0),
+                "total": e.get("total", 0), "calls": e.get("calls", 0)}
+
+
 class Gateway:
     """Runs LiteLLM for the non-Claude providers. status: off / starting / ready / failed / missing."""
 
@@ -124,6 +184,13 @@ class Gateway:
         self.log = self.keys_path.parent / "gateway.log"
         self.labels_path = self.keys_path.parent / "key_labels.json"  # names only, never key values
         self.retiring = []
+        self.usage = KeyUsage(self.keys_path.parent / "key_usage.json")
+
+    def count(self, slot, inp, out):
+        """agentic_os.on_key_use: add a reply's tokens and request to the key that served it."""
+        value = os.environ.get(slot) or read_keys(self.keys_path).get(slot)
+        if value:
+            self.usage.add(KeyUsage.fingerprint(value), inp, out)
 
     def read_labels(self):
         try:
@@ -150,6 +217,7 @@ class Gateway:
             write_keys(keys, self.keys_path)
         for k, v in keys.items():
             os.environ[k] = v
+        agentic_os.on_key_use = self.count
         agentic_os.DEFAULT_PROVIDER = keys.get(PROVIDER) or agentic_os.DEFAULT_PROVIDER
         agentic_os._client = None  # a new ANTHROPIC_API_KEY takes effect on the next call
         return keys
@@ -206,9 +274,10 @@ class Gateway:
         labels = self.read_labels()
         return {"keys": {env: bool(keys.get(env)) for env in key_names(providers).values() if env},
                 "providers": {n: {"label": p.get("label", n), "key": env, "signup": p.get("signup", ""),
-                                  "slots": slot_names(env, n),
+                                  "slots": slot_names(env, n), "rpm": p.get("rpm"),
                                   # saved keys in the order they are tried: slot and name only, never the key
-                                  "saved": [{"slot": s, "label": labels.get(s, "")}
+                                  "saved": [{"slot": s, "label": labels.get(s, ""),
+                                             "usage": self.usage.get(KeyUsage.fingerprint(keys[s]))}
                                             for s in slot_names(env, n) if keys.get(s)]}
                               for n, env in key_names(providers).items() for p in [providers[n]]},
                 "cooldown_s": COOLDOWN_S,

@@ -526,8 +526,86 @@ for bad in ({"keys": {"OPENAI_API_KEY": "has space 'quote"}}, {"keys": {"PATH": 
     assert http_error(lambda: post3("/settings", bad)) == 400
 assert http_error(lambda: post3("/settings", {"keys": {}}, {"Origin": "https://evil.example"})) == 403
 assert http_error(lambda: urllib.request.urlopen(urllib.request.Request(b3 + "/settings", headers={"Host": "evil.example"}))) == 403
+# usage per key: counted by the key that served each reply (not its slot): last minute, today, all time
+agentic_os.on_key_use("NVIDIA_API_KEY", 1000, 200)  # Chen's key is in slot 1
+agentic_os.on_key_use("NVIDIA_API_KEY", 300, 0)
+st_now = lambda: json.loads(urllib.request.urlopen(b3 + "/settings").read())["providers"]["nvidia"]
+use = lambda: {s["label"]: s["usage"] for s in st_now()["saved"]}
+assert st_now()["rpm"] == 40 and st["cooldown_s"] == 60
+assert use()["Chen"] == {"minute": 2, "today": 1500, "today_calls": 2, "total": 1500, "calls": 2}
+assert use()["Ben"]["total"] == 0 and use()["Ben"]["minute"] == 0
+assert "nvapi-" not in (kdir / "key_usage.json").read_text()  # fingerprints only
+post3("/settings", {"order": {"nvidia": ["NVIDIA_API_KEY_3", "NVIDIA_API_KEY"]}})  # Ben first, Chen second
+assert use()["Chen"]["total"] == 1500 and use()["Ben"]["total"] == 0  # usage follows the key, not the slot
+chen = settings.KeyUsage.fingerprint("nvapi-CHENCHEN333")
+later = time.time() + 61
+assert gw.usage.get(chen, now=later)["minute"] == 0 and gw.usage.get(chen, now=later)["total"] == 1500
+gw.usage.data["keys"][chen]["day"] = "2000-01-01"
+assert use()["Chen"]["today"] == 0 and use()["Chen"]["total"] == 1500  # a new day starts at zero
+assert settings.KeyUsage(kdir / "key_usage.json").get(chen)["total"] == 1500  # kept across restarts
+agentic_os.on_key_use = None
 srv3.shutdown()
 agentic_os.DEFAULT_PROVIDER = "claude"
+
+# --- the gateway client counts each reply's tokens for the key the gateway says served it
+got = []
+agentic_os.on_key_use = lambda slot, i, o: got.append((slot, i, o))
+reply = lambda request: httpx.Response(200, headers={"x-litellm-model-id": "m@NVIDIA_API_KEY_2"},
+                                       json={"usage": {"input_tokens": 7, "output_tokens": 3, "cache_read_input_tokens": 1}})
+r = agentic_os._Limited(2, httpx.MockTransport(reply), count_keys=True).handle_request(httpx.Request("POST", "http://gw/v1/messages"))
+assert got == [("NVIDIA_API_KEY_2", 8, 3)] and r.json()["usage"]["output_tokens"] == 3  # body still readable
+agentic_os._Limited(2, httpx.MockTransport(reply)).handle_request(httpx.Request("POST", "http://gw/v1/messages"))
+assert len(got) == 1  # the Claude client doesn't count
+agentic_os.on_key_use = None
+
+# --- a long task stays inside the context window: past the budget, older tool output is shortened
+import anthropic
+wsd = Path(tempfile.mkdtemp())
+(wsd / "big.md").write_text("x" * 30_000)
+sent = []
+
+
+def gw_reply(request):
+    body = json.loads(request.content)
+    sent.append(body)
+    k = len(sent) - 1
+    content = ([{"type": "tool_use", "id": f"t{k}", "name": "read_file", "input": {"path": "big.md"}}] if k < 4
+               else [{"type": "text", "text": "done"}])
+    return httpx.Response(200, json={"id": f"m{k}", "type": "message", "role": "assistant", "model": body["model"],
+                                     "stop_reason": "tool_use" if k < 4 else "end_turn", "stop_sequence": None,
+                                     "content": content,
+                                     "usage": {"input_tokens": 300_000 if k == 3 else 1000, "output_tokens": 10}})
+
+
+saved_gw = (agentic_os.GATEWAY_URL, agentic_os._gateway, agentic_os.KEEP_RECENT)
+agentic_os.GATEWAY_URL, agentic_os.KEEP_RECENT = "http://gw", 2
+agentic_os._gateway = anthropic.Anthropic(base_url="http://gw", auth_token="t", max_retries=0,
+                                          http_client=anthropic.DefaultHttpxClient(transport=httpx.MockTransport(gw_reply)))
+seen = []
+agentic_os.on_event = seen.append
+try:
+    a = Agent(name="Reader", role="r", tools=agentic_os.workspace_tools(wsd), model="nvidia/test-model", verbose=False)
+    assert a.start("read big.md four times") == "done"
+finally:
+    agentic_os.GATEWAY_URL, agentic_os._gateway, agentic_os.KEEP_RECENT = saved_gw
+    agentic_os.on_event = None
+results = lambda body: [b["content"] for m in body["messages"] if isinstance(m["content"], list)
+                        for b in m["content"] if b.get("type") == "tool_result"]
+assert agentic_os.TRIMMED not in json.dumps(sent[3])  # under the budget: nothing shortened
+last = results(sent[4])
+assert len(last) == 4 and last[:2] == [agentic_os.TRIMMED] * 2 and agentic_os.TRIMMED not in json.dumps(last[2:])
+assert sent[4]["messages"][0]["content"] == "read big.md four times"  # the task itself stays whole
+assert [e["tokens"] for e in seen if e["type"] == "trimmed"] == [300_000]
+# read_file gives long files in parts, and says so for files that aren't text
+rf = {t.to_dict()["name"]: t for t in agentic_os.workspace_tools(wsd)}["read_file"]
+(wsd / "huge.md").write_text("a" * 50_000 + "b" * 10)
+part1 = rf.call({"path": "huge.md"})
+assert "characters 0-40,000 of 50,010" in part1 and "offset=40000" in part1 and part1.count("a") >= 40_000
+assert rf.call({"path": "huge.md", "offset": 40000}).endswith("a" * 9990 + "b" * 10)
+(wsd / "brief").mkdir(); (wsd / "brief" / "x.pdf").write_bytes(b"%PDF\xff\xfe\x00")
+assert "brief/brief.md" in rf.call({"path": "brief/x.pdf"})
+assert rf.call({"path": "big.md"}) == "x" * 30_000
+shutil.rmtree(wsd)
 for env in ("NVIDIA_API_KEY", "NVIDIA_API_KEY_2", "NVIDIA_API_KEY_3", settings.TOKEN, settings.PROVIDER):
     os.environ.pop(env, None)
 shutil.rmtree(kdir)
