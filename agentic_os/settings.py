@@ -26,6 +26,7 @@ OLD_KEYS_FILE = Path("~/.config/nvidia/agent.env").expanduser()  # from the manu
 CLAUDE_KEY = "ANTHROPIC_API_KEY"  # optional: without it Claude uses your `ant auth login`
 TOKEN = "AGENTIC_OS_GATEWAY_TOKEN"
 PROVIDER = "AGENTIC_OS_PROVIDER"
+SWITCH = "AGENTIC_OS_KEY_SWITCH"  # "off" = only ever use each provider's first key, never move on
 _VALUE = re.compile(r"^[A-Za-z0-9._\-:+/=]{8,512}$")  # what API keys look like; no quotes, spaces or newlines
 
 
@@ -63,12 +64,10 @@ def key_names(providers):
 
 
 def slot_names(base, provider_name=None):
-    """Every env var that may hold a key for this provider, in the order they are tried.
-    Claude calls go straight to Anthropic, not through the gateway, so Claude has one slot."""
+    """Every env var that may hold a key for this provider, in the order they are tried. Gateway providers move
+    on in LiteLLM; Claude calls go straight to Anthropic and move on in agentic_os._Rotate."""
     if not base:
         return []
-    if provider_name == "claude" or base == CLAUDE_KEY:
-        return [base]
     return [base] + [f"{base}_{i}" for i in range(2, MAX_KEYS + 1)]
 
 
@@ -89,6 +88,8 @@ def gateway_config(providers, token_env=TOKEN, keys=None):
         if not p.get("key") or name == "claude":
             continue
         slots = [s for s in slot_names(p["key"], name) if keys.get(s)] or [p["key"]]
+        if keys.get(SWITCH) == "off":
+            slots = slots[:1]
         for tier in ("simple", "standard", "complex", "vision"):  # vision: describes attached pictures
             mid = p.get(tier)
             if not mid or mid in seen:
@@ -218,12 +219,15 @@ class Gateway:
         for k, v in keys.items():
             os.environ[k] = v
         agentic_os.on_key_use = self.count
+        claude = [keys[s] for s in slot_names(CLAUDE_KEY, "claude") if keys.get(s)]
+        agentic_os.CLAUDE_KEYS = claude[:1] if keys.get(SWITCH) == "off" else claude  # >1: rotate on limits
         agentic_os.DEFAULT_PROVIDER = keys.get(PROVIDER) or agentic_os.DEFAULT_PROVIDER
         agentic_os._client = None  # a new ANTHROPIC_API_KEY takes effect on the next call
         return keys
 
-    def save(self, updates, provider=None, labels=None, order=None):
+    def save(self, updates, provider=None, labels=None, order=None, switch=None):
         """updates: {SLOT: value}; "" leaves a key as it is, None removes it.
+        switch: False = only ever use each provider's first key; True = move on to the next when one is limited.
         labels: {SLOT: name}. order: {provider: [SLOT, ...]}, the saved keys in the order to try them;
         keys are moved into slots 1, 2, 3... in that order (with their names)."""
         providers = read_providers(self.folder)
@@ -264,6 +268,8 @@ class Gateway:
             if provider not in providers:
                 raise ValueError(f"unknown provider {provider}")
             keys[PROVIDER] = provider
+        if switch is not None:
+            keys[SWITCH] = "on" if switch else "off"
         write_keys(keys, self.keys_path)
         self.write_labels(label_map)
         self.load()
@@ -280,7 +286,7 @@ class Gateway:
                                              "usage": self.usage.get(KeyUsage.fingerprint(keys[s]))}
                                             for s in slot_names(env, n) if keys.get(s)]}
                               for n, env in key_names(providers).items() for p in [providers[n]]},
-                "cooldown_s": COOLDOWN_S,
+                "cooldown_s": COOLDOWN_S, "switch": keys.get(SWITCH) != "off",
                 "provider": agentic_os.DEFAULT_PROVIDER, "gateway": self.status, "keys_file": str(self.keys_path).replace(str(Path.home()), "~", 1)}
 
     def start(self, swap_from=None):

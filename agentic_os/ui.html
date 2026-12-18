@@ -467,6 +467,7 @@ dialog::backdrop { background: rgba(5,7,12,.6); backdrop-filter: blur(3px) }
           <div class="hint">Used by smart switching unless a team picks another provider.</div>
         </div>
         <div id="keyRows"></div>
+        <label class="hint"><input type="checkbox" id="keySwitch" checked> Move on to the next key automatically when one hits its rate limit or runs out of credit</label>
         <div class="hint" id="gwStatus"></div>
         <button class="run-btn" id="saveKeys">Save settings</button>
         <div class="kmsg" id="keysMsg" role="status" aria-live="polite" hidden></div>
@@ -1136,6 +1137,7 @@ async function loadSettings() {
   const st = settingsState = await (await fetch("/settings")).json();
   $("keysFile").textContent = st.keys_file || "";
   $("gwStatus").textContent = GW_TEXT[st.gateway] || "";
+  $("keySwitch").checked = st.switch !== false;
   const dp = $("defProvider"); dp.innerHTML = "";
   Object.entries(st.providers).forEach(([k, p]) => dp.add(new Option(p.label, k)));
   dp.value = st.provider;
@@ -1167,9 +1169,11 @@ async function loadSettings() {
           up.onclick = () => move(-1); down.onclick = () => move(1);
           rm.onclick = () => { if (confirm(`Remove ${p.label} key ${i + 1}${s.label ? " (" + s.label + ")" : ""}?`)) saveSettings({ keys: { [s.slot]: null } }); };
           li.append(n, name, tag, up, down, rm);
-          const use = el("div", "kuse"); use.dataset.slot = s.slot; use.dataset.rpm = p.rpm || "";
-          fillUsage(use, s.usage || {});
-          li.append(use); list.append(li);
+          if (k !== "claude") {  // counted from the gateway's replies; Claude calls don't go through it
+            const use = el("div", "kuse"); use.dataset.slot = s.slot; use.dataset.rpm = p.rpm || "";
+            fillUsage(use, s.usage || {}); li.append(use);
+          }
+          list.append(li);
         });
         row.append(list);
       }
@@ -1235,6 +1239,7 @@ function keysMsg(text, kind) {
 async function saveSettings(extra) {
   const payload = extra ? { keys: {}, ...extra } : collectKeyEdits();
   payload.provider = $("defProvider").value;
+  payload.switch = $("keySwitch").checked;
   const added = Object.values(payload.keys || {}).filter(Boolean).length;
   keysMsg("Saving…"); $("saveKeys").disabled = true;
   let r;
@@ -1248,6 +1253,7 @@ async function saveSettings(extra) {
   loadSettings();
 }
 $("saveKeys").onclick = () => saveSettings();
+$("keySwitch").onchange = () => saveSettings({ keys: {} });
 
 // ---------- init ----------
 $("fileName").textContent = $("dlgFile").textContent = CFG.file;

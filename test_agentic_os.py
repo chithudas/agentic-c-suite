@@ -484,7 +484,7 @@ ultra = [m["litellm_params"] for m in cfgm["model_list"] if m["model_name"] == "
 assert [(p["api_key"], p["order"], p["max_retries"]) for p in ultra] == [
     ("os.environ/NVIDIA_API_KEY", 1, 0), ("os.environ/NVIDIA_API_KEY_2", 2, 0), ("os.environ/NVIDIA_API_KEY_3", 3, 0)]
 assert cfgm["router_settings"]["allowed_fails"] == 0 and cfgm["router_settings"]["cooldown_time"] == settings.COOLDOWN_S
-assert settings.slot_names("ANTHROPIC_API_KEY", "claude") == ["ANTHROPIC_API_KEY"]
+assert settings.slot_names("ANTHROPIC_API_KEY", "claude")[:2] == ["ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY_2"]
 assert len(settings.slot_names("NVIDIA_API_KEY", "nvidia")) == settings.MAX_KEYS
 kdir = Path(tempfile.mkdtemp())
 settings.KEYS_FILE, settings.OLD_KEYS_FILE = kdir / "keys.env", kdir / "old.env"
@@ -522,7 +522,7 @@ post3("/settings", {"keys": {"NVIDIA_API_KEY_2": None}})
 assert saved() == [("NVIDIA_API_KEY", "Chen"), ("NVIDIA_API_KEY_3", "Ben")] and "NVIDIA_API_KEY_2" not in os.environ
 for bad in ({"keys": {"OPENAI_API_KEY": "has space 'quote"}}, {"keys": {"PATH": "x" * 20}}, {"provider": "nope"},
             {"labels": {"NVIDIA_API_KEY": "<script>"}}, {"keys": {"NVIDIA_API_KEY_11": "nvapi-x1234567"}},
-            {"order": {"nvidia": ["OPENAI_API_KEY"]}}, {"keys": {"ANTHROPIC_API_KEY_2": "sk-ant-x1234567"}}):
+            {"order": {"nvidia": ["OPENAI_API_KEY"]}}, {"keys": {"ANTHROPIC_API_KEY_11": "sk-ant-x1234567"}}):
     assert http_error(lambda: post3("/settings", bad)) == 400
 assert http_error(lambda: post3("/settings", {"keys": {}}, {"Origin": "https://evil.example"})) == 403
 assert http_error(lambda: urllib.request.urlopen(urllib.request.Request(b3 + "/settings", headers={"Host": "evil.example"}))) == 403
@@ -634,5 +634,30 @@ for f in Path("examples").glob("*.yaml"):
         continue
     assert all(m in cfg["roles"] for r in cfg["roles"].values() for m in r.get("manages", [])), f
     assert from_yaml(f, verbose=False).agents and from_yaml(f, verbose=False, lite=True).agents, f
+
+# --- several Claude keys: tried in order, moving on when one is limited; the switch can turn moving on off
+g = settings.Gateway(tempfile.mkdtemp(), Path(tempfile.mkdtemp()) / "keys.env")
+g.restart = lambda: None
+g.save({"ANTHROPIC_API_KEY": "key-one-11", "ANTHROPIC_API_KEY_2": "key-two-22"})
+g.save({"ANTHROPIC_API_KEY_3": "key-three3"})
+assert agentic_os.CLAUDE_KEYS == ["key-one-11", "key-two-22", "key-three3"] and g.state()["switch"] is True
+g.save({"ANTHROPIC_API_KEY_2": None})
+assert agentic_os.CLAUDE_KEYS == ["key-one-11", "key-three3"]
+g.save({}, switch=False)
+assert agentic_os.CLAUDE_KEYS == ["key-one-11"] and g.state()["switch"] is False
+off = settings.gateway_config(settings.read_providers("examples"),
+                              keys={"NVIDIA_API_KEY": "a" * 10, "NVIDIA_API_KEY_2": "b" * 10, settings.SWITCH: "off"})
+assert [m["litellm_params"]["api_key"] for m in off["model_list"] if m["model_name"].endswith("ultra-550b-a55b")] == \
+    ["os.environ/NVIDIA_API_KEY"]  # switch off: the gateway gets the first key only
+g.save({"ANTHROPIC_API_KEY": None, "ANTHROPIC_API_KEY_3": None}, switch=True)
+assert agentic_os.CLAUDE_KEYS == [] and "ANTHROPIC_API_KEY" not in os.environ
+used = []
+def upstream(req):
+    used.append(req.headers["x-api-key"])
+    return httpx.Response(429 if used[-1] == "a" else 200)
+rot = agentic_os._Rotate(["a", "b"], httpx.MockTransport(upstream))
+for _ in range(2):
+    assert rot.handle_request(httpx.Request("POST", "http://x", content=b"{}")).status_code == 200
+assert used == ["a", "b", "b"]
 
 print("ok")

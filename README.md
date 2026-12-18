@@ -69,11 +69,19 @@ A company model is a single YAML file, so you can also build your own today (see
 
 ## Quick start
 
+You need **Python 3.10 or newer** and git. Check with `python3 --version` (the Python built into macOS is
+3.9, which is too old: get a newer one from [python.org](https://www.python.org/downloads/)).
+
 ```bash
-git clone https://github.com/chithudas/agentic-c-suite && cd agentic-c-suite
-pip install -e ".[gateway]"
+git clone https://github.com/chithudas/agentic-c-suite
+cd agentic-c-suite
+python3 -m venv .venv                 # Windows: py -m venv .venv
+source .venv/bin/activate             # Windows: .venv\Scripts\activate
+python -m pip install -e ".[gateway]"
 agentic-os ui examples/software_company.yaml     # opens http://127.0.0.1:8000
 ```
+
+Next time, from the `agentic-c-suite` folder, activate again (`source .venv/bin/activate`) and run the last line.
 
 Open **Settings**, paste a free [NVIDIA API key](https://build.nvidia.com/settings/api-keys) (or a Claude /
 OpenAI key), type your idea, press **Run**.
@@ -213,13 +221,17 @@ Plain `model: auto` / `mixed` use the **default provider**, NVIDIA unless you ch
 In team YAML you can also name one: `model: auto:claude`, `model: mixed:openai`, a model id, or
 `llm: <model id>` on one role.
 
+**Several keys per provider.** Add up to 10 keys per provider in the Settings tab, name them and put them in
+order. Calls use the first key; when it hits its rate limit or runs out of credit, the next key takes over.
+Settings shows each key's requests in the last minute and tokens used. You can switch moving on off.
+
 **API keys: Settings tab.** Paste each provider's key and save; keys are stored only on this computer in
 `~/.config/agentic-os/keys.env` (chmod 600, override with `AGENTIC_OS_KEYS`) and never shown again. The
 Claude key is optional: without it Claude uses your `ant auth login`. Saving restarts the model gateway.
 
 **Model gateway.** Claude goes straight to Anthropic. Other providers go through LiteLLM, which
 `agentic-os ui` starts on a free localhost port with a config generated from `providers.yaml` (beside the
-team YAML; see `examples/providers.yaml`). Install it once: `pip install 'litellm[proxy]'`. To add a
+team YAML; see `examples/providers.yaml`). The Quick start's `.[gateway]` install includes it. To add a
 provider, add an entry with its key name, LiteLLM model naming and three models. Running your own gateway
 instead: set `AGENTIC_OS_GATEWAY_URL` and `AGENTIC_OS_GATEWAY_TOKEN`, and keys stay yours to manage.
 
