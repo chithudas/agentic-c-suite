@@ -27,4 +27,4 @@ build-backend = "setuptools.build_meta"
 packages = ["agentic_os"]
 
 [tool.setuptools.package-data]
-agentic_os = ["ui.html"]
+agentic_os = ["ui.html", "agents/*.md", "skills/**/*.md", "skills/**/LICENSE"]

@@ -108,7 +108,9 @@ MANAGER_NOTE = (
     "or fixes yourself, apart from your own plan, decisions and summary files. When work comes back to you "
     "for rework (review findings, failed tests, security issues), split it by owner and hand each piece to the "
     "team member who owns that area, with the exact findings and files. Pieces that don't depend on each "
-    "other go out together with delegate_parallel. Only if nobody on your team covers it may you do it yourself.")
+    "other go out together with delegate_parallel. If nobody on your team covers a piece of work, or a member "
+    "failed at it twice, use request_hire: HR recruits a specialist who joins your team at once. You can only "
+    "save plans, decisions and summaries yourself (Markdown or text).")
 _client = None
 # Set to a callable(dict) to receive events: start/model/done/file for the UI, plus
 # memory (an agent's history after each turn) and task_output (sequential tasks) for checkpoints.
@@ -335,8 +337,16 @@ def route(agent, prompt, tiers="claude"):
     return tier, reason
 
 
-def workspace_tools(root):
-    """write_file / read_file / list_files, confined to one folder."""
+LEAD_FILES = (".md", ".markdown", ".txt", ".csv")  # what someone leading a team writes: plans, decisions, summaries
+LEAD_REFUSAL = ("error: you lead a team, so you don't write {path} yourself: plans, decisions and summaries only "
+                "({kinds}). Hand it to the team member who owns that work (delegate_parallel or an ask_ tool) with "
+                "the exact change. If nobody on your team can do it, or they failed at it, use request_hire to get "
+                "a specialist from HR.")
+
+
+def workspace_tools(root, lead=False):
+    """write_file / read_file / list_files, confined to one folder. lead: for someone with a team, whose
+    write_file takes only plans, decisions and summaries, so the work itself goes to the team."""
     root = Path(root).resolve()
 
     def inside(path):
@@ -353,6 +363,8 @@ def workspace_tools(root):
         f = inside(path)
         if f is None:
             return "error: path must stay inside the project folder"
+        if lead and f.suffix.lower() not in LEAD_FILES:
+            return LEAD_REFUSAL.format(path=path, kinds=", ".join(LEAD_FILES))
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(content)
         _emit({"type": "file", "agent_id": _stack()[-1] if _stack() else None,
@@ -513,21 +525,33 @@ class Agent:
         def delegate(task: str) -> str:
             if cancel.is_set():
                 return "STOPPED: the run is being stopped; do not continue."
-            return self.start(task)
+            return _attempt(self, task)
         delegate.__name__ = "ask_" + re.sub(r"\W", "_", self.name.lower())
         delegate.__doc__ = (f"Delegate a task to {self.name} ({self.role}). {self.goal}\n\n"
                             "Args:\n    task: Full, self-contained description of the work.")
         return beta_tool(delegate)
 
 
+def _attempt(member, task):
+    """Run a hand-off; a failure comes back to the manager as a message to act on, not a crash."""
+    try:
+        return member.start(task)
+    except Stopped:
+        raise
+    except Exception as e:
+        return (f"error: {member.name} could not finish this: {type(e).__name__}: {str(e)[:300]}\n"
+                "Hand it to them again as a smaller, more focused task, or use request_hire to get another "
+                "specialist for it. Don't do it yourself.")
+
+
 def team_tool(members):
-    """One tool that hands several independent pieces of work to the team at once."""
-    by_name = {m.name.lower(): m for m in members}
+    """One tool that hands one or more pieces of work to the team at once. `members` may grow during the run
+    (people HR hires join it), so names are looked up on every call."""
 
     def delegate_parallel(assignments: list[dict[str, str]]) -> str:
-        """Hand several independent pieces of work to your team at the same time; they run in parallel.
-        Use this whenever two or more pieces don't need each other's results. Use the single ask_ tools
-        when one piece depends on another.
+        """Hand work to your team, including members HR hired for you; several pieces run in parallel.
+        Use this whenever two or more pieces don't need each other's results, and to reach a newly hired
+        member. Use the single ask_ tools when one piece depends on another.
 
         Args:
             assignments: One entry per piece of work: {"member": team member's name, "task": full,
@@ -535,19 +559,127 @@ def team_tool(members):
         """
         if cancel.is_set():
             return "STOPPED: the run is being stopped; do not continue."
-        jobs = []
+        jobs, by_name = [], {m.name.lower(): m for m in members}
         for a in assignments:
             m = by_name.get(str(a.get("member", "")).lower())
             if m is None:
                 return f"error: unknown member {a.get('member')!r}; team: {', '.join(x.name for x in members)}"
             jobs.append((m, a.get("task", "")))
-        outs = parallel([lambda m=m, t=t: m.start(t) for m, t in jobs])
+        outs = parallel([lambda m=m, t=t: _attempt(m, t) for m, t in jobs])
         return "\n\n".join(f"## {m.name}\n{o}" for (m, _), o in zip(jobs, outs))
     return beta_tool(delegate_parallel)
 
 
 def _team_tools(members):
-    return [m.as_tool() for m in members] + ([team_tool(members)] if len(members) > 1 else [])
+    return [m.as_tool() for m in members] + [team_tool(members)]
+
+
+MAX_HIRES = int(os.environ.get("AGENTIC_OS_MAX_HIRES", "8"))  # new team members HR may recruit in one run
+HIRE_BRIEF = """HIRING REQUEST from {manager} ({department}). They need a new specialist on their team now.
+Role wanted: {role}
+Skills needed: {skills}
+Why: {reason}
+
+First use find_talent two or three times. If one of our own agent profiles fits, open it with read_talent and
+start from it, adapting it to this request. Otherwise open the best one or two skills or agents with read_talent
+(also any skill link in the request or the client's brief) and borrow their methods, checklists and quality
+standards. Then design the new team member. They will work inside this
+project, reading and saving files, under {manager}. Their instructions must be self-contained: what they own,
+how they work step by step, the standards they meet, and what they hand back.
+
+Reply in exactly this form and nothing else:
+NAME: <a short job title, e.g. UI Designer>
+ROLE: <one line>
+INSTRUCTIONS:
+<the full instructions, 150 to 400 words>"""
+
+
+GENERIC_TITLES = {"engineer", "specialist", "developer", "dev", "expert", "lead", "senior", "junior", "manager",
+                  "analyst", "officer", "consultant", "the", "and", "for", "of", "a", "an"}
+
+
+def _matching_profile(role):
+    """Our agent profile for a role, when every specific word of the role is in its name or role line:
+    "UI designer" -> UI Designer, "QA engineer" -> QA Specialist, "Data engineer" -> none."""
+    from agentic_os.talent import local_entries
+    want = set(re.findall(r"[a-z0-9]+", role.lower())) - GENERIC_TITLES
+    for e in local_entries():
+        have = set(re.findall(r"[a-z0-9]+", f"{e['name']} {e.get('role', '')}".lower()))
+        if e["kind"] == "agent" and want and want <= have:
+            return e
+    return None
+
+
+class Recruitment:
+    """Lets managers grow their team during a run. A manager calls request_hire; HR's recruiter (if the run has
+    one) designs the new member with the talent catalog; the member joins that manager's team at once. Hires are
+    recorded as events, so a resumed run gets the same people back."""
+
+    def __init__(self, make_agent, recruiter=None, limit=None):
+        self.make_agent, self.recruiter = make_agent, recruiter
+        self.limit = MAX_HIRES if limit is None else limit
+        self.teams = {}    # manager name -> that manager's member list (shared with their delegate tool)
+        self.hired = []    # (manager name, profile)
+        self.lock = threading.Lock()
+
+    def join(self, manager_name, profile):
+        """Create the member from a profile and add them to the manager's team."""
+        a = self.make_agent(profile)
+        self.teams[manager_name].append(a)
+        self.hired.append((manager_name, profile))
+        return a
+
+    def _profile(self, manager, role, skills, reason):
+        names = {m.name.lower() for team in self.teams.values() for m in team} | {manager.name.lower()}
+        fallback = {"name": role.strip()[:40] or "Specialist", "role": role.strip()[:120] or "specialist",
+                    "instructions": f"You were hired by {manager.name} for this work: {reason}\nSkills: {skills}"}
+        if self.recruiter is None:  # no HR in this run: hire our ready-made profile for this role, if we have one
+            ours = _matching_profile(role)
+            if ours:
+                fallback = {"name": ours["name"], "role": ours["role"] or fallback["role"],
+                            "instructions": ours["instructions"] + "\n\n" + fallback["instructions"]}
+        text, by = "", None
+        if self.recruiter is not None:
+            text = self.recruiter.start(HIRE_BRIEF.format(manager=manager.name, department=manager.department or
+                                                          "company leadership", role=role, skills=skills, reason=reason))
+            by = self.recruiter.name
+        name = re.search(r"NAME:\s*(.+)", text)
+        what = re.search(r"ROLE:\s*(.+)", text)
+        how = re.search(r"INSTRUCTIONS:\s*\n?(.+)", text, re.S)
+        profile = {"name": re.sub(r"[^\w &+/-]", "", name.group(1)).strip()[:40] if name else fallback["name"],
+                   "role": what.group(1).strip()[:120] if what else fallback["role"],
+                   "instructions": how.group(1).strip() if how and len(how.group(1).strip()) > 80
+                   else fallback["instructions"],
+                   "department": manager.department, "hired_by": by, "manager": manager.name}
+        base, n = profile["name"] or "Specialist", 2
+        while profile["name"].lower() in names:
+            profile["name"], n = f"{base} {n}", n + 1
+        return profile
+
+    def tool(self, manager):
+        """request_hire for one manager."""
+        def request_hire(role: str, skills: str, reason: str) -> str:
+            """Ask HR to recruit a new specialist for your team, when nobody on it can do a piece of work or a
+            member failed at it twice. HR designs the role from proven agents and skills; the new member joins
+            your team at once and you hand them work with delegate_parallel (member = their name).
+
+            Args:
+                role: The job, e.g. "UI designer" or "Kubernetes engineer".
+                skills: The skills and experience the work needs.
+                reason: The work they are for and why your team can't do it.
+            """
+            if cancel.is_set():
+                return "STOPPED: the run is being stopped; do not continue."
+            with self.lock:
+                if len(self.hired) >= self.limit:
+                    return (f"error: the hiring budget for this run is used up ({self.limit} hires). "
+                            "Give the work to your existing team.")
+                profile = self._profile(manager, role, skills, reason)
+                a = self.join(manager.name, profile)
+            _emit({"type": "hired", **profile})
+            return (f"Hired {a.name} ({a.role}) onto your team. Hand them work with delegate_parallel, "
+                    f"member = \"{a.name}\".")
+        return beta_tool(request_hire)
 
 
 class Task:
@@ -593,9 +725,7 @@ class Agents:
             approved, feedback = self.approve(result)
             if approved:
                 break
-            result = self._finisher.start(
-                "The client reviewed your final result and asked for changes:\n\n" + feedback +
-                "\n\nMake the changes (hand work back to your team if needed), then give the updated final result.")
+            result = self._finisher.start(REVISION.format(feedback=feedback))
         return result
 
     def _sequential(self, prompt):
@@ -638,6 +768,13 @@ class Agents:
     run = start
 
 
+REVISION = (
+    "The client reviewed your final result and asked for changes:\n\n{feedback}\n\n"
+    "Work out which parts of the company each change touches. Hand each part to the person on your team who owns "
+    "it, with the exact change, the files involved and what done looks like; independent parts go out together "
+    "with delegate_parallel. Tell them to use their own teams for the work, and to get a specialist through "
+    "request_hire if the change needs skills nobody has. Don't make the changes yourself. When the work is back "
+    "and checked, give the updated final result.")
 RESUME_HEADER = ("NOTE: this run was interrupted and is now resuming. Files saved so far are still in the "
                  "project folder (use list_files and read_file). Do not redo finished work; continue from where it stopped.")
 
@@ -646,6 +783,13 @@ def restore(team, events, memory, task_outputs):
     """Load a checkpoint into a freshly built team: each agent's memory, finished sequential task outputs,
     and a one-shot note for every manager listing what its direct reports already finished."""
     global _ids
+    rec = getattr(team, "recruitment", None)
+    if rec:  # people hired before the interruption come back, with their memory
+        for e in events:
+            if e["type"] == "hired" and e.get("manager") in rec.teams and \
+                    e["name"] not in {a.name for a in team.agents}:
+                rec.join(e["manager"], {k: e.get(k) for k in ("name", "role", "instructions", "department",
+                                                             "hired_by", "manager")})
     for a in team.agents:
         a.history = memory.get(a.name, a.history)
     for t in team.tasks:
@@ -727,7 +871,8 @@ def from_yaml(path, topic=None, verbose=True, text=None, project=None,
     workspace = None
     if cfg.get("workspace"):
         workspace = Path(path).parent / cfg["workspace"].replace("{project}", slug(project or cfg.get("project") or topic))
-        file_tools = workspace_tools(workspace)
+        file_tools, lead_file_tools = workspace_tools(workspace), workspace_tools(workspace, lead=True)
+    leads = {k for k, r in keep.items() if any(m in keep for m in r.get("manages", []))}  # have a team in this run
 
     agents, tasks, by_key, by_task = [], [], {}, {}
     for key, r in keep.items():
@@ -739,7 +884,7 @@ def from_yaml(path, topic=None, verbose=True, text=None, project=None,
             instructions += "\n\nIn this run you have no team. Do your team's work yourself:\n" + "\n".join(
                 f"- {roles[m].get('name', m)}: {fmt(roles[m].get('instructions'))}" for m in team)
         if workspace:
-            tools += file_tools
+            tools += lead_file_tools if key in leads else file_tools
             instructions += "\n\n" + WORKSPACE_NOTE
         if r.get("llm"):
             model = r["llm"]
@@ -761,19 +906,43 @@ def from_yaml(path, topic=None, verbose=True, text=None, project=None,
                                   agent=a, name=tname, context=ctx)
             tasks.append(by_task[tname])
 
+    def make_hire(profile):  # someone HR recruits during the run: a specialist under the manager who asked
+        if mode.split(":")[0] == "mixed":
+            model = TIER_SETS[tier_set(mode)]["standard"][0]
+        else:
+            model = specialist_model or mode
+        a = Agent(name=profile["name"], role=profile["role"], instructions=profile["instructions"] +
+                  ("\n\n" + WORKSPACE_NOTE if workspace else ""), tools=list(file_tools) if workspace else [],
+                  model=model, verbose=verbose, department=profile.get("department"))
+        agents.append(a)
+        return a
+
+    recruitment = None
+    if cfg.get("hiring", True):
+        recruiter = by_key.get(cfg.get("recruiter", "recruiter")) or by_key.get("hr_head")
+        recruitment = Recruitment(make_hire, recruiter, cfg.get("max_hires"))
+        if recruiter is not None:
+            from agentic_os.talent import find_talent_tool, read_talent_tool
+            recruiter.tools += [find_talent_tool(), read_talent_tool()]
+
     for key, r in keep.items():  # second pass: managers get one delegate tool per team member in this run
         team = [by_key[m] for m in r.get("manages", []) if m in by_key]
         if team:
             by_key[key].tools += _team_tools(team)
+            if recruitment:
+                recruitment.teams[by_key[key].name] = team  # the list delegate_parallel reads: hires join it
+                by_key[key].tools.append(recruitment.tool(by_key[key]))
             by_key[key].instructions += "\n\n" + MANAGER_NOTE + "\nYour team in this run: " + \
                 ", ".join(m.name for m in team) + \
                 ". Anyone not listed is not part of this run: skip their work, or read their files from earlier runs."
 
     # A named top manager runs from its own instructions, so no tasks are invented from goals.
-    return Agents(agents, tasks if tasks or by_key.get(top) else None,
+    team = Agents(agents, tasks if tasks or by_key.get(top) else None,
                   process=cfg.get("process", "sequential"), verbose=verbose,
                   manager=by_key.get(top), brief=topic, workspace=workspace, approve=approve,
                   attachments=attachments)
+    team.recruitment = recruitment
+    return team
 
 
 __all__ = ["Agent", "Task", "Agents", "from_yaml", "departments", "org_chart",

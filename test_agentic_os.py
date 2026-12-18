@@ -660,4 +660,112 @@ for _ in range(2):
     assert rot.handle_request(httpx.Request("POST", "http://x", content=b"{}")).status_code == 200
 assert used == ["a", "b", "b"]
 
+# --- heads lead, teams do the work, and HR recruits new members when the team can't
+hdir = Path(tempfile.mkdtemp())
+(hdir / "co.yaml").write_text("""
+manager: ceo
+process: hierarchical
+workspace: out/{project}
+roles:
+  ceo: {name: CEAO, role: chief, manages: [cto, hr_head]}
+  cto: {name: CTAO, role: tech lead, department: Engineering, manages: [backend]}
+  backend: {name: Backend Dev, role: developer, department: Engineering}
+  hr_head: {name: HR Head, role: people lead, department: HR, manages: [recruiter]}
+  recruiter: {name: Recruiter, role: recruiter, department: HR}
+""")
+co = from_yaml(hdir / "co.yaml", topic="T", project="p", verbose=False, model_mode="claude-sonnet-5-5")
+by = {a.name: a for a in co.agents}
+tool = lambda agent, name: next(t for t in agent.tools if hasattr(t, "to_dict") and t.to_dict()["name"] == name)
+assert "LEAD" not in tool(by["CTAO"], "write_file").call({"path": "notes/plan.md", "content": "plan"})
+assert "you lead a team" in tool(by["CTAO"], "write_file").call({"path": "app/main.py", "content": "x"})
+assert tool(by["Backend Dev"], "write_file").call({"path": "app/main.py", "content": "x"}).startswith("saved")
+assert {"find_talent", "read_talent"} <= {t.to_dict()["name"] for t in by["Recruiter"].tools if hasattr(t, "to_dict")}
+assert not any(hasattr(t, "to_dict") and t.to_dict()["name"] == "request_hire" for t in by["Backend Dev"].tools)
+# a failing specialist reports back to the manager instead of the manager taking over
+by["Backend Dev"].start = lambda task: (_ for _ in ()).throw(RuntimeError("context window exceeded"))
+out = tool(by["CTAO"], "ask_backend_dev").call({"task": "build it"})
+assert "could not finish" in out and "request_hire" in out and "Don't do it yourself" in out
+# HR's recruiter designs the hire; the new member joins the CTAO's team and can be handed work
+asked, seen = [], []
+by["Recruiter"].start = lambda brief: asked.append(brief) or (
+    "NAME: UI Designer\nROLE: Designs the interface\nINSTRUCTIONS:\n" + "Use the ui-ux checklist. " * 10)
+agentic_os.on_event = seen.append
+msg = tool(by["CTAO"], "request_hire").call({"role": "UI designer", "skills": "design systems", "reason": "new UI"})
+agentic_os.on_event = None
+assert "Hired UI Designer" in msg and "find_talent" in asked[0] and "read_talent" in asked[0] and "CTAO" in asked[0]
+hire = next(a for a in co.agents if a.name == "UI Designer")
+assert hire.department == "Engineering" and "ui-ux checklist" in hire.instructions and hire.model == "claude-sonnet-5-5"
+assert tool(hire, "write_file").call({"path": "web/ui.css", "content": "x"}).startswith("saved")  # does the work
+hired_ev = next(e for e in seen if e["type"] == "hired")
+assert (hired_ev["name"], hired_ev["manager"], hired_ev["hired_by"]) == ("UI Designer", "CTAO", "Recruiter")
+hire.start = lambda task: f"done: {task}"
+assert "done: style it" in tool(by["CTAO"], "delegate_parallel").call({"assignments": [{"member": "UI Designer", "task": "style it"}]})
+# names stay unique, and the hiring budget holds
+tool(by["CTAO"], "request_hire").call({"role": "UI designer", "skills": "s", "reason": "r"})
+assert "UI Designer 2" in {a.name for a in co.agents}
+co.recruitment.limit = 2
+assert "budget" in tool(by["CEAO"], "request_hire").call({"role": "x", "skills": "s", "reason": "r"})
+# no recruiter in the run: the hire is made from the request itself
+solo = from_yaml(hdir / "co.yaml", topic="T", project="p", verbose=False, only_departments=["Engineering"])
+assert solo.recruitment.recruiter is None
+assert "Hired Data engineer" in tool(next(a for a in solo.agents if a.name == "CTAO"), "request_hire").call(
+    {"role": "Data engineer", "skills": "SQL", "reason": "migrations"})
+# a resumed run gets its hires back, with their memory
+again = from_yaml(hdir / "co.yaml", topic="T", project="p", verbose=False)
+agentic_os.restore(again, [hired_ev], {"UI Designer": [{"role": "user", "content": "hi"}]}, {})
+back = next(a for a in again.agents if a.name == "UI Designer")
+assert back.history == [{"role": "user", "content": "hi"}] and back in again.recruitment.teams["CTAO"]
+assert "UI Designer" in tool(next(a for a in again.agents if a.name == "CTAO"), "delegate_parallel").call(
+    {"assignments": [{"member": "nobody", "task": "x"}]})  # listed as part of the team
+# revisions go down the org, not to the head alone; hiring can be switched off in the YAML
+assert "Don't make the changes yourself" in agentic_os.REVISION and "delegate_parallel" in agentic_os.REVISION
+(hdir / "off.yaml").write_text((hdir / "co.yaml").read_text().replace("process: hierarchical", "process: hierarchical\nhiring: false"))
+off = from_yaml(hdir / "off.yaml", topic="T", project="p", verbose=False)
+assert off.recruitment is None and not any(hasattr(t, "to_dict") and t.to_dict()["name"] == "request_hire"
+                                           for a in off.agents for t in a.tools)
+shutil.rmtree(hdir)
+
+# --- the talent catalog: our agent profiles and skills first (bundled), community lists cached for ideas
+from agentic_os import talent
+loc = talent.local_entries()
+assert {"UI Designer", "Product Analyst", "Workflow Engineer"} <= {e["name"] for e in loc if e["kind"] == "agent"}
+ui = next(e for e in loc if e["name"] == "UI Designer")
+assert ui["source"] == "ours" and ui["skills"] == ["ui-ux-design"] and "design/system.md" in ui["instructions"]
+rea = next(e for e in loc if e["name"] == "reverse-engineer-anything")
+assert rea["source"] == "rea" and rea["link"] == "skills/rea/reverse-engineer-anything/SKILL.md"
+assert all(e["source"] in ("ours", "rea") for e in loc)
+agents_md = "intro\n## [CodeBot](https://github.com/x/codebot)\nWrites code for you\n<details>\n### Category\nCoding\n### Description\n- Fixes bugs\n### Links\n- x\n</details>\n"
+skills_md = "## Contents\n- [Skills](#skills)\n## Skills\n### Design\n- [ui-kit](https://github.com/a/b/tree/main/skills/ui-kit) - Builds accessible UI. *By [@a](https://github.com/a)*\n## Getting Started\n- [nope](https://x) - not a skill\n"
+pages = {talent.SOURCES["agent"]: agents_md, talent.SOURCES["skill"]: skills_md}
+cdir = Path(tempfile.mkdtemp())
+com = talent.community(cdir / "c.json", fetch=lambda url: pages[url])
+assert [(e["kind"], e["name"], e["source"]) for e in com] == [("agent", "CodeBot", "community"), ("skill", "ui-kit", "community")]
+assert com[0]["category"] == "Coding" and "Fixes bugs" in com[0]["about"] and com[1]["about"] == "Builds accessible UI."
+assert talent.community(cdir / "c.json", fetch=lambda url: 1 / 0) == com  # fresh cache: no download
+assert talent.community(cdir / "none.json", fetch=lambda url: 1 / 0) == []  # offline, no cache: just ours
+cat = loc + com
+assert [e["name"] for e in talent.search("ui design", cat, 2)] == ["UI Designer", "ui-ux-design"]  # ours first
+assert talent.search("reverse engineer an app", cat, 1)[0]["name"] == "reverse-engineer-anything"
+assert talent.guide_urls("https://github.com/a/b/tree/main/skills/ui-kit") == [
+    "https://raw.githubusercontent.com/a/b/main/skills/ui-kit/SKILL.md", "https://raw.githubusercontent.com/a/b/main/skills/ui-kit/README.md"]
+assert talent.guide_urls("https://github.com/a/b")[0] == "https://raw.githubusercontent.com/a/b/HEAD/SKILL.md"
+guide = talent.read_guide("reverse-engineer-anything", cat)
+assert guide.startswith("[skills/rea/") and "references/runtime-observation.md" in guide[:2000]  # notes listed first
+assert "# " in talent.read_guide("skills/rea/reverse-engineer-anything/references/environments.md")
+assert talent.read_guide("skills/../../README.md").startswith("No bundled file")  # nothing outside the package
+assert "workflow-automation" in talent.read_guide("Workflow Engineer", cat)
+assert "SKILL body" in talent.read_guide("ui-kit", cat, fetch=lambda url: "SKILL body" if url.endswith("SKILL.md") else 1 / 0)
+assert "Nothing called" in talent.read_guide("missing", cat)
+assert agentic_os._matching_profile("UI designer")["name"] == "UI Designer"
+assert agentic_os._matching_profile("QA engineer")["name"] == "QA Specialist" and agentic_os._matching_profile("Data engineer") is None
+shutil.rmtree(cdir)
+# no HR in the run: a role we have a profile for is hired from it
+hdir = Path(tempfile.mkdtemp())
+(hdir / "co.yaml").write_text("manager: cto\nprocess: hierarchical\nroles:\n  cto: {name: CTAO, role: lead, manages: [dev]}\n  dev: {name: Dev, role: developer}\n")
+solo = from_yaml(hdir / "co.yaml", topic="T", verbose=False)
+cto = next(a for a in solo.agents if a.name == "CTAO")
+assert "Hired UI Designer" in tool(cto, "request_hire").call({"role": "UI designer", "skills": "css", "reason": "restyle"})
+assert "design/system.md" in next(a for a in solo.agents if a.name == "UI Designer").instructions
+shutil.rmtree(hdir)
+
 print("ok")

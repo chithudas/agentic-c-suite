@@ -161,13 +161,33 @@ sequenceDiagram
     end
 ```
 
-- **Request changes** as many rounds as you like; the CEAO hands each fix back to whoever owns it.
+- **Request changes** as many rounds as you like; the CEAO splits the changes by owner and hands each one down
+  to the team that does the work, hiring specialists through HR when a change needs new skills.
 - **Safe to walk away.** A result waiting for approval survives restarts; **Resume** brings the banner back.
 - **Edit the instructions.** **Edit team YAML** in the sidebar opens the whole team: every role's goal,
   backstory, instructions, who manages whom, tasks and models. Change it and save; the next run uses it.
 - **Edit the output.** The **Files** tab lets you read, edit and download every file the team wrote, or the
   whole project as a zip.
 - **Stop any time.** **Stop** halts after the current model call; nothing is lost.
+
+## HR hires the specialists you need
+
+Department heads lead; their teams do the work. A head can save plans, decisions and summaries, but code and
+everything else goes to a team member. When nobody on the team fits a piece of work, or a member keeps failing
+at it, the head calls **request_hire**: the HR Recruiter designs a new specialist, who joins that head's team at
+once and stays for the rest of the run (and after a **Resume**).
+
+The Recruiter hires from Agentic C-Suite's own talent, shipped in the package:
+
+- **Agent profiles** in [`agentic_os/agents/`](agentic_os/agents): ready-to-hire specialists such as UI Designer,
+  Product Analyst, Workflow Engineer, AI Engineer, QA Specialist and Security Reviewer.
+- **Skills** in [`agentic_os/skills/`](agentic_os/skills): step-by-step methods and checklists the new hires work
+  by (UI/UX design, product teardown, workflow automation, AI agent engineering, test strategy, security review).
+
+Add your own: one Markdown file per agent or skill, with `name`, `role` (agents), `department` and `description`
+at the top. HR searches yours first. A run hires at most 8 people; set `max_hires:` in a team YAML to change that,
+or `hiring: false` to turn hiring off. Bundled third-party material is listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Library at a glance
 

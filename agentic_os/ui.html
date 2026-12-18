@@ -892,6 +892,10 @@ function handle(ev) {
   else if (ev.type === "decision") onDecision(ev);
   else if (ev.type === "final") { showSummary(ev.text, "final", "Approved by you"); setStatus("Done · approved", "ok"); showTab("summary"); }
   else if (ev.type === "status") setStatus(ev.text, "run");
+  else if (ev.type === "hired") {
+    divider(`${ev.hired_by || "HR"} hired ${ev.name} (${ev.role}) for ${ev.manager}`);
+    setStatus(`New team member: ${ev.name} joins ${ev.manager}'s team`, "run");
+  }
   else if (ev.type === "stopping") setStatus("Stopping after the current model call…", "run");
   else if (["stopped", "interrupted", "error"].includes(ev.type)) {
     endTasks(ev.type === "error" ? "failed" : "stopped");
