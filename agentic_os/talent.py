@@ -67,6 +67,23 @@ def local_entries(agents_dir=None, skills_dir=None):
     return out
 
 
+def skill_texts(instructions, limit=SKILL_CHARS):
+    """The full method of every bundled skill the instructions name, to append to them: hired agents have no
+    catalog tools, so the skills they are told to follow come with them."""
+    out, used = [], 0
+    for e in local_entries():
+        if e["kind"] == "skill" and re.search(rf"(?<![\w-]){re.escape(e['name'])}(?![\w-])", instructions):
+            _, body = frontmatter(Path(e["path"]).read_text())
+            body = body.strip()
+            if used + len(body) > limit:
+                body = body[:max(0, limit - used)] + "\n[… cut]"
+            out.append(f"\n\n## Skill: {e['name']}\n{body}")
+            used += len(body)
+            if used >= limit:
+                break
+    return "".join(out)
+
+
 def parse_skills(md):
     """A community list of skills: '### Category' headings under '## Skills', then '- [name](link) - description'."""
     out, category, inside = [], "", False
@@ -127,18 +144,27 @@ def catalog(cache=None, fetch=None):
     return local_entries() + community(cache, fetch)
 
 
+STOPWORDS = {"a", "an", "the", "and", "or", "of", "to", "in", "on", "for", "with", "by", "at", "is", "be", "we",
+             "our", "new", "who", "can", "that", "this", "need", "needs"}
+
+
+def _words(text):
+    return re.findall(r"[a-z0-9][a-z0-9+#]*", text.lower())
+
+
 def search(query, entries=None, k=8, kind=None):
     """The k entries that match the query best: words in the name count most, then category, then description.
     Ours and bundled entries win ties. kind: only "agent" or only "skill"."""
     entries = catalog() if entries is None else entries
-    words = {w for w in re.findall(r"[a-z0-9][a-z0-9+#.-]+", query.lower()) if len(w) > 2}
+    words = set(_words(query)) - STOPWORDS
     scored = []
     for e in entries:
         if kind and e["kind"] != kind:
             continue
-        name, cat = e["name"].lower(), e["category"].lower()
-        about = (e["about"] + " " + e.get("role", "") + " " + " ".join(e.get("skills", []))).lower()
-        score = sum(3 * (w in name) + 2 * (w in cat) + (w in about) for w in words)
+        name, cat = _words(e["name"]), _words(e["category"])
+        about = _words(e["about"] + " " + e.get("role", "") + " " + " ".join(e.get("skills", [])))
+        hit = lambda w, toks: any(t == w or (len(w) > 3 and t.startswith(w)) for t in toks)  # design -> designer
+        score = sum(3 * hit(w, name) + 2 * hit(w, cat) + hit(w, about) for w in words)
         if score:
             scored.append((score + (e.get("source") != "community"), e))
     scored.sort(key=lambda x: -x[0])

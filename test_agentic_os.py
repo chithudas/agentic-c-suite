@@ -708,7 +708,7 @@ assert "budget" in tool(by["CEAO"], "request_hire").call({"role": "x", "skills":
 # no recruiter in the run: the hire is made from the request itself
 solo = from_yaml(hdir / "co.yaml", topic="T", project="p", verbose=False, only_departments=["Engineering"])
 assert solo.recruitment.recruiter is None
-assert "Hired Data engineer" in tool(next(a for a in solo.agents if a.name == "CTAO"), "request_hire").call(
+assert "Hired Data Engineer" in tool(next(a for a in solo.agents if a.name == "CTAO"), "request_hire").call(
     {"role": "Data engineer", "skills": "SQL", "reason": "migrations"})
 # a resumed run gets its hires back, with their memory
 again = from_yaml(hdir / "co.yaml", topic="T", project="p", verbose=False)
@@ -757,7 +757,7 @@ assert "workflow-automation" in talent.read_guide("Workflow Engineer", cat)
 assert "SKILL body" in talent.read_guide("ui-kit", cat, fetch=lambda url: "SKILL body" if url.endswith("SKILL.md") else 1 / 0)
 assert "Nothing called" in talent.read_guide("missing", cat)
 assert agentic_os._matching_profile("UI designer")["name"] == "UI Designer"
-assert agentic_os._matching_profile("QA engineer")["name"] == "QA Specialist" and agentic_os._matching_profile("Data engineer") is None
+assert agentic_os._matching_profile("QA engineer")["name"] == "QA Engineer" and agentic_os._matching_profile("Blockchain engineer") is None
 shutil.rmtree(cdir)
 # no HR in the run: a role we have a profile for is hired from it
 hdir = Path(tempfile.mkdtemp())
@@ -766,6 +766,9 @@ solo = from_yaml(hdir / "co.yaml", topic="T", verbose=False)
 cto = next(a for a in solo.agents if a.name == "CTAO")
 assert "Hired UI Designer" in tool(cto, "request_hire").call({"role": "UI designer", "skills": "css", "reason": "restyle"})
 assert "design/system.md" in next(a for a in solo.agents if a.name == "UI Designer").instructions
+assert "## Skill: ui-ux-design" in next(a for a in solo.agents if a.name == "UI Designer").instructions  # skill comes along
+assert talent.skill_texts("nothing named here") == "" and "## Skill: data-pipelines" in talent.skill_texts("the data-pipelines skill")
+assert len(talent.local_entries()) > 90  # profiles from every company model, plus ours
 shutil.rmtree(hdir)
 
 print("ok")

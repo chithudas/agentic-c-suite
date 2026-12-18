@@ -907,6 +907,8 @@ def from_yaml(path, topic=None, verbose=True, text=None, project=None,
             tasks.append(by_task[tname])
 
     def make_hire(profile):  # someone HR recruits during the run: a specialist under the manager who asked
+        from agentic_os.talent import skill_texts
+        profile = {**profile, "instructions": profile["instructions"] + skill_texts(profile["instructions"])}
         if mode.split(":")[0] == "mixed":
             model = TIER_SETS[tier_set(mode)]["standard"][0]
         else:

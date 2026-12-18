@@ -179,10 +179,12 @@ once and stays for the rest of the run (and after a **Resume**).
 
 The Recruiter hires from Agentic C-Suite's own talent, shipped in the package:
 
-- **Agent profiles** in [`agentic_os/agents/`](agentic_os/agents): ready-to-hire specialists such as UI Designer,
-  Product Analyst, Workflow Engineer, AI Engineer, QA Specialist and Security Reviewer.
-- **Skills** in [`agentic_os/skills/`](agentic_os/skills): step-by-step methods and checklists the new hires work
-  by (UI/UX design, product teardown, workflow automation, AI agent engineering, test strategy, security review).
+- **79 agent profiles** in [`agentic_os/agents/`](agentic_os/agents): every specialist from the six company
+  models (so the software company can borrow the health company's Medical Billing & Coding Specialist), plus
+  roles none of them have, such as Data Engineer, Mobile Developer, Site Reliability Engineer, Cloud Architect,
+  Accessibility Specialist, SEO Specialist, Growth Marketer, Prompt Engineer and UI Designer.
+- **19 skills** in [`agentic_os/skills/`](agentic_os/skills): step-by-step methods and checklists the new hires
+  work by. A hire whose instructions name a skill gets its full method with them.
 
 Add your own: one Markdown file per agent or skill, with `name`, `role` (agents), `department` and `description`
 at the top. HR searches yours first. A run hires at most 8 people; set `max_hires:` in a team YAML to change that,
