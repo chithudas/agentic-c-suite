@@ -104,7 +104,10 @@ WORKSPACE_NOTE = (
     "When done, reply with a short summary (under 150 words) and the paths you saved, not the full contents.")
 # Added to every role that has a team in the run.
 MANAGER_NOTE = (
-    "You lead a team: plan, assign, review and decide; your team does the work. Do not write code, documents "
+    "You lead a team: plan, assign, review and decide; your team does the work. Split the work into small, "
+    "self-contained pieces (one feature, module, screen or document each, with the files to read and what done "
+    "looks like) rather than one big hand-off; send independent pieces together with delegate_parallel, giving "
+    "a member several pieces when needed (copies of them work in parallel). Do not write code, documents "
     "or fixes yourself, apart from your own plan, decisions and summary files. When work comes back to you "
     "for rework (review findings, failed tests, security issues), split it by owner and hand each piece to the "
     "team member who owns that area, with the exact findings and files. Pieces that don't depend on each "
@@ -544,14 +547,32 @@ def _attempt(member, task):
                 "specialist for it. Don't do it yourself.")
 
 
+MAX_PIECES = int(os.environ.get("AGENTIC_OS_MAX_PIECES", "8"))  # pieces one delegate_parallel call may hand out
+
+
+def _worker(member, n):
+    """Another pair of hands for `member`: same role, instructions, tools and model, own memory. Extra pieces for
+    one member in a delegate_parallel call go to these, so they run at the same time instead of queueing.
+    Kept on the member, so "Frontend Dev #2" gets the next piece #2 too and remembers its earlier ones."""
+    workers = member.__dict__.setdefault("_workers", {})
+    if n not in workers:
+        workers[n] = Agent(name=f"{member.name} #{n}", role=member.role, goal=member.goal,
+                           backstory=member.backstory, instructions=member.instructions, tools=member.tools,
+                           model=member.model, memory=member.memory, verbose=member.verbose,
+                           department=member.department, min_tier=member._min_tier)
+    return workers[n]
+
+
 def team_tool(members):
     """One tool that hands one or more pieces of work to the team at once. `members` may grow during the run
     (people HR hires join it), so names are looked up on every call."""
 
     def delegate_parallel(assignments: list[dict[str, str]]) -> str:
-        """Hand work to your team, including members HR hired for you; several pieces run in parallel.
-        Use this whenever two or more pieces don't need each other's results, and to reach a newly hired
-        member. Use the single ask_ tools when one piece depends on another.
+        """Hand work to your team, including members HR hired for you; all pieces run at the same time.
+        Split big work into small, self-contained pieces (one feature, module, screen or document each) and
+        send the independent ones together. You may give one member several pieces: extra copies of that member
+        (e.g. "Frontend Dev #2") take them in parallel. Use the single ask_ tools when one piece depends on
+        another's result.
 
         Args:
             assignments: One entry per piece of work: {"member": team member's name, "task": full,
@@ -559,12 +580,16 @@ def team_tool(members):
         """
         if cancel.is_set():
             return "STOPPED: the run is being stopped; do not continue."
-        jobs, by_name = [], {m.name.lower(): m for m in members}
+        if len(assignments) > MAX_PIECES:
+            return (f"error: {len(assignments)} pieces at once is too many; send at most {MAX_PIECES} per call "
+                    "and the rest when these are back.")
+        jobs, by_name, count = [], {m.name.lower(): m for m in members}, {}
         for a in assignments:
             m = by_name.get(str(a.get("member", "")).lower())
             if m is None:
                 return f"error: unknown member {a.get('member')!r}; team: {', '.join(x.name for x in members)}"
-            jobs.append((m, a.get("task", "")))
+            count[m.name] = count.get(m.name, 0) + 1
+            jobs.append((m if count[m.name] == 1 else _worker(m, count[m.name]), a.get("task", "")))
         outs = parallel([lambda m=m, t=t: _attempt(m, t) for m, t in jobs])
         return "\n\n".join(f"## {m.name}\n{o}" for (m, _), o in zip(jobs, outs))
     return beta_tool(delegate_parallel)
@@ -770,9 +795,9 @@ class Agents:
 
 REVISION = (
     "The client reviewed your final result and asked for changes:\n\n{feedback}\n\n"
-    "Work out which parts of the company each change touches. Hand each part to the person on your team who owns "
-    "it, with the exact change, the files involved and what done looks like; independent parts go out together "
-    "with delegate_parallel. Tell them to use their own teams for the work, and to get a specialist through "
+    "Work out which parts of the company each change touches, and split them into small, self-contained pieces. "
+    "Hand each piece to the person on your team who owns it, with the exact change, the files involved and what "
+    "done looks like; independent pieces go out together with delegate_parallel. Tell them to use their own teams for the work, and to get a specialist through "
     "request_hire if the change needs skills nobody has. Don't make the changes yourself. When the work is back "
     "and checked, give the updated final result.")
 RESUME_HEADER = ("NOTE: this run was interrupted and is now resuming. Files saved so far are still in the "

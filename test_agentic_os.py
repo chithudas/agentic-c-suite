@@ -771,4 +771,32 @@ assert talent.skill_texts("nothing named here") == "" and "## Skill: data-pipeli
 assert len(talent.local_entries()) > 90  # profiles from every company model, plus ours
 shutil.rmtree(hdir)
 
+# --- heads split work into small pieces; extra pieces for one member go to copies of them, in parallel
+dev = Agent(name="Frontend Dev", role="developer", instructions="build screens", tools=[], verbose=False,
+            model="claude-sonnet-5-5")
+qa = Agent(name="QA", role="tester", verbose=False)
+together, ran = threading.Barrier(3, timeout=5), []
+def piece(self, task):
+    ran.append((self.name, task))
+    if task.startswith("screen"):
+        together.wait()  # all three screens must be in progress at once
+    return f"{self.name} did {task}"
+saved_start = Agent.start
+Agent.start = piece
+try:
+    dp = agentic_os.team_tool([dev, qa])
+    out = dp.call({"assignments": [{"member": "Frontend Dev", "task": f"screen {i}"} for i in (1, 2, 3)] +
+                                  [{"member": "QA", "task": "test login"}]})
+    assert sorted(n for n, _ in ran) == ["Frontend Dev", "Frontend Dev #2", "Frontend Dev #3", "QA"]
+    assert "Frontend Dev #3 did screen 3" in out and "QA did test login" in out
+    w2 = dev._workers[2]
+    assert (w2.instructions, w2.role, w2.model, w2.department) == ("build screens", "developer", "claude-sonnet-5-5", None)
+    ran.clear(); together = threading.Barrier(2, timeout=5)
+    dp.call({"assignments": [{"member": "Frontend Dev", "task": "screen 4"}, {"member": "Frontend Dev", "task": "screen 5"}]})
+    assert dev._workers[2] is w2 and ("Frontend Dev #2", "screen 5") in ran  # the same copy, with its memory
+    assert "too many" in dp.call({"assignments": [{"member": "QA", "task": "t"}] * (agentic_os.MAX_PIECES + 1)})
+finally:
+    Agent.start = saved_start
+assert "small, self-contained pieces" in agentic_os.MANAGER_NOTE and "small, self-contained pieces" in agentic_os.REVISION
+
 print("ok")
