@@ -1,0 +1,261 @@
+"""The talent catalog HR draws on when it recruits a new team member.
+
+Ours, shipped with Agentic C-Suite: agent profiles in agentic_os/agents/ (ready to hire) and skills in
+agentic_os/skills/ (how-to guides), plus third-party skills bundled under their own licence (see
+THIRD_PARTY_NOTICES.md). These come first in every search.
+
+Community lists are added for ideas: downloaded on first use into a local cache (refreshed weekly) and never
+shipped, because their text belongs to their authors. Offline with no cache, the catalog is just ours."""
+import json
+import os
+import re
+import time
+import urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).parent
+AGENTS, SKILLS = HERE / "agents", HERE / "skills"
+SOURCES = {  # community lists, cached locally, credited by link
+    "agent": "https://raw.githubusercontent.com/e2b-dev/awesome-ai-agents/main/README.md",
+    "skill": "https://raw.githubusercontent.com/ComposioHQ/awesome-claude-skills/master/README.md",
+}
+REFRESH_S = 7 * 24 * 3600
+SKILL_CHARS = 12_000  # read_talent returns at most this much of a guide
+CACHE = Path(os.environ.get("XDG_CACHE_HOME", "~/.cache")).expanduser() / "agentic-os" / "talent-catalog.json"
+_LINK = re.compile(r"^\s*[-*]\s+\[([^\]]+)\]\(([^)\s]+)\)\s*[-–—:]\s*(.+)$")
+
+
+def _clean(text, limit=400):
+    text = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", text)          # images
+    text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)       # links -> their text
+    text = re.sub(r"<[^>]+>|[*_`#>]", "", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + "…"
+
+
+def frontmatter(md):
+    """(fields, body) of a Markdown file with YAML front matter."""
+    import yaml
+    m = re.match(r"---\s*\n(.*?)\n---\s*\n?(.*)", md, re.S)
+    if not m:
+        return {}, md
+    try:
+        meta = yaml.safe_load(m.group(1)) or {}
+    except yaml.YAMLError:
+        meta = {}
+    return (meta if isinstance(meta, dict) else {}), m.group(2)
+
+
+def local_entries(agents_dir=None, skills_dir=None):
+    """Our agent profiles and skills, and the third-party skills bundled with them."""
+    agents_dir, skills_dir = Path(agents_dir or AGENTS), Path(skills_dir or SKILLS)
+    out = []
+    for f in sorted(agents_dir.glob("*.md")):
+        meta, body = frontmatter(f.read_text())
+        out.append({"kind": "agent", "source": "ours", "name": meta.get("name") or f.stem,
+                    "category": meta.get("department") or "", "about": _clean(meta.get("description", "")),
+                    "role": meta.get("role") or "", "skills": meta.get("skills") or [],
+                    "instructions": body.strip(), "path": str(f), "link": f"agents/{f.name}"})
+    for f in sorted(skills_dir.rglob("SKILL.md")):
+        meta, _ = frontmatter(f.read_text())
+        rel = f.relative_to(skills_dir)
+        bundled = len(rel.parts) > 2  # skills/<vendor>/<skill>/SKILL.md
+        out.append({"kind": "skill", "source": rel.parts[0] if bundled else "ours",
+                    "name": meta.get("name") or f.parent.name,
+                    "category": rel.parts[0].upper() if bundled else "Agentic C-Suite",
+                    "about": _clean(meta.get("description", "")), "path": str(f), "link": f"skills/{rel.as_posix()}"})
+    return out
+
+
+def skill_texts(instructions, limit=SKILL_CHARS):
+    """The full method of every bundled skill the instructions name, to append to them: hired agents have no
+    catalog tools, so the skills they are told to follow come with them."""
+    out, used = [], 0
+    for e in local_entries():
+        if e["kind"] == "skill" and re.search(rf"(?<![\w-]){re.escape(e['name'])}(?![\w-])", instructions):
+            _, body = frontmatter(Path(e["path"]).read_text())
+            body = body.strip()
+            if used + len(body) > limit:
+                body = body[:max(0, limit - used)] + "\n[… cut]"
+            out.append(f"\n\n## Skill: {e['name']}\n{body}")
+            used += len(body)
+            if used >= limit:
+                break
+    return "".join(out)
+
+
+def parse_skills(md):
+    """A community list of skills: '### Category' headings under '## Skills', then '- [name](link) - description'."""
+    out, category, inside = [], "", False
+    for line in md.splitlines():
+        if line.startswith("## "):
+            inside = line.strip() == "## Skills"
+        elif inside and line.startswith("### "):
+            category = line[4:].strip()
+        elif inside and (m := _LINK.match(line)):
+            out.append({"kind": "skill", "source": "community", "name": m.group(1).strip(), "link": m.group(2),
+                        "category": category, "about": _clean(re.sub(r"\*By .*$", "", m.group(3)))})
+    return out
+
+
+def parse_agents(md):
+    """A community list of agents: one '## [Name](link)' section each, a one-line summary, '### Category' and
+    '### Description'."""
+    out = []
+    for block in re.split(r"\n(?=## \[)", md)[1:]:
+        head = re.match(r"## \[([^\]]+)\]\(([^)\s]+)\)", block)
+        if not head:
+            continue
+        lines = block.splitlines()[1:]
+        summary = next((l for l in lines if l.strip() and not l.lstrip().startswith(("<", "!", "#"))), "")
+        cat = re.search(r"### Category\s*\n+(.+)", block)
+        desc = re.search(r"### Description\s*\n(.*?)(?:\n### |\Z)", block, re.S)
+        about = summary + (" " + desc.group(1) if desc else "")
+        out.append({"kind": "agent", "source": "community", "name": head.group(1).strip(), "link": head.group(2),
+                    "category": cat.group(1).strip() if cat else "", "about": _clean(about)})
+    return out
+
+
+def community(cache=None, fetch=None):
+    """The community lists, from the cache when it is fresh, else downloaded again (the old cache if that fails)."""
+    cache = Path(cache or CACHE)
+    try:
+        data = json.loads(cache.read_text())
+        if time.time() - data.get("fetched", 0) < REFRESH_S and data.get("entries"):
+            return data["entries"]
+    except (OSError, ValueError):
+        data = {}
+    fetch = fetch or (lambda url: urllib.request.urlopen(url, timeout=20).read().decode("utf-8", "replace"))
+    entries = []
+    for part in (lambda: parse_agents(fetch(SOURCES["agent"])), lambda: parse_skills(fetch(SOURCES["skill"]))):
+        try:
+            entries += part()
+        except Exception:  # one list down: the other still counts
+            pass
+    if not entries:
+        return data.get("entries") or []
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    cache.write_text(json.dumps({"fetched": time.time(), "entries": entries}))
+    return entries
+
+
+def catalog(cache=None, fetch=None):
+    """Ours first, then the community lists."""
+    return local_entries() + community(cache, fetch)
+
+
+STOPWORDS = {"a", "an", "the", "and", "or", "of", "to", "in", "on", "for", "with", "by", "at", "is", "be", "we",
+             "our", "new", "who", "can", "that", "this", "need", "needs"}
+
+
+def _words(text):
+    return re.findall(r"[a-z0-9][a-z0-9+#]*", text.lower())
+
+
+def search(query, entries=None, k=8, kind=None):
+    """The k entries that match the query best: words in the name count most, then category, then description.
+    Ours and bundled entries win ties. kind: only "agent" or only "skill"."""
+    entries = catalog() if entries is None else entries
+    words = set(_words(query)) - STOPWORDS
+    scored = []
+    for e in entries:
+        if kind and e["kind"] != kind:
+            continue
+        name, cat = _words(e["name"]), _words(e["category"])
+        about = _words(e["about"] + " " + e.get("role", "") + " " + " ".join(e.get("skills", [])))
+        hit = lambda w, toks: any(t == w or (len(w) > 3 and t.startswith(w)) for t in toks)  # design -> designer
+        score = sum(3 * hit(w, name) + 2 * hit(w, cat) + hit(w, about) for w in words)
+        if score:
+            scored.append((score + (e.get("source") != "community"), e))
+    scored.sort(key=lambda x: -x[0])
+    return [e for _, e in scored[:k]]
+
+
+def guide_urls(link):
+    """Where a skill's guide (SKILL.md, else README) may be, for a GitHub link to a repo or a folder in one."""
+    m = re.match(r"https://github\.com/([^/]+)/([^/#?]+)(?:/(?:tree|blob)/([^/]+)/?(.*?))?/?(?:[#?].*)?$", link or "")
+    if not m:
+        return []
+    owner, repo, branch, path = m.group(1), m.group(2), m.group(3) or "HEAD", (m.group(4) or "").rstrip("/")
+    if path.endswith(".md"):
+        return [f"https://raw.githubusercontent.com/{owner}/{repo}/{branch}/{path}"]
+    base = f"https://raw.githubusercontent.com/{owner}/{repo}/{branch}/" + (path + "/" if path else "")
+    return [base + "SKILL.md", base + "README.md"]
+
+
+def _cut(text, where):
+    if len(text) > SKILL_CHARS:
+        text = text[:SKILL_CHARS] + f"\n\n[… cut at {SKILL_CHARS:,} characters]"
+    return f"[{where}]\n{text}"
+
+
+def read_guide(name_or_link, entries=None, fetch=None):
+    """The guide behind a catalog entry (by name), a bundled file (skills/... or agents/...) or a GitHub link."""
+    fetch = fetch or (lambda url: urllib.request.urlopen(url, timeout=20).read().decode("utf-8", "replace"))
+    want = name_or_link.strip()
+    if re.match(r"(skills|agents)/[\w./-]+\.md$", want):  # a bundled file, e.g. a skill's reference notes
+        f = (HERE / want).resolve()
+        if f.is_relative_to(HERE) and f.is_file():
+            return _cut(f.read_text(), want)
+        return f"No bundled file {want!r}."
+    entry = None
+    if not want.startswith("http"):
+        entries = catalog() if entries is None else entries
+        entry = next((e for e in entries if e["name"].lower() == want.lower()), None) or \
+            next((e for e in entries if want.lower() in e["name"].lower()), None)
+        if entry is None:
+            return f"Nothing called {want!r} in the catalog; use find_talent to look it up."
+        if entry.get("path"):
+            text = Path(entry["path"]).read_text()
+            refs = sorted((Path(entry["path"]).parent / "references").glob("*.md"))
+            if refs:  # listed first, so a long guide's cut doesn't hide them
+                text = "Reference notes (open with read_talent): " + ", ".join(
+                    r.relative_to(HERE).as_posix() for r in refs) + "\n\n" + text
+            return _cut(text, entry["link"])
+    for url in guide_urls(entry["link"] if entry else want):
+        try:
+            return _cut(fetch(url), url)
+        except Exception:
+            continue
+    return f"Couldn't open a guide for {want!r}; use its description from find_talent."
+
+
+def describe(e):
+    who = {"ours": "ours", "community": "community"}.get(e.get("source"), f"bundled from {e.get('source')}")
+    return f"- [{e['kind']}, {who}] {e['name']} ({e['category']}): {e['about']} <{e['link']}>"
+
+
+def find_talent_tool(entries=None):
+    """A tool for HR: look up agents and skills to model a new team member on."""
+    from anthropic import beta_tool
+
+    def find_talent(query: str) -> str:
+        """Search the talent catalog: our own ready-to-hire agent profiles and skills first, then proven agents
+        and skills from the community. Use what you find to write the new member's instructions: their methods,
+        checklists and standards. Search two or three ways (e.g. "ui design", "accessibility", "react frontend").
+
+        Args:
+            query: The skills or work you are looking for.
+        """
+        found = search(query, entries)
+        if not found:
+            return "Nothing in the catalog matches; write the role from your own knowledge."
+        return "\n".join(describe(e) for e in found)
+    return beta_tool(find_talent)
+
+
+def read_talent_tool(entries=None):
+    """A tool for HR: open an agent profile or a skill's full guide."""
+    from anthropic import beta_tool
+
+    def read_talent(name_or_link: str) -> str:
+        """Open one of our agent profiles, or the full guide (SKILL.md or README) of a skill or agent found with
+        find_talent, or of a GitHub link the client gave. Build the new member's instructions from it, not just
+        from its one-line description.
+
+        Args:
+            name_or_link: The entry's name as find_talent showed it, a skills/... or agents/... path, or a
+                https://github.com/... link.
+        """
+        return read_guide(name_or_link, entries)
+    return beta_tool(read_talent)

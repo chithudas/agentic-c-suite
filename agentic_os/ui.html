@@ -76,6 +76,10 @@ input[type=password] { background: var(--panel); border: 1px solid var(--line); 
 .kmore { align-self: flex-start; padding: 6px 12px; font-size: 13px } .kmore[hidden] { display: none }
 .kmsg { font-size: 13px; font-weight: 600; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel) }
 .kmsg[hidden] { display: none }
+.kitem { flex-wrap: wrap }
+.kuse { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 2px 2px 2px 30px; font-size: 12.5px; color: var(--mute) }
+.kuse b { color: var(--ink); font-weight: 600 }
+.kuse .kleft { font-weight: 600; color: var(--ok) } .kuse .kleft.low { color: var(--warn, #d08a00) } .kuse .kleft.out { color: var(--bad) }
 .kmsg.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); background: color-mix(in srgb, var(--ok) 8%, var(--panel)) }
 .kmsg.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 50%, var(--line)); background: color-mix(in srgb, var(--bad) 8%, var(--panel)) }
 .chips { display: flex; flex-wrap: wrap; gap: 6px }
@@ -463,7 +467,7 @@ dialog::backdrop { background: rgba(5,7,12,.6); backdrop-filter: blur(3px) }
           <div class="hint">Used by smart switching unless a team picks another provider.</div>
         </div>
         <div id="keyRows"></div>
-        <label class="hint"><input type="checkbox" id="keySwitch" checked> Switch to the next key automatically when one hits a rate or usage limit</label>
+        <label class="hint"><input type="checkbox" id="keySwitch" checked> Move on to the next key automatically when one hits its rate limit or runs out of credit</label>
         <div class="hint" id="gwStatus"></div>
         <button class="run-btn" id="saveKeys">Save settings</button>
         <div class="kmsg" id="keysMsg" role="status" aria-live="polite" hidden></div>
@@ -888,6 +892,10 @@ function handle(ev) {
   else if (ev.type === "decision") onDecision(ev);
   else if (ev.type === "final") { showSummary(ev.text, "final", "Approved by you"); setStatus("Done · approved", "ok"); showTab("summary"); }
   else if (ev.type === "status") setStatus(ev.text, "run");
+  else if (ev.type === "hired") {
+    divider(`${ev.hired_by || "HR"} hired ${ev.name} (${ev.role}) for ${ev.manager}`);
+    setStatus(`New team member: ${ev.name} joins ${ev.manager}'s team`, "run");
+  }
   else if (ev.type === "stopping") setStatus("Stopping after the current model call…", "run");
   else if (["stopped", "interrupted", "error"].includes(ev.type)) {
     endTasks(ev.type === "error" ? "failed" : "stopped");
@@ -1107,12 +1115,33 @@ const GW_TEXT = { ready: "Model gateway: running.", starting: "Model gateway: st
   failed: "Model gateway: failed to start. See gateway.log next to the keys file.",
   missing: "Model gateway: LiteLLM isn't installed. Run: pip install 'litellm[proxy]'",
   external: "Keys are managed outside the app (AGENTIC_OS_GATEWAY_URL is set)." };
-let settingsTimer = null;
+let settingsTimer = null, usageTimer = null;
+function fillUsage(box, u) {
+  const rpm = Number(box.dataset.rpm) || 0, m = u.minute || 0;
+  const left = rpm ? Math.max(0, rpm - m) : null;
+  const cls = left === null ? "" : left === 0 ? " out" : left < rpm * 0.25 ? " low" : "";
+  box.innerHTML = (rpm ? `<span class="kleft${cls}">${m}/${rpm} this minute · ${left === 0 ? "at the limit: the next key takes over" : left + " left"}</span>`
+                       : `<span><b>${m}</b> requests this minute</span>`) +
+    `<span>Today <b>${tok(u.today || 0)}</b> tokens · ${u.today_calls || 0} calls</span><span>All time <b>${tok(u.total || 0)}</b></span>`;
+}
+async function refreshUsage() {  // only the counts: names being typed and keys being pasted are left alone
+  clearTimeout(usageTimer);
+  const boxes = [...document.querySelectorAll(".kuse[data-slot]")];
+  if (!boxes.length || !boxes[0].offsetParent) return;  // Settings closed: stop until it opens again
+  try {
+    const st = await (await fetch("/settings")).json(), by = {};
+    Object.values(st.providers).forEach(p => (p.saved || []).forEach(s => by[s.slot] = s.usage));
+    boxes.forEach(b => by[b.dataset.slot] && fillUsage(b, by[b.dataset.slot]));
+  } catch (e) { /* offline for a moment: try again next tick */ }
+  usageTimer = setTimeout(refreshUsage, 5000);
+}
+const tok = n => n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(n);
 let settingsState = null, keyOrder = {};
 async function loadSettings() {
   const st = settingsState = await (await fetch("/settings")).json();
   $("keysFile").textContent = st.keys_file || "";
   $("gwStatus").textContent = GW_TEXT[st.gateway] || "";
+  $("keySwitch").checked = st.switch !== false;
   const dp = $("defProvider"); dp.innerHTML = "";
   Object.entries(st.providers).forEach(([k, p]) => dp.add(new Option(p.label, k)));
   dp.value = st.provider;
@@ -1143,7 +1172,12 @@ async function loadSettings() {
           const move = d => { const o = [...keyOrder[k]]; [o[i], o[i + d]] = [o[i + d], o[i]]; saveSettings({ order: { [k]: o } }); };
           up.onclick = () => move(-1); down.onclick = () => move(1);
           rm.onclick = () => { if (confirm(`Remove ${p.label} key ${i + 1}${s.label ? " (" + s.label + ")" : ""}?`)) saveSettings({ keys: { [s.slot]: null } }); };
-          li.append(n, name, tag, up, down, rm); list.append(li);
+          li.append(n, name, tag, up, down, rm);
+          if (k !== "claude") {  // counted from the gateway's replies; Claude calls don't go through it
+            const use = el("div", "kuse"); use.dataset.slot = s.slot; use.dataset.rpm = p.rpm || "";
+            fillUsage(use, s.usage || {}); li.append(use);
+          }
+          list.append(li);
         });
         row.append(list);
       }
@@ -1164,7 +1198,9 @@ async function loadSettings() {
       addRow(); row.append(more);
       if (!free.length) { more.hidden = true; adds.append(el("div", "hint", `All ${p.slots.length} key slots are in use.`)); }
       const h = el("div", "hint");
-      h.textContent = `Calls use the first key. If it hits its rate limit or runs out of credit, the next key takes over at once and the first rests for ${Math.round((st.cooldown_s || 300) / 60)} min before it is tried again. `;
+      h.textContent = `Calls use the first key. If it hits its rate limit or runs out of credit, the next key takes over at once and the first rests for ${Math.round((st.cooldown_s || 300) / 60)} min before it is tried again. ` +
+        (p.rpm ? `${p.label} allows each key ${p.rpm} requests a minute, with no daily quota. ` : "") +
+        `${p.label} doesn't report usage, so the counts are what this app sent. `;
       if (p.signup) { const a = el("a", "", "Get a key"); a.href = p.signup; a.target = "_blank"; a.rel = "noopener"; h.append(a); }
       row.append(h);
     } else {
@@ -1182,6 +1218,7 @@ async function loadSettings() {
   });
   clearTimeout(settingsTimer);
   if (st.gateway === "starting") settingsTimer = setTimeout(loadSettings, 2000);
+  clearTimeout(usageTimer); usageTimer = setTimeout(refreshUsage, 5000);
 }
 function collectKeyEdits() {
   const keys = {}, labels = {};
@@ -1206,6 +1243,7 @@ function keysMsg(text, kind) {
 async function saveSettings(extra) {
   const payload = extra ? { keys: {}, ...extra } : collectKeyEdits();
   payload.provider = $("defProvider").value;
+  payload.switch = $("keySwitch").checked;
   const added = Object.values(payload.keys || {}).filter(Boolean).length;
   keysMsg("Saving…"); $("saveKeys").disabled = true;
   let r;
@@ -1219,6 +1257,7 @@ async function saveSettings(extra) {
   loadSettings();
 }
 $("saveKeys").onclick = () => saveSettings();
+$("keySwitch").onchange = () => saveSettings({ keys: {} });
 
 // ---------- init ----------
 $("fileName").textContent = $("dlgFile").textContent = CFG.file;

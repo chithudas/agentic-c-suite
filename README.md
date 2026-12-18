@@ -161,13 +161,35 @@ sequenceDiagram
     end
 ```
 
-- **Request changes** as many rounds as you like; the CEAO hands each fix back to whoever owns it.
+- **Request changes** as many rounds as you like; the CEAO splits the changes by owner and hands each one down
+  to the team that does the work, hiring specialists through HR when a change needs new skills.
 - **Safe to walk away.** A result waiting for approval survives restarts; **Resume** brings the banner back.
 - **Edit the instructions.** **Edit team YAML** in the sidebar opens the whole team: every role's goal,
   backstory, instructions, who manages whom, tasks and models. Change it and save; the next run uses it.
 - **Edit the output.** The **Files** tab lets you read, edit and download every file the team wrote, or the
   whole project as a zip.
 - **Stop any time.** **Stop** halts after the current model call; nothing is lost.
+
+## HR hires the specialists you need
+
+Department heads lead; their teams do the work. A head can save plans, decisions and summaries, but code and
+everything else goes to a team member. When nobody on the team fits a piece of work, or a member keeps failing
+at it, the head calls **request_hire**: the HR Recruiter designs a new specialist, who joins that head's team at
+once and stays for the rest of the run (and after a **Resume**).
+
+The Recruiter hires from Agentic C-Suite's own talent, shipped in the package:
+
+- **79 agent profiles** in [`agentic_os/agents/`](agentic_os/agents): every specialist from the six company
+  models (so the software company can borrow the health company's Medical Billing & Coding Specialist), plus
+  roles none of them have, such as Data Engineer, Mobile Developer, Site Reliability Engineer, Cloud Architect,
+  Accessibility Specialist, SEO Specialist, Growth Marketer, Prompt Engineer and UI Designer.
+- **19 skills** in [`agentic_os/skills/`](agentic_os/skills): step-by-step methods and checklists the new hires
+  work by. A hire whose instructions name a skill gets its full method with them.
+
+Add your own: one Markdown file per agent or skill, with `name`, `role` (agents), `department` and `description`
+at the top. HR searches yours first. A run hires at most 8 people; set `max_hires:` in a team YAML to change that,
+or `hiring: false` to turn hiring off. Bundled third-party material is listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Library at a glance
 
@@ -221,9 +243,9 @@ Plain `model: auto` / `mixed` use the **default provider**, NVIDIA unless you ch
 In team YAML you can also name one: `model: auto:claude`, `model: mixed:openai`, a model id, or
 `llm: <model id>` on one role.
 
-**Several keys per provider.** Add backup keys in the Settings tab. When a key hits a rate or usage limit,
-Claude moves to the next key; NVIDIA and OpenAI spread requests across your keys and skip a limited one.
-You can switch this off.
+**Several keys per provider.** Add up to 10 keys per provider in the Settings tab, name them and put them in
+order. Calls use the first key; when it hits its rate limit or runs out of credit, the next key takes over.
+Settings shows each key's requests in the last minute and tokens used. You can switch moving on off.
 
 **API keys: Settings tab.** Paste each provider's key and save; keys are stored only on this computer in
 `~/.config/agentic-os/keys.env` (chmod 600, override with `AGENTIC_OS_KEYS`) and never shown again. The

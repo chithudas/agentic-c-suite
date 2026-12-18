@@ -484,7 +484,7 @@ ultra = [m["litellm_params"] for m in cfgm["model_list"] if m["model_name"] == "
 assert [(p["api_key"], p["order"], p["max_retries"]) for p in ultra] == [
     ("os.environ/NVIDIA_API_KEY", 1, 0), ("os.environ/NVIDIA_API_KEY_2", 2, 0), ("os.environ/NVIDIA_API_KEY_3", 3, 0)]
 assert cfgm["router_settings"]["allowed_fails"] == 0 and cfgm["router_settings"]["cooldown_time"] == settings.COOLDOWN_S
-assert settings.slot_names("ANTHROPIC_API_KEY", "claude") == ["ANTHROPIC_API_KEY"]
+assert settings.slot_names("ANTHROPIC_API_KEY", "claude")[:2] == ["ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY_2"]
 assert len(settings.slot_names("NVIDIA_API_KEY", "nvidia")) == settings.MAX_KEYS
 kdir = Path(tempfile.mkdtemp())
 settings.KEYS_FILE, settings.OLD_KEYS_FILE = kdir / "keys.env", kdir / "old.env"
@@ -522,12 +522,90 @@ post3("/settings", {"keys": {"NVIDIA_API_KEY_2": None}})
 assert saved() == [("NVIDIA_API_KEY", "Chen"), ("NVIDIA_API_KEY_3", "Ben")] and "NVIDIA_API_KEY_2" not in os.environ
 for bad in ({"keys": {"OPENAI_API_KEY": "has space 'quote"}}, {"keys": {"PATH": "x" * 20}}, {"provider": "nope"},
             {"labels": {"NVIDIA_API_KEY": "<script>"}}, {"keys": {"NVIDIA_API_KEY_11": "nvapi-x1234567"}},
-            {"order": {"nvidia": ["OPENAI_API_KEY"]}}, {"keys": {"ANTHROPIC_API_KEY_2": "sk-ant-x1234567"}}):
+            {"order": {"nvidia": ["OPENAI_API_KEY"]}}, {"keys": {"ANTHROPIC_API_KEY_11": "sk-ant-x1234567"}}):
     assert http_error(lambda: post3("/settings", bad)) == 400
 assert http_error(lambda: post3("/settings", {"keys": {}}, {"Origin": "https://evil.example"})) == 403
 assert http_error(lambda: urllib.request.urlopen(urllib.request.Request(b3 + "/settings", headers={"Host": "evil.example"}))) == 403
+# usage per key: counted by the key that served each reply (not its slot): last minute, today, all time
+agentic_os.on_key_use("NVIDIA_API_KEY", 1000, 200)  # Chen's key is in slot 1
+agentic_os.on_key_use("NVIDIA_API_KEY", 300, 0)
+st_now = lambda: json.loads(urllib.request.urlopen(b3 + "/settings").read())["providers"]["nvidia"]
+use = lambda: {s["label"]: s["usage"] for s in st_now()["saved"]}
+assert st_now()["rpm"] == 40 and st["cooldown_s"] == 60
+assert use()["Chen"] == {"minute": 2, "today": 1500, "today_calls": 2, "total": 1500, "calls": 2}
+assert use()["Ben"]["total"] == 0 and use()["Ben"]["minute"] == 0
+assert "nvapi-" not in (kdir / "key_usage.json").read_text()  # fingerprints only
+post3("/settings", {"order": {"nvidia": ["NVIDIA_API_KEY_3", "NVIDIA_API_KEY"]}})  # Ben first, Chen second
+assert use()["Chen"]["total"] == 1500 and use()["Ben"]["total"] == 0  # usage follows the key, not the slot
+chen = settings.KeyUsage.fingerprint("nvapi-CHENCHEN333")
+later = time.time() + 61
+assert gw.usage.get(chen, now=later)["minute"] == 0 and gw.usage.get(chen, now=later)["total"] == 1500
+gw.usage.data["keys"][chen]["day"] = "2000-01-01"
+assert use()["Chen"]["today"] == 0 and use()["Chen"]["total"] == 1500  # a new day starts at zero
+assert settings.KeyUsage(kdir / "key_usage.json").get(chen)["total"] == 1500  # kept across restarts
+agentic_os.on_key_use = None
 srv3.shutdown()
 agentic_os.DEFAULT_PROVIDER = "claude"
+
+# --- the gateway client counts each reply's tokens for the key the gateway says served it
+got = []
+agentic_os.on_key_use = lambda slot, i, o: got.append((slot, i, o))
+reply = lambda request: httpx.Response(200, headers={"x-litellm-model-id": "m@NVIDIA_API_KEY_2"},
+                                       json={"usage": {"input_tokens": 7, "output_tokens": 3, "cache_read_input_tokens": 1}})
+r = agentic_os._Limited(2, httpx.MockTransport(reply), count_keys=True).handle_request(httpx.Request("POST", "http://gw/v1/messages"))
+assert got == [("NVIDIA_API_KEY_2", 8, 3)] and r.json()["usage"]["output_tokens"] == 3  # body still readable
+agentic_os._Limited(2, httpx.MockTransport(reply)).handle_request(httpx.Request("POST", "http://gw/v1/messages"))
+assert len(got) == 1  # the Claude client doesn't count
+agentic_os.on_key_use = None
+
+# --- a long task stays inside the context window: past the budget, older tool output is shortened
+import anthropic
+wsd = Path(tempfile.mkdtemp())
+(wsd / "big.md").write_text("x" * 30_000)
+sent = []
+
+
+def gw_reply(request):
+    body = json.loads(request.content)
+    sent.append(body)
+    k = len(sent) - 1
+    content = ([{"type": "tool_use", "id": f"t{k}", "name": "read_file", "input": {"path": "big.md"}}] if k < 4
+               else [{"type": "text", "text": "done"}])
+    return httpx.Response(200, json={"id": f"m{k}", "type": "message", "role": "assistant", "model": body["model"],
+                                     "stop_reason": "tool_use" if k < 4 else "end_turn", "stop_sequence": None,
+                                     "content": content,
+                                     "usage": {"input_tokens": 300_000 if k == 3 else 1000, "output_tokens": 10}})
+
+
+saved_gw = (agentic_os.GATEWAY_URL, agentic_os._gateway, agentic_os.KEEP_RECENT)
+agentic_os.GATEWAY_URL, agentic_os.KEEP_RECENT = "http://gw", 2
+agentic_os._gateway = anthropic.Anthropic(base_url="http://gw", auth_token="t", max_retries=0,
+                                          http_client=anthropic.DefaultHttpxClient(transport=httpx.MockTransport(gw_reply)))
+seen = []
+agentic_os.on_event = seen.append
+try:
+    a = Agent(name="Reader", role="r", tools=agentic_os.workspace_tools(wsd), model="nvidia/test-model", verbose=False)
+    assert a.start("read big.md four times") == "done"
+finally:
+    agentic_os.GATEWAY_URL, agentic_os._gateway, agentic_os.KEEP_RECENT = saved_gw
+    agentic_os.on_event = None
+results = lambda body: [b["content"] for m in body["messages"] if isinstance(m["content"], list)
+                        for b in m["content"] if b.get("type") == "tool_result"]
+assert agentic_os.TRIMMED not in json.dumps(sent[3])  # under the budget: nothing shortened
+last = results(sent[4])
+assert len(last) == 4 and last[:2] == [agentic_os.TRIMMED] * 2 and agentic_os.TRIMMED not in json.dumps(last[2:])
+assert sent[4]["messages"][0]["content"] == "read big.md four times"  # the task itself stays whole
+assert [e["tokens"] for e in seen if e["type"] == "trimmed"] == [300_000]
+# read_file gives long files in parts, and says so for files that aren't text
+rf = {t.to_dict()["name"]: t for t in agentic_os.workspace_tools(wsd)}["read_file"]
+(wsd / "huge.md").write_text("a" * 50_000 + "b" * 10)
+part1 = rf.call({"path": "huge.md"})
+assert "characters 0-40,000 of 50,010" in part1 and "offset=40000" in part1 and part1.count("a") >= 40_000
+assert rf.call({"path": "huge.md", "offset": 40000}).endswith("a" * 9990 + "b" * 10)
+(wsd / "brief").mkdir(); (wsd / "brief" / "x.pdf").write_bytes(b"%PDF\xff\xfe\x00")
+assert "brief/brief.md" in rf.call({"path": "brief/x.pdf"})
+assert rf.call({"path": "big.md"}) == "x" * 30_000
+shutil.rmtree(wsd)
 for env in ("NVIDIA_API_KEY", "NVIDIA_API_KEY_2", "NVIDIA_API_KEY_3", settings.TOKEN, settings.PROVIDER):
     os.environ.pop(env, None)
 shutil.rmtree(kdir)
@@ -557,17 +635,21 @@ for f in Path("examples").glob("*.yaml"):
     assert all(m in cfg["roles"] for r in cfg["roles"].values() for m in r.get("manages", [])), f
     assert from_yaml(f, verbose=False).agents and from_yaml(f, verbose=False, lite=True).agents, f
 
-# --- several keys per provider: add, remove, switch off, and Claude failover
+# --- several Claude keys: tried in order, moving on when one is limited; the switch can turn moving on off
 g = settings.Gateway(tempfile.mkdtemp(), Path(tempfile.mkdtemp()) / "keys.env")
 g.restart = lambda: None
-g.save({"ANTHROPIC_API_KEY": "key-one-11, key-two-22"})
-g.save({"ANTHROPIC_API_KEY": "key-three3"})
-assert g.state()["keys"]["ANTHROPIC_API_KEY"] == 3 and len(agentic_os.CLAUDE_KEYS) == 3
-g.save({"ANTHROPIC_API_KEY": 1})
+g.save({"ANTHROPIC_API_KEY": "key-one-11", "ANTHROPIC_API_KEY_2": "key-two-22"})
+g.save({"ANTHROPIC_API_KEY_3": "key-three3"})
+assert agentic_os.CLAUDE_KEYS == ["key-one-11", "key-two-22", "key-three3"] and g.state()["switch"] is True
+g.save({"ANTHROPIC_API_KEY_2": None})
 assert agentic_os.CLAUDE_KEYS == ["key-one-11", "key-three3"]
 g.save({}, switch=False)
 assert agentic_os.CLAUDE_KEYS == ["key-one-11"] and g.state()["switch"] is False
-g.save({"ANTHROPIC_API_KEY": None}, switch=True)
+off = settings.gateway_config(settings.read_providers("examples"),
+                              keys={"NVIDIA_API_KEY": "a" * 10, "NVIDIA_API_KEY_2": "b" * 10, settings.SWITCH: "off"})
+assert [m["litellm_params"]["api_key"] for m in off["model_list"] if m["model_name"].endswith("ultra-550b-a55b")] == \
+    ["os.environ/NVIDIA_API_KEY"]  # switch off: the gateway gets the first key only
+g.save({"ANTHROPIC_API_KEY": None, "ANTHROPIC_API_KEY_3": None}, switch=True)
 assert agentic_os.CLAUDE_KEYS == [] and "ANTHROPIC_API_KEY" not in os.environ
 used = []
 def upstream(req):
@@ -577,7 +659,116 @@ rot = agentic_os._Rotate(["a", "b"], httpx.MockTransport(upstream))
 for _ in range(2):
     assert rot.handle_request(httpx.Request("POST", "http://x", content=b"{}")).status_code == 200
 assert used == ["a", "b", "b"]
-cfg_ = settings.gateway_config({"n": {"key": "N_KEY", "simple": "s", "standard": "s", "complex": "s"}}, counts={"N_KEY": 2})
-assert [m["litellm_params"]["api_key"] for m in cfg_["model_list"]] == ["os.environ/N_KEY__1", "os.environ/N_KEY__2"]
+
+# --- heads lead, teams do the work, and HR recruits new members when the team can't
+hdir = Path(tempfile.mkdtemp())
+(hdir / "co.yaml").write_text("""
+manager: ceo
+process: hierarchical
+workspace: out/{project}
+roles:
+  ceo: {name: CEAO, role: chief, manages: [cto, hr_head]}
+  cto: {name: CTAO, role: tech lead, department: Engineering, manages: [backend]}
+  backend: {name: Backend Dev, role: developer, department: Engineering}
+  hr_head: {name: HR Head, role: people lead, department: HR, manages: [recruiter]}
+  recruiter: {name: Recruiter, role: recruiter, department: HR}
+""")
+co = from_yaml(hdir / "co.yaml", topic="T", project="p", verbose=False, model_mode="claude-sonnet-5-5")
+by = {a.name: a for a in co.agents}
+tool = lambda agent, name: next(t for t in agent.tools if hasattr(t, "to_dict") and t.to_dict()["name"] == name)
+assert "LEAD" not in tool(by["CTAO"], "write_file").call({"path": "notes/plan.md", "content": "plan"})
+assert "you lead a team" in tool(by["CTAO"], "write_file").call({"path": "app/main.py", "content": "x"})
+assert tool(by["Backend Dev"], "write_file").call({"path": "app/main.py", "content": "x"}).startswith("saved")
+assert {"find_talent", "read_talent"} <= {t.to_dict()["name"] for t in by["Recruiter"].tools if hasattr(t, "to_dict")}
+assert not any(hasattr(t, "to_dict") and t.to_dict()["name"] == "request_hire" for t in by["Backend Dev"].tools)
+# a failing specialist reports back to the manager instead of the manager taking over
+by["Backend Dev"].start = lambda task: (_ for _ in ()).throw(RuntimeError("context window exceeded"))
+out = tool(by["CTAO"], "ask_backend_dev").call({"task": "build it"})
+assert "could not finish" in out and "request_hire" in out and "Don't do it yourself" in out
+# HR's recruiter designs the hire; the new member joins the CTAO's team and can be handed work
+asked, seen = [], []
+by["Recruiter"].start = lambda brief: asked.append(brief) or (
+    "NAME: UI Designer\nROLE: Designs the interface\nINSTRUCTIONS:\n" + "Use the ui-ux checklist. " * 10)
+agentic_os.on_event = seen.append
+msg = tool(by["CTAO"], "request_hire").call({"role": "UI designer", "skills": "design systems", "reason": "new UI"})
+agentic_os.on_event = None
+assert "Hired UI Designer" in msg and "find_talent" in asked[0] and "read_talent" in asked[0] and "CTAO" in asked[0]
+hire = next(a for a in co.agents if a.name == "UI Designer")
+assert hire.department == "Engineering" and "ui-ux checklist" in hire.instructions and hire.model == "claude-sonnet-5-5"
+assert tool(hire, "write_file").call({"path": "web/ui.css", "content": "x"}).startswith("saved")  # does the work
+hired_ev = next(e for e in seen if e["type"] == "hired")
+assert (hired_ev["name"], hired_ev["manager"], hired_ev["hired_by"]) == ("UI Designer", "CTAO", "Recruiter")
+hire.start = lambda task: f"done: {task}"
+assert "done: style it" in tool(by["CTAO"], "delegate_parallel").call({"assignments": [{"member": "UI Designer", "task": "style it"}]})
+# names stay unique, and the hiring budget holds
+tool(by["CTAO"], "request_hire").call({"role": "UI designer", "skills": "s", "reason": "r"})
+assert "UI Designer 2" in {a.name for a in co.agents}
+co.recruitment.limit = 2
+assert "budget" in tool(by["CEAO"], "request_hire").call({"role": "x", "skills": "s", "reason": "r"})
+# no recruiter in the run: the hire is made from the request itself
+solo = from_yaml(hdir / "co.yaml", topic="T", project="p", verbose=False, only_departments=["Engineering"])
+assert solo.recruitment.recruiter is None
+assert "Hired Data Engineer" in tool(next(a for a in solo.agents if a.name == "CTAO"), "request_hire").call(
+    {"role": "Data engineer", "skills": "SQL", "reason": "migrations"})
+# a resumed run gets its hires back, with their memory
+again = from_yaml(hdir / "co.yaml", topic="T", project="p", verbose=False)
+agentic_os.restore(again, [hired_ev], {"UI Designer": [{"role": "user", "content": "hi"}]}, {})
+back = next(a for a in again.agents if a.name == "UI Designer")
+assert back.history == [{"role": "user", "content": "hi"}] and back in again.recruitment.teams["CTAO"]
+assert "UI Designer" in tool(next(a for a in again.agents if a.name == "CTAO"), "delegate_parallel").call(
+    {"assignments": [{"member": "nobody", "task": "x"}]})  # listed as part of the team
+# revisions go down the org, not to the head alone; hiring can be switched off in the YAML
+assert "Don't make the changes yourself" in agentic_os.REVISION and "delegate_parallel" in agentic_os.REVISION
+(hdir / "off.yaml").write_text((hdir / "co.yaml").read_text().replace("process: hierarchical", "process: hierarchical\nhiring: false"))
+off = from_yaml(hdir / "off.yaml", topic="T", project="p", verbose=False)
+assert off.recruitment is None and not any(hasattr(t, "to_dict") and t.to_dict()["name"] == "request_hire"
+                                           for a in off.agents for t in a.tools)
+shutil.rmtree(hdir)
+
+# --- the talent catalog: our agent profiles and skills first (bundled), community lists cached for ideas
+from agentic_os import talent
+loc = talent.local_entries()
+assert {"UI Designer", "Product Analyst", "Workflow Engineer"} <= {e["name"] for e in loc if e["kind"] == "agent"}
+ui = next(e for e in loc if e["name"] == "UI Designer")
+assert ui["source"] == "ours" and ui["skills"] == ["ui-ux-design"] and "design/system.md" in ui["instructions"]
+rea = next(e for e in loc if e["name"] == "reverse-engineer-anything")
+assert rea["source"] == "rea" and rea["link"] == "skills/rea/reverse-engineer-anything/SKILL.md"
+assert all(e["source"] in ("ours", "rea") for e in loc)
+agents_md = "intro\n## [CodeBot](https://github.com/x/codebot)\nWrites code for you\n<details>\n### Category\nCoding\n### Description\n- Fixes bugs\n### Links\n- x\n</details>\n"
+skills_md = "## Contents\n- [Skills](#skills)\n## Skills\n### Design\n- [ui-kit](https://github.com/a/b/tree/main/skills/ui-kit) - Builds accessible UI. *By [@a](https://github.com/a)*\n## Getting Started\n- [nope](https://x) - not a skill\n"
+pages = {talent.SOURCES["agent"]: agents_md, talent.SOURCES["skill"]: skills_md}
+cdir = Path(tempfile.mkdtemp())
+com = talent.community(cdir / "c.json", fetch=lambda url: pages[url])
+assert [(e["kind"], e["name"], e["source"]) for e in com] == [("agent", "CodeBot", "community"), ("skill", "ui-kit", "community")]
+assert com[0]["category"] == "Coding" and "Fixes bugs" in com[0]["about"] and com[1]["about"] == "Builds accessible UI."
+assert talent.community(cdir / "c.json", fetch=lambda url: 1 / 0) == com  # fresh cache: no download
+assert talent.community(cdir / "none.json", fetch=lambda url: 1 / 0) == []  # offline, no cache: just ours
+cat = loc + com
+assert [e["name"] for e in talent.search("ui design", cat, 2)] == ["UI Designer", "ui-ux-design"]  # ours first
+assert talent.search("reverse engineer an app", cat, 1)[0]["name"] == "reverse-engineer-anything"
+assert talent.guide_urls("https://github.com/a/b/tree/main/skills/ui-kit") == [
+    "https://raw.githubusercontent.com/a/b/main/skills/ui-kit/SKILL.md", "https://raw.githubusercontent.com/a/b/main/skills/ui-kit/README.md"]
+assert talent.guide_urls("https://github.com/a/b")[0] == "https://raw.githubusercontent.com/a/b/HEAD/SKILL.md"
+guide = talent.read_guide("reverse-engineer-anything", cat)
+assert guide.startswith("[skills/rea/") and "references/runtime-observation.md" in guide[:2000]  # notes listed first
+assert "# " in talent.read_guide("skills/rea/reverse-engineer-anything/references/environments.md")
+assert talent.read_guide("skills/../../README.md").startswith("No bundled file")  # nothing outside the package
+assert "workflow-automation" in talent.read_guide("Workflow Engineer", cat)
+assert "SKILL body" in talent.read_guide("ui-kit", cat, fetch=lambda url: "SKILL body" if url.endswith("SKILL.md") else 1 / 0)
+assert "Nothing called" in talent.read_guide("missing", cat)
+assert agentic_os._matching_profile("UI designer")["name"] == "UI Designer"
+assert agentic_os._matching_profile("QA engineer")["name"] == "QA Engineer" and agentic_os._matching_profile("Blockchain engineer") is None
+shutil.rmtree(cdir)
+# no HR in the run: a role we have a profile for is hired from it
+hdir = Path(tempfile.mkdtemp())
+(hdir / "co.yaml").write_text("manager: cto\nprocess: hierarchical\nroles:\n  cto: {name: CTAO, role: lead, manages: [dev]}\n  dev: {name: Dev, role: developer}\n")
+solo = from_yaml(hdir / "co.yaml", topic="T", verbose=False)
+cto = next(a for a in solo.agents if a.name == "CTAO")
+assert "Hired UI Designer" in tool(cto, "request_hire").call({"role": "UI designer", "skills": "css", "reason": "restyle"})
+assert "design/system.md" in next(a for a in solo.agents if a.name == "UI Designer").instructions
+assert "## Skill: ui-ux-design" in next(a for a in solo.agents if a.name == "UI Designer").instructions  # skill comes along
+assert talent.skill_texts("nothing named here") == "" and "## Skill: data-pipelines" in talent.skill_texts("the data-pipelines skill")
+assert len(talent.local_entries()) > 90  # profiles from every company model, plus ours
+shutil.rmtree(hdir)
 
 print("ok")
