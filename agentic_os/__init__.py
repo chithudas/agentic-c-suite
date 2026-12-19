@@ -7,6 +7,7 @@ import itertools
 import random
 import re
 import threading
+import time
 from pathlib import Path
 
 from typing import Literal
@@ -157,6 +158,29 @@ def parallel(fns):
         return [fn() for fn in fns]
     with ThreadPoolExecutor(min(MAX_PARALLEL, len(fns))) as pool:
         return list(pool.map(run, fns))
+
+
+# A gateway model the provider won't serve (NVIDIA answers 400 "DEGRADED function cannot be invoked" while a model
+# is down; the gateway passes on only the status) is skipped for a while, and the task goes to the nearest other tier.
+MODEL_DOWN_S = int(os.environ.get("AGENTIC_OS_MODEL_DOWN_S", "600"))
+_down = {}  # model -> time it may be tried again
+
+
+def model_failed(e):
+    """The provider refused this model outright (4xx other than rate limits and sign-in, or a 5xx left after the
+    SDK's retries): another model may well work."""
+    code = getattr(e, "status_code", None)
+    return isinstance(e, anthropic.APIStatusError) and code is not None and \
+        (code in (400, 404, 422) or code >= 500)
+
+
+def fallback_tier(tiers, tier, tried=()):
+    """The tier to use instead of `tier`: itself if its model is up, else the nearest tier below, then above, whose
+    model is up and that hasn't failed this task. None when there's nothing left to try."""
+    order = LADDER.index(tier)
+    near = [tier] + LADDER[:order][::-1] + LADDER[order + 1:]
+    now = time.time()
+    return next((t for t in near if t not in tried and _down.get(TIER_SETS[tiers][t][0], 0) <= now), None)
 
 
 def friendly_error(e):
@@ -680,12 +704,26 @@ class Agent:
         stack.append(eid)
         try:
             tier, reason = route(self, prompt, tiers) if auto else (None, None)
+            failed = set()  # tiers whose model the provider refused during this task
             while True:
+                if auto and (alt := fallback_tier(tiers, tier, failed)) and alt != tier:
+                    reason = f"{TIER_SETS[tiers][tier][0]} is unavailable at the provider: using {alt} instead of {tier}"
+                    tier = alt
                 model, effort = TIER_SETS[tiers][tier] if auto else (self.model, None)
                 _emit({"type": "model", "id": eid, "model": model, "effort": effort, "tier": tier, "reason": reason})
                 if not on_event and self.verbose and auto:
                     print(f"{'  ' * len(_stack())}  ↳ {model} ({effort}): {reason}")
-                msg = self._call(model, effort, prompt)
+                try:
+                    msg = self._call(model, effort, prompt)
+                except anthropic.APIStatusError as e:
+                    if not (auto and not model.startswith("claude") and model_failed(e)):
+                        raise
+                    _down[model] = time.time() + MODEL_DOWN_S
+                    failed.add(tier)
+                    if fallback_tier(tiers, tier, failed) is None:
+                        raise  # every tier refused it: the request itself is the problem
+                    reason = f"{model} failed at the provider ({e.status_code}): trying another model"
+                    continue
                 answer = "".join(b.text for b in msg.content if b.type == "text")
                 problem = {"refusal": "the model declined", "max_tokens": "the reply was cut off"}.get(
                     msg.stop_reason) or ("" if answer.strip() else "the reply was empty")

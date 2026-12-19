@@ -936,4 +936,32 @@ try:
 finally:
     agentic_os._client = _saved_client
 
+# --- a model the provider refuses (NVIDIA 400 "DEGRADED") is skipped: the task goes to the nearest other tier
+import anthropic, httpx as _hx
+agentic_os.load_providers(Path("examples"))
+_prov = next(k for k in agentic_os.TIER_SETS if k != "claude")
+_top, _mid = agentic_os.TIER_SETS[_prov]["complex"][0], agentic_os.TIER_SETS[_prov]["standard"][0]
+def _refuse(code):
+    return anthropic.BadRequestError("Error code: 400", response=_hx.Response(code, request=_hx.Request("POST", "http://g")), body=None)
+_used, _saved_route = [], agentic_os.route
+agentic_os.route = lambda agent, prompt, tiers="claude": ("complex", "hard")
+try:
+    _ceo = Agent("Boss", model=f"auto:{_prov}", verbose=False)
+    def _fake_call(model, effort, prompt):
+        _used.append(model)
+        if model == _top: raise _refuse(400)
+        return NS(stop_reason="end_turn", stop_details=None, content=[NS(type="text", text="planned")])
+    _ceo._call = _fake_call
+    agentic_os._down.clear()
+    assert _ceo.start("plan it") == "planned" and _used == [_top, _mid]
+    _used.clear(); assert _ceo.start("again") == "planned" and _used == [_mid]  # known down: not tried again
+    agentic_os._down.clear(); _used.clear()
+    _ceo._call = lambda model, effort, prompt: (_used.append(model), (_ for _ in ()).throw(_refuse(400)))[1]
+    try:
+        _ceo.start("bad request"); raise AssertionError("should fail")
+    except anthropic.BadRequestError:
+        assert len(_used) == 3  # every tier refused it: the request is the problem, and the run says so
+finally:
+    agentic_os.route = _saved_route; agentic_os._down.clear()
+
 print("ok")
