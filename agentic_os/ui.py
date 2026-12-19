@@ -121,15 +121,19 @@ class Runner:
                 (folder / "brief.md").write_text(brief)
                 record({"type": "status", "text": "Attached files read: the brief is ready"})
             team = agentic_os.from_yaml(self.yaml_path, text=row["yaml"], approve=ask, attachments=brief, **opts)
-            result = None
+            result = revise = None
             if resume:
-                agentic_os.restore(team, [e for _, e in store.events(run_id)], store.memory(run_id),
-                                 store.task_outputs(run_id))
+                events = [e for _, e in store.events(run_id)]
+                agentic_os.restore(team, events, store.memory(run_id), store.task_outputs(run_id))
                 result = row["pending_result"]
+                asked = [e for e in events if e["type"] in ("approval", "decision")]
+                if not result and asked and asked[-1]["type"] == "decision" and not asked[-1].get("approved"):
+                    revise = asked[-1].get("feedback")  # stopped while the change request was being worked on
                 record({"type": "resumed", "text": "Waiting for your approval again." if result else
+                        "Continuing with your change request." if revise else
                         "Continuing from the last checkpoint."})
             store.set(run_id, status="running", error=None)
-            final = team.start(result=result)
+            final = team.start(result=result, revise=revise)
             record({"type": "final", "text": final})
             store.set(run_id, status="approved", final=final, pending_result=None)
         except agentic_os.Stopped:

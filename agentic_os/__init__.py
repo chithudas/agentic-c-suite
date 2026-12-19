@@ -892,16 +892,22 @@ class Agents:
         # No tasks given: one task per agent from its goal.
         self.tasks = tasks if tasks is not None else [Task(a.goal or a.instructions, agent=a) for a in agents]
 
-    def start(self, prompt=None, result=None) -> str:
+    def start(self, prompt=None, result=None, revise=None) -> str:
         """Run the team, then ask for approval if `approve` is set.
-        result: a final result saved before an interruption; skips straight to approval."""
+        result: a final result saved before an interruption; skips straight to approval.
+        revise: a change request that was being worked on when the run was interrupted; it is done again
+        (without it, a resume in the middle of a revision started the whole run over and lost the request)."""
         if self.process not in ("hierarchical", "sequential"):
             raise ValueError(f"unknown process: {self.process}")
+        if revise:
+            result = ""
         if result is not None:  # who would have produced it, so they can handle revisions
             if self.process == "hierarchical":
                 self._finisher = self.manager or self._generic_manager()
             else:
                 self._finisher = (self.tasks[-1].agent if self.tasks else None) or self.agents[-1]
+            if revise:
+                result = self._finisher.start(REVISION.format(feedback=revise))
         elif self.process == "hierarchical":
             result = self._hierarchical(prompt)
         else:

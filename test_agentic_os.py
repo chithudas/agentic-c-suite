@@ -367,6 +367,19 @@ ids = [e["id"] for e in evs3 if e["type"] == "start"]
 assert len(ids) == len(set(ids)), "event ids must stay unique across a resume"
 assert http_error(lambda: post("/resume", {"run": run2})) == 409  # approved: nothing to resume
 
+# interrupted while a change request was being worked on: the resume redoes the change request, not the whole run
+_row = H.store.get(run1)
+run4 = H.store.new_run(_row["yaml"], json.loads(_row["options"]) | {"project": "revise-test"})
+H.store.add_event(run4, {"type": "approval", "text": "v1", "round": 1})
+H.store.add_event(run4, {"type": "decision", "approved": False, "feedback": "add dark mode"})
+H.store.set(run4, status="interrupted")
+calls.clear()
+post("/resume", {"run": run4})
+evs5 = follow(run4, lambda e: e["text"] != "v1" and post("/approve", {"run": run4, "approved": True}))
+assert any(e["type"] == "resumed" and "change request" in e["text"] for e in evs5), [e.get("text") for e in evs5]
+ceo_starts = [e for e in evs5 if e["type"] == "start" and e["agent"] == "CEAO"]
+assert len(ceo_starts) == 1 and "add dark mode" in ceo_starts[0]["text"] and evs5[-1]["type"] == "final", ceo_starts
+
 # server restart while a run was active -> marked interrupted and resumable
 st = Store(tmp / "agentic-os.db")
 ghost = st.new_run((tmp / "co.yaml").read_text(), {"topic": "T", "project": "ghost"})
