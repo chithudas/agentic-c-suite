@@ -186,6 +186,11 @@ input[type=password] { background: var(--panel); border: 1px solid var(--line); 
 .onode .who .n { font-size: 13.5px } .onode .who .r { font-size: 12px }
 .team { margin: 2px 0 0 22px; padding-left: 10px; border-left: 1px dashed var(--line) }
 .team .onode { padding: 6px 8px } .team .avatar { width: 26px; height: 26px; font-size: 10px }
+.grp { margin-bottom: 4px }
+.tog { display: flex; align-items: center; gap: 6px; margin: -4px 0 4px 48px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel2); color: var(--mute); font-size: 11px; cursor: pointer }
+.tog:hover { color: var(--text, inherit); border-color: var(--c) } .tog .chev { font-size: 10px } .tog b { color: var(--c) }
+.orgbar { display: flex; justify-content: flex-end; gap: 8px; width: 100%; margin-bottom: 8px }
+.orgbar button { font-size: 12px; padding: 4px 10px }
 .copies { margin: 0 0 2px 22px; padding-left: 10px; border-left: 1px dotted var(--line) }
 .copies .onode { padding: 4px 8px } .copies .avatar { width: 22px; height: 22px; font-size: 9px; opacity: .85 }
 .onode .kind { font-size: 10px; color: var(--faint); text-transform: uppercase; letter-spacing: .05em }
@@ -697,6 +702,10 @@ function renderOrg() {
   const box = $("org"); box.replaceChildren();
   if (!org.nodes.length) { box.append(el("div", "empty", "This YAML has no roles.")); return; }
   const top = org.top && nodeBy(org.top);
+  if (tasks.some(t => t.parent != null)) {
+    const bar = el("div", "orgbar"), a = el("button", "ghost", "Open all teams"), z = el("button", "ghost", "Fold all teams");
+    a.onclick = () => foldAll(true); z.onclick = () => foldAll(false); bar.append(a, z); box.append(bar);
+  }
   if (top) { const t = el("div", "org-top"); t.append(withExtras(top, "ceo")); box.append(t); }
   const placed = new Set();
   const hiresFor = n => hires.filter(h => h.manager === n.name || copyRe(n.name).test(h.manager)).map(h => (placed.add(h.name), hireNode(h)));
@@ -712,13 +721,9 @@ function renderOrg() {
     const spent = members.reduce((a, m) => a + (pay[m.name] || 0) + copiesOf(m).reduce((x, c) => x + (pay[c.name] || 0), 0), 0);
     card.append(el("div", "dept-name", `${esc(d)}<span>${counts}/${members.length} in run${extras ? ` · +${extras} extra` : ""}${spent ? ` · <span class="tok">${fmtTok(spent)} tok</span>` : ""}</span>`));
     for (const h of heads) {
-      card.append(withExtras(h));
-      const team = [...h.manages.map(nodeBy).filter(Boolean), ...hiresFor(h)];
-      if (team.length) {
-        const t = el("div", "team"); team.forEach(m => t.append(withExtras(m)));
-        if (lite && inRun(h)) t.append(el("div", "tempty", `Lite mode: ${esc(h.name)} does this team's work`));
-        card.append(t);
-      }
+      // the head, then each parallel copy of the head: each folds open to show who worked for it
+      card.append(teamGroup(h, [...h.manages.map(nodeBy).filter(Boolean), ...hiresFor(h)]));
+      copiesOf(h).forEach(c => card.append(teamGroup(c, [])));
     }
     grid.append(card);
   }
@@ -729,6 +734,46 @@ function renderOrg() {
   }
   box.append(grid);
 }
+
+// A manager (a head, or a copy of one) that folds open to the people who took tasks from it, with how many.
+const orgOpen = {};  // manager name -> open or closed, as you left it
+function personNode(name) {
+  const n = nodeByName(name); if (n) return n;
+  const h = hires.find(x => x.name === name); if (h) return hireNode(h);
+  const base = org.nodes.find(x => copyRe(x.name).test(name)) || hires.map(hireNode).find(x => copyRe(x.name).test(name));
+  const t = tasks.find(x => x.agent === name);
+  return { name, role: base ? `parallel copy of ${base.name}` : (t?.role || ""), department: base?.department || t?.department, extra: "copy" };
+}
+function workedFor(mgr) {  // agent -> tasks it got from mgr
+  const out = new Map();
+  for (const t of tasks) { const p = t.parent != null && taskById(t.parent); if (p && p.agent === mgr) out.set(t.agent, (out.get(t.agent) || 0) + 1); }
+  return out;
+}
+function teamGroup(mgr, yamlTeam) {
+  const worked = workedFor(mgr.name), wrap = el("div", "grp");
+  const people = [...worked.keys()].map(personNode);
+  yamlTeam.filter(m => !worked.has(m.name)).forEach(m => people.push(m));  // in the team, not handed work yet
+  const node = onode(mgr);
+  if (!people.length) { wrap.append(node); return wrap; }
+  const active = st => ["working", "waiting", "approval"].includes(st.s);
+  const busy = active(state(mgr.name)) || [...worked.keys()].some(n => active(state(n)));
+  const open = orgOpen[mgr.name] ?? (busy || !mgr.extra);  // copies start folded unless busy
+  const nWork = [...worked.values()].reduce((a, b) => a + b, 0);
+  const tog = el("button", "tog", `<span class="chev">${open ? "▾" : "▸"}</span>${worked.size ? `${worked.size} agent${worked.size > 1 ? "s" : ""} · ${nWork} task${nWork > 1 ? "s" : ""}` : `${people.length} in team`}${[...worked.keys()].some(n => active(state(n))) ? ` · <b>${[...worked.keys()].filter(n => active(state(n))).length} working</b>` : ""}`);
+  tog.setAttribute("aria-expanded", open); tog.title = open ? "Fold this team" : `Show who worked for ${mgr.name}`;
+  const team = el("div", "team"); team.hidden = !open;
+  for (const p of people) {
+    const b = onode(p), n = worked.get(p.name);
+    if (n) b.querySelector(".who").append(el("div", "kind", `${n} task${n > 1 ? "s" : ""} from ${esc(mgr.name)}`));
+    else if (!p.extra) b.querySelector(".who").append(el("div", "kind", "no work from this manager yet"));
+    team.append(b);
+  }
+  if (lite && inRun(mgr)) team.append(el("div", "tempty", `Lite mode: ${esc(mgr.name)} does this team's work`));
+  tog.onclick = () => { orgOpen[mgr.name] = team.hidden; renderOrg(); };
+  wrap.append(node, tog, team);
+  return wrap;
+}
+function foldAll(open) { org.nodes.forEach(n => { orgOpen[n.name] = open; copiesOf(n).forEach(c => orgOpen[c.name] = open); }); renderOrg(); }
 
 // ---------- agents: who ran, who is running, for how long ----------
 let agentSort = { key: "busy", dir: -1 };
