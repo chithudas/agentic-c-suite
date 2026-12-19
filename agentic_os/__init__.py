@@ -371,6 +371,30 @@ def parse_route(content):
     raise ValueError("router reply named no tier")
 
 
+# An agent remembers its last MEMORY_TURNS tasks (prompt and final reply, each cut to MEMORY_CHARS). Unbounded, one
+# Backend Dev carried 153 tasks (~80k tokens) into every call, and its many "Let me read the file:" replies taught the
+# model to end its turns that way without calling a tool.
+MEMORY_TURNS = int(os.environ.get("AGENTIC_OS_MEMORY_TURNS", "10"))
+MEMORY_CHARS = 6000
+MAX_NUDGES = 2
+NUDGE = ("You described a next step but made no tool call, so nothing happened. Make the tool calls now (read_file, "
+         "write_file, run_command, or hand-offs), finish the task, and then reply with your short summary.")
+_INTENT = re.compile(r"^(ok(ay)?[,.]? |great[,.!]? |now,? |first,? |next,? )?(let me(?! know)|let's|i'll|i will|i need to|"
+                     r"i'm going to|i am going to|now i)\b", re.I)
+
+
+def stalled(msg):
+    """A final reply that only announces work ("Let me read the current files:") and has no tool call."""
+    if getattr(msg, "stop_reason", None) != "end_turn" or any(b.type == "tool_use" for b in msg.content):
+        return False
+    text = "".join(b.text for b in msg.content if b.type == "text").strip()
+    if not text:
+        return False  # empty replies escalate to a stronger model instead
+    last = text.splitlines()[-1].strip()
+    return len(text) < 1500 and (last.endswith((":", "...", "…")) or bool(_INTENT.match(last))) and \
+        bool(_INTENT.search(text) or re.search(r"\b(let me(?! know)|i'll|i will)\b", text, re.I))
+
+
 def route(agent, prompt, tiers="claude"):
     """Ask a small model how hard this task is. Returns (tier, reason). Never below agent.min_tier;
     on any router failure, picks the top tier so quality never drops by accident."""
@@ -602,25 +626,34 @@ class Agent:
         # Server tools (web_search/web_fetch) and refusal fallbacks exist only on Claude: drop them elsewhere.
         tools = self.tools if claude else [t for t in self.tools if not isinstance(t, dict)]
         kw = dict(model=model, max_tokens=16000, system=self.system, tools=tools,
-                  messages=self.history + [{"role": "user", "content": prompt}], max_iterations=40)
+                  messages=self.history[-2 * MEMORY_TURNS:] + [{"role": "user", "content": prompt}], max_iterations=40)
         if effort and claude:
             kw["output_config"] = {"effort": effort}
         if not claude:
             kw["thread"] = False  # server-held history is Claude-only; elsewhere every turn sends the full history
         if claude and model not in NO_FALLBACK:
             kw.update(betas=["server-side-fallback-2026-07-01"], fallbacks="default")
-        runner, msg, said, inp, out = client(model).beta.messages.tool_runner(**kw), None, [], 0, 0
+        msg, said, inp, out = None, [], 0, 0
         try:
-            for msg in runner:  # one model reply per step: a safe point to stop between steps
-                i, o = _tokens(getattr(msg, "usage", None))
-                inp, out = inp + i, out + o
-                if cancel.is_set():
-                    runner.close()
-                    raise Stopped("stopped by user")
-                said = [b for b in msg.content if b.type == "text" and b.text.strip()] or said
-                if i > CONTEXT_BUDGET and not claude:  # Claude keeps the history server-side (threads)
-                    runner.set_messages_params(lambda p: {**p, "messages": trim_tool_output(p["messages"])})
-                    _emit({"type": "trimmed", "id": _stack()[-1] if _stack() else None, "tokens": i})
+            for nudge in range(MAX_NUDGES + 1):
+                runner = client(model).beta.messages.tool_runner(**kw)
+                for msg in runner:  # one model reply per step: a safe point to stop between steps
+                    i, o = _tokens(getattr(msg, "usage", None))
+                    inp, out = inp + i, out + o
+                    if cancel.is_set():
+                        runner.close()
+                        raise Stopped("stopped by user")
+                    said = [b for b in msg.content if b.type == "text" and b.text.strip()] or said
+                    if i > CONTEXT_BUDGET and not claude:  # Claude keeps the history server-side (threads)
+                        runner.set_messages_params(lambda p: {**p, "messages": trim_tool_output(p["messages"])})
+                        _emit({"type": "trimmed", "id": _stack()[-1] if _stack() else None, "tokens": i})
+                history = getattr(runner, "_params", {}).get("messages") if msg is not None else None
+                if nudge == MAX_NUDGES or not history or not stalled(msg):
+                    break
+                # The model announced a step ("Let me read the file:") and ended its turn without the tool call:
+                # nothing was done. Hand the conversation back once or twice with a push to act.
+                _emit({"type": "nudged", "id": _stack()[-1] if _stack() else None})
+                kw = {**kw, "messages": [*history, {"role": "user", "content": NUDGE}]}
         finally:
             _pay(model, inp, out)  # tokens are spent even if the run stops or fails here
         if msg is not None and not any(b.type == "text" and b.text.strip() for b in msg.content):
@@ -672,9 +705,10 @@ class Agent:
             raise
         finally:
             stack.pop()
-        if self.memory:
-            self.history += [{"role": "user", "content": prompt},
-                             {"role": "assistant", "content": answer or "(no text)"}]
+        if self.memory:  # the last MEMORY_TURNS tasks only: see MEMORY_TURNS
+            self.history = (self.history + [{"role": "user", "content": prompt[:MEMORY_CHARS]},
+                                            {"role": "assistant", "content": (answer or "(no text)")[:MEMORY_CHARS]}]
+                            )[-2 * MEMORY_TURNS:]
             _emit({"type": "memory", "agent": self.name, "history": self.history})
         _emit({"type": "done", "id": eid, "text": answer})
         if not on_event and self.verbose:

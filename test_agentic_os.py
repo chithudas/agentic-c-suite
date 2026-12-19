@@ -879,4 +879,33 @@ assert _r.call({"path": "sub/a.txt"}) == "1\n2\n3\n4\n"
 assert _l.call({"path": "sub"}) == "sub/a.txt" == _l.call({"folder": "sub"})
 shutil.rmtree(_ws)
 
+# --- a reply that only announces a step ("Let me read the file:") gets pushed to act; memory keeps the last tasks
+_t = lambda text, sr="end_turn", tool=False: NS(stop_reason=sr, content=[NS(type="text", text=text)] +
+                                                ([NS(type="tool_use")] if tool else []))
+assert agentic_os.stalled(_t("Let me first read the current files to understand their structure:"))
+assert agentic_os.stalled(_t("Now I have a clear picture. Let me update the security.py file with the function."))
+assert not agentic_os.stalled(_t("Let me read it:", tool=True)) and not agentic_os.stalled(_t("Let me read it:", "tool_use"))
+assert not agentic_os.stalled(_t("Fixed the import in app/main.py and saved it. Tests: 12 passed."))
+assert not agentic_os.stalled(_t(""))
+_steps = []
+class _NudgeRunner(FakeRunner):
+    def __init__(self, msg, messages):
+        super().__init__(msg); self._params = {"messages": messages + [{"role": "assistant", "content": msg.content}]}
+def _nudge_runner(**kw):
+    _steps.append(kw["messages"])
+    text = "Let me read the files:" if len(_steps) == 1 else "Done: saved x.py"
+    return _NudgeRunner(NS(stop_reason="end_turn", stop_details=None, content=[NS(type="text", text=text)]), kw["messages"])
+_saved_client = agentic_os._client
+agentic_os._client = NS(beta=NS(messages=NS(tool_runner=_nudge_runner)))
+try:
+    _dev = Agent("Dev", model="claude-sonnet-5-5", verbose=False)
+    _dev.history = [{"role": "user", "content": f"t{i}"} if i % 2 == 0 else {"role": "assistant", "content": "a"}
+                    for i in range(60)]
+    assert _dev.start("fix it") == "Done: saved x.py" and len(_steps) == 2
+    assert _steps[1][-1]["content"] == agentic_os.NUDGE and _steps[1][-2]["role"] == "assistant"
+    assert len(_steps[0]) == 2 * agentic_os.MEMORY_TURNS + 1  # only the last tasks are sent
+    assert len(_dev.history) == 2 * agentic_os.MEMORY_TURNS and _dev.history[-1]["content"] == "Done: saved x.py"
+finally:
+    agentic_os._client = _saved_client
+
 print("ok")
