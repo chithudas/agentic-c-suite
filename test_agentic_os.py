@@ -454,7 +454,7 @@ agentic_os.GATEWAY_URL = "http://127.0.0.1:9"
 import os
 os.environ.setdefault("ANTHROPIC_API_KEY", "test-not-used")
 real_gw, real_claude = agentic_os.client("nvidia/x"), agentic_os.client("claude-opus-5-5")
-assert real_gw is not real_claude and real_gw.max_retries == 8 and str(real_gw.base_url).startswith("http://127.0.0.1:9")
+assert real_gw is not real_claude and real_gw.max_retries == agentic_os.GATEWAY_RETRIES and str(real_gw.base_url).startswith("http://127.0.0.1:9")
 agentic_os._client, agentic_os._gateway, agentic_os.GATEWAY_URL = saved
 # --- history saved under the old file name moves to agentic-os.db on the next start
 old_dir = Path(tempfile.mkdtemp())
@@ -818,5 +818,28 @@ try:
 finally:
     Agent.start = saved_start
 assert "small, self-contained pieces" in agentic_os.MANAGER_NOTE and "small, self-contained pieces" in agentic_os.REVISION
+
+# --- a gateway 429 that names its cooldown only in the message gets a retry-after the SDK waits out
+cool = lambda req: httpx.Response(429, json={"error": {"message": "No deployments available for selected model, "
+                                                           "Try again in 60 seconds. All deployments ... cooldown"}})
+r = agentic_os._Limited(2, httpx.MockTransport(cool), count_keys=True).handle_request(httpx.Request("POST", "http://gw/v1/messages"))
+assert 61 <= float(r.headers["retry-after"]) <= 70 and "Try again" in r.text  # body still readable by the SDK
+r = agentic_os._Limited(2, httpx.MockTransport(lambda req: httpx.Response(429, text="slow down")), count_keys=True) \
+    .handle_request(httpx.Request("POST", "http://gw/v1/messages"))
+assert float(r.headers["retry-after"]) >= agentic_os.RATE_WAIT_S
+r = agentic_os._Limited(2, httpx.MockTransport(lambda req: httpx.Response(429, headers={"retry-after": "3"})),
+                        count_keys=True).handle_request(httpx.Request("POST", "http://gw/v1/messages"))
+assert r.headers["retry-after"] == "3"  # the server's own header is kept
+assert agentic_os.GATEWAY_RETRIES * 60 >= 600  # enough tries to outlast several cooldowns
+
+# --- router replies: a task that asks for its own format (an HR hire) used to be done instead of rated
+assert agentic_os.parse_route([NS(type="text", text="TIER: **standard**\nREASON: normal work")]) == ("standard", "normal work")
+assert agentic_os.parse_route([NS(type="thinking", thinking="... TIER: simple\nREASON: tiny"),
+                               NS(type="text", text="")]) == ("simple", "tiny")
+try:
+    agentic_os.parse_route([NS(type="text", text="NAME: Senior Backend Engineer\nROLE: builds things")])
+    raise AssertionError("no tier should raise")
+except ValueError:
+    pass
 
 print("ok")

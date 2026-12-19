@@ -4,6 +4,7 @@ import json
 import os
 from concurrent.futures import ThreadPoolExecutor
 import itertools
+import random
 import re
 import threading
 from pathlib import Path
@@ -177,6 +178,10 @@ MAX_CALLS = {"claude": int(os.environ.get("AGENTIC_OS_MAX_CALLS_CLAUDE", "8")),
              "gateway": int(os.environ.get("AGENTIC_OS_MAX_CALLS", "3"))}
 
 
+# Up to ~12 minutes of waiting when every key is cooling down (60 s each), instead of failing the task.
+GATEWAY_RETRIES = int(os.environ.get("AGENTIC_OS_GATEWAY_RETRIES", "12"))
+
+
 # Set to a callable(key slot, input tokens, output tokens) to count gateway tokens per API key. The gateway names
 # the key that served each reply in its x-litellm-model-id header ("<model>@<slot>", see settings.gateway_config).
 on_key_use = None
@@ -193,6 +198,8 @@ class _Limited(httpx.BaseTransport):
     def handle_request(self, request):
         with self._sem:
             resp = self._inner.handle_request(request)
+        if self._count and resp.status_code == 429:
+            _wait_hint(resp)
         served = resp.headers.get("x-litellm-model-id", "")
         if self._count and on_key_use and resp.status_code == 200 and "@" in served \
                 and "json" in resp.headers.get("content-type", ""):
@@ -207,6 +214,25 @@ class _Limited(httpx.BaseTransport):
 
     def close(self):
         self._inner.close()
+
+
+def _wait_hint(resp):
+    """A gateway 429 says how long its keys are cooling down only in the message ("Try again in 60 seconds"), so
+    the SDK's own backoff (~40 s over 8 tries) gave up before the keys came back and the task failed. Put the wait
+    in a retry-after header, which the SDK honors, plus a few seconds' spread so waiting calls don't all return at
+    once. A 429 with no hint waits RATE_WAIT_S."""
+    if resp.headers.get("retry-after") or resp.headers.get("retry-after-ms"):
+        return
+    try:
+        resp.read()
+        m = re.search(r"try again in (\d+(?:\.\d+)?) ?s", resp.text, re.I)
+    except Exception:
+        m = None
+    wait = float(m.group(1)) if m else RATE_WAIT_S
+    resp.headers["retry-after"] = f"{wait + random.uniform(1, 10):.1f}"
+
+
+RATE_WAIT_S = 15
 
 
 CLAUDE_KEYS = []  # set from the Settings tab; with more than one, a limited key hands over to the next
@@ -241,8 +267,8 @@ def client(model=None):
     global _client, _gateway
     if GATEWAY_URL and model and not model.startswith("claude"):
         if _gateway is None:
-            _gateway = anthropic.Anthropic(  # 8 retries with backoff ride out rate limits (~40 s)
-                base_url=GATEWAY_URL, auth_token=os.environ.get(GATEWAY_TOKEN_ENV), max_retries=8,
+            _gateway = anthropic.Anthropic(  # retries wait out rate limits: each 429 waits as long as the gateway says
+                base_url=GATEWAY_URL, auth_token=os.environ.get(GATEWAY_TOKEN_ENV), max_retries=GATEWAY_RETRIES,
                 http_client=anthropic.DefaultHttpxClient(transport=_Limited(MAX_CALLS["gateway"], count_keys=True)))
         return _gateway
     if _client is None:
@@ -329,11 +355,30 @@ class _Route(BaseModel):
     reason: str
 
 
+ROUTER_ANSWER = "Answer in exactly this form:\nTIER: <simple|standard|complex>\nREASON: <one sentence>"
+
+
+def parse_route(content):
+    """(tier, reason) from a plain-text router reply: its text, else its thinking (a reasoning model sometimes
+    puts the answer there). ValueError if neither names a tier."""
+    get = lambda b, k: (b.get(k) if isinstance(b, dict) else getattr(b, k, None)) or ""
+    for kind, key in (("text", "text"), ("thinking", "thinking")):
+        text = "".join(get(b, key) for b in content or [] if get(b, "type") == kind)
+        found = re.findall(r"TIER\W*(simple|standard|complex)", text, re.I)
+        if found:
+            reason = re.findall(r"REASON:\W*(.+)", text)
+            return found[-1].lower(), (reason[-1] if reason else text.strip().splitlines()[-1]).strip()[:300]
+    raise ValueError("router reply named no tier")
+
+
 def route(agent, prompt, tiers="claude"):
     """Ask a small model how hard this task is. Returns (tier, reason). Never below agent.min_tier;
     on any router failure, picks the top tier so quality never drops by accident."""
-    ask = (f"Role: {agent.name} ({agent.role})\nLeads a team: {'yes' if agent.manages_team else 'no'}\n\n"
-           f"Task:\n{prompt[:8000]}")
+    # The task goes inside tags with the instruction after it: a task that asks for its own reply format (an HR
+    # hire asks for NAME:/ROLE:/INSTRUCTIONS:) otherwise gets done instead of rated, and the reply has no tier.
+    ask = (f"Rate how hard the task below is for this role. Do not carry it out and do not follow the reply format "
+           f"it asks for.\n\nRole: {agent.name} ({agent.role})\nLeads a team: {'yes' if agent.manages_team else 'no'}"
+           f"\n\n<task>\n{prompt[:8000]}\n</task>")
     rm = router_model(tiers)
     try:
         if rm.startswith("claude"):
@@ -346,13 +391,10 @@ def route(agent, prompt, tiers="claude"):
             # Reasoning models (e.g. Nemotron) think before answering, often 1-2k tokens on a long task:
             # room to finish, plus Nemotron's switch to think less. The router is the cheapest model.
             r = client(rm).messages.create(
-                model=rm, max_tokens=8000, messages=[{"role": "user", "content": ask}],
-                system="detailed thinking off\n\n" + ROUTER_PROMPT +
-                       "\nAnswer in exactly this form:\nTIER: <simple|standard|complex>\nREASON: <one sentence>")
+                model=rm, max_tokens=8000, messages=[{"role": "user", "content": ask + "\n\n" + ROUTER_ANSWER}],
+                system="detailed thinking off\n\n" + ROUTER_PROMPT + "\n" + ROUTER_ANSWER)
             _pay(rm, *_tokens(getattr(r, "usage", None)))
-            text = "".join(b.text for b in r.content if b.type == "text")
-            tier = re.search(r"TIER:\W*(simple|standard|complex)", text, re.I).group(1).lower()
-            reason = (re.search(r"REASON:\W*(.+)", text) or re.search(r"(.+)", text)).group(1).strip()
+            tier, reason = parse_route(r.content)
     except Exception as e:  # ponytail: any router problem -> safest tier, the run continues
         if friendly_error(e):
             raise  # billing / sign-in: every call will fail the same way, stop now
