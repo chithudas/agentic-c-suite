@@ -20,6 +20,18 @@ from agentic_os import attachments
 from agentic_os.store import ACTIVE, Store
 
 PAGE = Path(__file__).parent / "ui.html"  # read per request, so edits show on reload
+# Installed dependencies and build output: tens of thousands of files nobody reads in the page.
+SKIP_DIRS = {"node_modules", ".git", ".venv", "venv", "__pycache__", ".next", ".pytest_cache", ".mypy_cache",
+             ".turbo", ".cache", "dist", "build", "coverage", "target"}
+
+
+def project_files(root):
+    """The project's own files, sorted, leaving out SKIP_DIRS (pruned, not walked)."""
+    out = []
+    for d, dirs, files in os.walk(root):
+        dirs[:] = [x for x in dirs if x not in SKIP_DIRS]
+        out += [Path(d) / f for f in files]
+    return sorted(out)
 
 
 def config(yaml_path, text):
@@ -265,7 +277,7 @@ def make_handler(yaml_path, store=None, gateway=None):
                 out = []
                 for p in store.projects():
                     root = workspace(p["name"]) if p["name"] else None
-                    files = sum(1 for f in root.rglob("*") if f.is_file()) if root and root.exists() else 0
+                    files = len(project_files(root)) if root and root.exists() else 0
                     out.append(p | {"files": files})
                 return self._json({"active": runner.run_id, "projects": out})
             if url.path == "/stream":
@@ -274,7 +286,7 @@ def make_handler(yaml_path, store=None, gateway=None):
                 root = workspace(q.get("project", ""))
                 return self._json([] if not root or not root.exists() else [
                     {"path": p.relative_to(root).as_posix(), "chars": p.stat().st_size}
-                    for p in sorted(root.rglob("*")) if p.is_file()])
+                    for p in project_files(root) if p.is_file()])
             if url.path in ("/file", "/download"):
                 f = in_workspace(q.get("project", ""), q.get("path", ""))
                 if not f or not f.is_file():

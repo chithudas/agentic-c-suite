@@ -629,7 +629,7 @@ function onStart(ev) {
                by: taskById(ev.parent)?.agent || "You", parent: ev.parent,
                text: (ev.text || "").trim().split("\n")[0], status: "working", t: tsMs(ev), end: null });
   setStatus(`${ev.agent} working`, "run");
-  if (!$("activity").hidden) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  if (!$("activity").hidden && Date.now() - tsMs(ev) < 10000) card.scrollIntoView({ behavior: "smooth", block: "nearest" });  // live only, not replays
   renderAll();
 }
 function onDone(ev) {
@@ -887,7 +887,10 @@ function renderCounts() {
   $("tPending").textContent = working + (runStarted ? queued : 0) + (awaiting ? 1 : 0);
   $("tAgents").textContent = new Set(tasks.map(t => t.agent)).size;
 }
-function renderAll() { renderOrg(); if (!$("tasksView").hidden || running) renderTasks(); if (!$("agentsView").hidden) renderAgents(); renderCounts(); }
+function renderNow() { renderOrg(); if (!$("tasksView").hidden || running) renderTasks(); if (!$("agentsView").hidden) renderAgents(); renderCounts(); }
+// A saved run replays thousands of events: draw once per frame, not once per event, or the page freezes.
+let renderQueued = false;
+function renderAll() { if (renderQueued) return; renderQueued = true; requestAnimationFrame(() => { renderQueued = false; renderNow(); }); }
 function jumpTo(name, id) {
   const t = id ? taskById(id) : tasks.filter(x => x.agent === name).pop();
   if (!t || !cards[t.id]) return;
@@ -961,7 +964,9 @@ function onFile(ev) {
 }
 
 // ---------- files ----------
-function renderFiles() {
+let filesQueued = false;
+function renderFiles() { if (filesQueued) return; filesQueued = true; requestAnimationFrame(() => { filesQueued = false; renderFilesNow(); }); }
+function renderFilesNow() {
   const list = $("flist"); list.replaceChildren();
   $("sFiles").textContent = $("tFiles").textContent = fileSet.size;
   if (!fileSet.size) { list.append(el("div", "hint", "No files yet.")); return; }
