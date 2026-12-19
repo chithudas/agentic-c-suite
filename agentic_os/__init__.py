@@ -422,14 +422,18 @@ def sandbox_argv(root, cmd, network=None):
     """bwrap: the system read-only, home (keys, ~/.ssh, ~/.config) and /run (docker, dbus, systemd) hidden,
     only the project folder writable, its own /tmp and processes, offline unless network."""
     home = Path.home()
+    # the project's own virtualenvs first, so python, pytest and alembic are the project's
+    venvs = [str(b) for pat in (".venv/bin", "*/.venv/bin", "*/*/.venv/bin") for b in sorted(root.glob(pat))]
     argv = ["bwrap", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp",
             "--tmpfs", "/run", "--tmpfs", str(home)]
-    for tool in (".nvm", ".cargo", ".rustup", ".local/bin", ".pyenv", ".bun", ".deno", "go"):  # compilers stay usable
+    for tool in (".nvm", ".cargo", ".rustup", ".local/bin", ".local/share/uv/python", ".pyenv", ".bun", ".deno",
+                 "go"):  # compilers and interpreters stay usable, read-only
         if (home / tool).exists():
             argv += ["--ro-bind", str(home / tool), str(home / tool)]
     argv += ["--bind", str(root), str(root), "--chdir", str(root), "--unshare-pid", "--unshare-ipc",
              "--die-with-parent", "--new-session", "--clearenv",
-             "--setenv", "PATH", os.environ.get("PATH", "/usr/bin:/bin"), "--setenv", "HOME", str(root / ".agent-home"),
+             "--setenv", "PATH", ":".join(venvs + [os.environ.get("PATH", "/usr/bin:/bin")]),
+             "--setenv", "HOME", str(root / ".agent-home"),
              "--setenv", "LANG", "C.UTF-8", "--setenv", "CI", "1", "--setenv", "TERM", "dumb"]
     if not (COMMAND_NETWORK if network is None else network):
         argv.append("--unshare-net")
