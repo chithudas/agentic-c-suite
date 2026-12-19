@@ -151,7 +151,7 @@ roles:
     instructions: |
       Read product/requirements.md, clinical/hazard-log.md and all code. Save tests/test_api.py
       (pytest with TestClient: every acceptance criterion and every hazard marked must-test) and
-      docs/qa-report.md. You cannot run code: review it by reading.
+      docs/qa-report.md. You run once, at the end of each round, before the client's approval: run every check with run_command.
 
   tech_writer:
     name: Tech Writer

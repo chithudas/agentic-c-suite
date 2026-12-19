@@ -174,7 +174,8 @@ input[type=password] { background: var(--panel); border: 1px solid var(--line); 
              border-top: 1px dashed var(--line); padding-top: 22px }
 .dept { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--c); border-radius: var(--radius); padding: 10px; box-shadow: var(--shadow) }
 .dept.off { opacity: .4 }
-.dept-name { font-size: 11px; font-weight: 700; color: var(--c); text-transform: uppercase; letter-spacing: .07em; padding: 2px 4px 8px; display: flex; justify-content: space-between }
+.dept-name { font-size: 11px; font-weight: 700; color: var(--c); text-transform: uppercase; letter-spacing: .07em; padding: 2px 4px 8px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap }
+.dept-name span { text-align: right }
 .dept-name span { color: var(--faint) }
 .onode .tok, .dept-name .tok { font-size: 11px; color: var(--mute); font-variant-numeric: tabular-nums; white-space: nowrap }
 .onode { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; width: 100%; background: none; text-align: left }
@@ -185,6 +186,25 @@ input[type=password] { background: var(--panel); border: 1px solid var(--line); 
 .onode .who .n { font-size: 13.5px } .onode .who .r { font-size: 12px }
 .team { margin: 2px 0 0 22px; padding-left: 10px; border-left: 1px dashed var(--line) }
 .team .onode { padding: 6px 8px } .team .avatar { width: 26px; height: 26px; font-size: 10px }
+.grp { margin-bottom: 4px }
+.tog { display: flex; align-items: center; gap: 6px; margin: -4px 0 4px 48px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel2); color: var(--mute); font-size: 11px; cursor: pointer }
+.tog:hover { color: var(--text, inherit); border-color: var(--c) } .tog .chev { font-size: 10px } .tog b { color: var(--c) }
+.orgbar { display: flex; justify-content: flex-end; gap: 8px; width: 100%; margin-bottom: 8px }
+.orgbar button { font-size: 12px; padding: 4px 10px }
+.copies { margin: 0 0 2px 22px; padding-left: 10px; border-left: 1px dotted var(--line) }
+.copies .onode { padding: 4px 8px } .copies .avatar { width: 22px; height: 22px; font-size: 9px; opacity: .85 }
+.onode .kind { font-size: 10px; color: var(--faint); text-transform: uppercase; letter-spacing: .05em }
+.astats { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-bottom: 16px }
+.astat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px }
+.astat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums } .astat span { font-size: 12px; color: var(--mute) }
+.atable { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius) }
+.atable th { text-align: left; font-size: 11px; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; padding: 8px; border-bottom: 1px solid var(--line); cursor: pointer; white-space: nowrap }
+.atable td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: middle }
+.atable tr:last-child td { border-bottom: 0 } .atable tbody tr { cursor: pointer } .atable tbody tr:hover { background: var(--panel2) }
+.atable .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap }
+.atable .ag { display: flex; align-items: center; gap: 8px } .atable .ag i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none }
+.atable .sub { color: var(--faint); font-size: 11px }
+.awrap { overflow-x: auto }
 .onode.excluded { opacity: .38 }
 .st-chip { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; display: flex; align-items: center; gap: 5px; color: var(--mute); background: var(--panel2) }
 .st-chip.working { color: var(--accent2); background: color-mix(in srgb, var(--accent2) 12%, transparent) }
@@ -410,6 +430,7 @@ dialog::backdrop { background: rgba(5,7,12,.6); backdrop-filter: blur(3px) }
       <button class="tab" role="tab" aria-selected="false" data-view="projectsView">Projects <span id="tProjects">0</span></button>
       <button class="tab" role="tab" aria-selected="true" data-view="orgView">Org chart</button>
       <button class="tab" role="tab" aria-selected="false" data-view="tasksView">Tasks <span id="tPending">0</span></button>
+      <button class="tab" role="tab" aria-selected="false" data-view="agentsView">Agents <span id="tAgents">0</span></button>
       <button class="tab" role="tab" aria-selected="false" data-view="activity">Activity</button>
       <button class="tab" role="tab" aria-selected="false" data-view="filesView">Files <span id="tFiles">0</span></button>
       <button class="tab" role="tab" aria-selected="false" data-view="summary">Summary</button>
@@ -436,6 +457,9 @@ dialog::backdrop { background: rgba(5,7,12,.6); backdrop-filter: blur(3px) }
     </section>
     <section class="view" id="tasksView" role="tabpanel" hidden>
       <div class="tasks" id="tasks"></div>
+    </section>
+    <section class="view" id="agentsView" role="tabpanel" hidden>
+      <div class="tasks" id="agents"></div>
     </section>
     <section class="view" id="activity" role="tabpanel" hidden>
       <div class="empty" id="emptyState">
@@ -565,6 +589,7 @@ function showTab(id) {
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.view === id));
   document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== id);
   if (id === "tasksView") renderTasks();
+  if (id === "agentsView") renderAgents();
   if (id === "settingsView") loadSettings();
   if (id === "projectsView") refreshProjects();
 }
@@ -604,7 +629,7 @@ function onStart(ev) {
                by: taskById(ev.parent)?.agent || "You", parent: ev.parent,
                text: (ev.text || "").trim().split("\n")[0], status: "working", t: tsMs(ev), end: null });
   setStatus(`${ev.agent} working`, "run");
-  if (!$("activity").hidden) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  if (!$("activity").hidden && Date.now() - tsMs(ev) < 10000) card.scrollIntoView({ behavior: "smooth", block: "nearest" });  // live only, not replays
   renderAll();
 }
 function onDone(ev) {
@@ -621,7 +646,7 @@ function onDone(ev) {
 }
 
 // ---------- org chart, task list, counters ----------
-let org = { top: null, nodes: [] }, tasks = [], awaiting = null, runStarted = false, pay = {};  // pay: tokens per agent
+let org = { top: null, nodes: [] }, tasks = [], awaiting = null, runStarted = false, pay = {}, hires = [];  // pay: tokens per agent
 const fmtTok = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(n);
 const taskById = id => tasks.find(t => t.id === id);
 const nodeBy = key => org.nodes.find(n => n.key === key);
@@ -647,13 +672,29 @@ function chip(st) {
   c.innerHTML = (st.s === "working" ? `<span class="spin"></span>` : "") + esc(st.label) + (st.n > 1 ? ` ×${st.n}` : "");
   return c;
 }
+// Parallel copies ("Backend Dev #2") and people HR hired aren't in the YAML: they come from the run's events.
+const copyRe = name => new RegExp("^" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + " #(\\d+)$");
+function copiesOf(n) {
+  const re = copyRe(n.name), seen = new Map();
+  for (const t of tasks) { const m = t.agent.match(re); if (m && !seen.has(t.agent)) seen.set(t.agent, +m[1]); }
+  return [...seen].sort((a, b) => a[1] - b[1]).map(([name]) => ({ name, role: `parallel copy of ${n.name}`, department: n.department, extra: "copy" }));
+}
+const hireNode = h => ({ name: h.name, role: h.role, department: tasks.find(t => t.agent === h.name)?.department, extra: "hired" });
+function withExtras(n, cls = "") {  // a person, then their parallel copies
+  const frag = document.createDocumentFragment(); frag.append(onode(n, cls));
+  const cs = copiesOf(n);
+  if (cs.length) { const c = el("div", "copies"); cs.forEach(x => c.append(onode(x))); frag.append(c); }
+  return frag;
+}
 function onode(n, cls = "") {
   const b = el("button", `onode ${cls}`); b.style.setProperty("--c", color(n.department));
-  if (!inRun(n)) b.classList.add("excluded");
-  b.innerHTML = `<div class="avatar">${esc(initials(n.name))}</div><div class="who"><div class="n">${esc(n.name)}</div><div class="r">${esc(n.role)}</div></div>`;
+  const live = n.extra || inRun(n);
+  if (!live) b.classList.add("excluded");
+  const num = n.name.match(/^(.*) #(\d+)$/), ini = num ? initials(num[1]).slice(0, 2) + num[2] : initials(n.name);
+  b.innerHTML = `<div class="avatar">${esc(ini)}</div><div class="who"><div class="n">${esc(n.name)}</div><div class="r">${esc(n.role)}</div>${n.extra === "hired" ? `<div class="kind">hired this run</div>` : ""}</div>`;
   if (pay[n.name]) b.querySelector(".who").append(el("div", "tok", `${fmtTok(pay[n.name])} tokens`));
-  if (inRun(n)) b.append(chip(state(n.name)));
-  b.setAttribute("aria-label", `${n.name}, ${inRun(n) ? state(n.name).label : "not in this run"}${pay[n.name] ? `, ${pay[n.name]} tokens` : ""}`);
+  if (live) b.append(chip(state(n.name)));
+  b.setAttribute("aria-label", `${n.name}, ${live ? state(n.name).label : "not in this run"}${pay[n.name] ? `, ${pay[n.name]} tokens` : ""}`);
   b.onclick = () => jumpTo(n.name);
   return b;
 }
@@ -661,7 +702,13 @@ function renderOrg() {
   const box = $("org"); box.replaceChildren();
   if (!org.nodes.length) { box.append(el("div", "empty", "This YAML has no roles.")); return; }
   const top = org.top && nodeBy(org.top);
-  if (top) { const t = el("div", "org-top"); t.append(onode(top, "ceo")); box.append(t); }
+  if (tasks.some(t => t.parent != null)) {
+    const bar = el("div", "orgbar"), a = el("button", "ghost", "Open all teams"), z = el("button", "ghost", "Fold all teams");
+    a.onclick = () => foldAll(true); z.onclick = () => foldAll(false); bar.append(a, z); box.append(bar);
+  }
+  if (top) { const t = el("div", "org-top"); t.append(withExtras(top, "ceo")); box.append(t); }
+  const placed = new Set();
+  const hiresFor = n => hires.filter(h => h.manager === n.name || copyRe(n.name).test(h.manager)).map(h => (placed.add(h.name), hireNode(h)));
   const grid = el("div", "org-depts"); if (!top) grid.style.borderTop = "0";
   const groups = top ? depts : ["Team"];
   for (const d of groups) {
@@ -669,21 +716,127 @@ function renderOrg() {
     const members = top ? org.nodes.filter(n => n.department === d) : org.nodes;
     const card = el("div", "dept"); card.style.setProperty("--c", color(top ? d : null));
     if (top && !selected.has(d)) card.classList.add("off");
+    const extras = members.flatMap(copiesOf).length + hires.filter(h => members.some(m => m.name === h.manager)).length;
     const counts = members.filter(inRun).length;
-    const spent = members.reduce((a, m) => a + (pay[m.name] || 0), 0);
-    card.append(el("div", "dept-name", `${esc(d)}<span>${counts}/${members.length} in run${spent ? ` · <span class="tok">${fmtTok(spent)} tok</span>` : ""}</span>`));
+    const spent = members.reduce((a, m) => a + (pay[m.name] || 0) + copiesOf(m).reduce((x, c) => x + (pay[c.name] || 0), 0), 0);
+    card.append(el("div", "dept-name", `${esc(d)}<span>${counts}/${members.length} in run${extras ? ` · +${extras} extra` : ""}${spent ? ` · <span class="tok">${fmtTok(spent)} tok</span>` : ""}</span>`));
     for (const h of heads) {
-      card.append(onode(h));
-      const team = h.manages.map(nodeBy).filter(Boolean);
-      if (team.length) {
-        const t = el("div", "team"); team.forEach(m => t.append(onode(m)));
-        if (lite && inRun(h)) t.append(el("div", "tempty", `Lite mode: ${esc(h.name)} does this team's work`));
-        card.append(t);
-      }
+      // the head, then each parallel copy of the head: each folds open to show who worked for it
+      card.append(teamGroup(h, [...h.manages.map(nodeBy).filter(Boolean), ...hiresFor(h)]));
+      copiesOf(h).forEach(c => card.append(teamGroup(c, [])));
     }
     grid.append(card);
   }
+  const rest = hires.filter(h => !placed.has(h.name));
+  if (rest.length) {
+    const card = el("div", "dept"); card.append(el("div", "dept-name", `Hired this run<span>${rest.length}</span>`));
+    rest.forEach(h => card.append(withExtras(hireNode(h)))); grid.append(card);
+  }
   box.append(grid);
+}
+
+// A manager (a head, or a copy of one) that folds open to the people who took tasks from it, with how many.
+const orgOpen = {};  // manager name -> open or closed, as you left it
+function personNode(name) {
+  const n = nodeByName(name); if (n) return n;
+  const h = hires.find(x => x.name === name); if (h) return hireNode(h);
+  const base = org.nodes.find(x => copyRe(x.name).test(name)) || hires.map(hireNode).find(x => copyRe(x.name).test(name));
+  const t = tasks.find(x => x.agent === name);
+  return { name, role: base ? `parallel copy of ${base.name}` : (t?.role || ""), department: base?.department || t?.department, extra: "copy" };
+}
+function workedFor(mgr) {  // agent -> tasks it got from mgr
+  const out = new Map();
+  for (const t of tasks) { const p = t.parent != null && taskById(t.parent); if (p && p.agent === mgr) out.set(t.agent, (out.get(t.agent) || 0) + 1); }
+  return out;
+}
+function teamGroup(mgr, yamlTeam) {
+  const worked = workedFor(mgr.name), wrap = el("div", "grp");
+  const people = [...worked.keys()].map(personNode);
+  yamlTeam.filter(m => !worked.has(m.name)).forEach(m => people.push(m));  // in the team, not handed work yet
+  const node = onode(mgr);
+  if (!people.length) { wrap.append(node); return wrap; }
+  const active = st => ["working", "waiting", "approval"].includes(st.s);
+  const busy = active(state(mgr.name)) || [...worked.keys()].some(n => active(state(n)));
+  const open = orgOpen[mgr.name] ?? (busy || !mgr.extra);  // copies start folded unless busy
+  const nWork = [...worked.values()].reduce((a, b) => a + b, 0);
+  const tog = el("button", "tog", `<span class="chev">${open ? "▾" : "▸"}</span>${worked.size ? `${worked.size} agent${worked.size > 1 ? "s" : ""} · ${nWork} task${nWork > 1 ? "s" : ""}` : `${people.length} in team`}${[...worked.keys()].some(n => active(state(n))) ? ` · <b>${[...worked.keys()].filter(n => active(state(n))).length} working</b>` : ""}`);
+  tog.setAttribute("aria-expanded", open); tog.title = open ? "Fold this team" : `Show who worked for ${mgr.name}`;
+  const team = el("div", "team"); team.hidden = !open;
+  for (const p of people) {
+    const b = onode(p), n = worked.get(p.name);
+    if (n) b.querySelector(".who").append(el("div", "kind", `${n} task${n > 1 ? "s" : ""} from ${esc(mgr.name)}`));
+    else if (!p.extra) b.querySelector(".who").append(el("div", "kind", "no work from this manager yet"));
+    team.append(b);
+  }
+  if (lite && inRun(mgr)) team.append(el("div", "tempty", `Lite mode: ${esc(mgr.name)} does this team's work`));
+  tog.onclick = () => { orgOpen[mgr.name] = team.hidden; renderOrg(); };
+  wrap.append(node, tog, team);
+  return wrap;
+}
+function foldAll(open) { org.nodes.forEach(n => { orgOpen[n.name] = open; copiesOf(n).forEach(c => orgOpen[c.name] = open); }); renderOrg(); }
+
+// ---------- agents: who ran, who is running, for how long ----------
+let agentSort = { key: "busy", dir: -1 };
+function busyMs(list, now) {  // time with at least one task open (overlapping tasks counted once)
+  const iv = list.map(t => [t.t, t.end || now]).sort((a, b) => a[0] - b[0]);
+  let total = 0, cs = null, ce = null;
+  for (const [s, e] of iv) { if (cs === null || s > ce) { if (cs !== null) total += ce - cs; cs = s; ce = e; } else ce = Math.max(ce, e); }
+  return cs === null ? 0 : total + ce - cs;
+}
+function agentRows() {
+  const now = runActive ? Date.now() : (lastTs || Date.now()), by = new Map();
+  for (const t of tasks) { if (!by.has(t.agent)) by.set(t.agent, []); by.get(t.agent).push(t); }
+  const hired = new Set(hires.map(h => h.name));
+  return [...by].map(([name, list]) => {
+    const base = org.nodes.find(n => copyRe(n.name).test(name)) || null, h = hires.find(x => name === x.name || copyRe(x.name).test(name));
+    const kind = nodeByName(name) ? "org chart" : base ? `copy of ${base.name}` : h ? (hired.has(name) ? "hired" : `copy of ${h.name}`) : "other";
+    const working = list.filter(t => t.status === "working").length;
+    return { name, role: list[0].role || "", department: list[0].department, kind, working,
+      tasks: list.length, failed: list.filter(t => t.status === "failed").length,
+      busy: busyMs(list, now), first: Math.min(...list.map(t => t.t)), last: working ? now : Math.max(...list.map(t => t.end || now)),
+      tokens: pay[name] || 0, st: state(name) };
+  });
+}
+function peakParallel() {
+  const pts = tasks.flatMap(t => [[t.t, 1], [t.end || Infinity, -1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  let cur = 0, peak = 0; for (const [, d] of pts) { cur += d; peak = Math.max(peak, cur); } return peak;
+}
+const clock = d => new Date(d).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const dur = ms => { const s = Math.round(ms / 1000), h = Math.floor(s / 3600); return h ? `${h}h ${String(Math.floor(s % 3600 / 60)).padStart(2, "0")}m` : fmtTime(s); };
+function renderAgents() {
+  const box = $("agents"); box.replaceChildren();
+  if (!tasks.length) { box.append(el("div", "empty", "<div class='big'>No agents have run yet</div>Every agent that takes a task, including parallel copies and new hires, is listed here.")); return; }
+  const rows = agentRows(), running = rows.filter(r => r.working);
+  const stats = [
+    [rows.length, "agents ran"], [running.length, "running now"], [tasks.filter(t => t.status === "working").length, "tasks open now"],
+    [rows.filter(r => r.kind.startsWith("copy")).length, "parallel copies"], [rows.filter(r => r.kind === "hired").length, "hired this run"],
+    [peakParallel(), "most at once"], [tasks.length, "tasks in all"], [tasks.filter(t => t.status === "failed").length, "tasks failed"],
+    [dur(rows.reduce((a, r) => a + r.busy, 0)), "agent time in all"],
+  ];
+  const sg = el("div", "astats"); stats.forEach(([v, l]) => sg.append(el("div", "astat", `<b>${esc(String(v))}</b><span>${l}</span>`))); box.append(sg);
+  box.append(el("div", "hint", "<b>Time busy</b>: time with at least one task open; tasks that overlap count once. For a head it includes waiting on their team. Click a column to sort, a row to see that agent's work."));
+  const cols = [["name", "Agent"], ["kind", "Kind"], ["st", "Status"], ["tasks", "Tasks", 1], ["busy", "Time busy", 1], ["first", "First start", 1], ["last", "Last active", 1], ["tokens", "Tokens", 1]];
+  const val = (r, k) => k === "st" ? (r.working ? 0 : 1) : r[k];
+  rows.sort((a, b) => (b.working > 0) - (a.working > 0) || (val(a, agentSort.key) > val(b, agentSort.key) ? 1 : val(a, agentSort.key) < val(b, agentSort.key) ? -1 : 0) * agentSort.dir);
+  const tb = el("table", "atable"), head = el("tr");
+  cols.forEach(([k, label, num]) => {
+    const th = el("th", num ? "num" : "", esc(label) + (agentSort.key === k ? (agentSort.dir < 0 ? " ↓" : " ↑") : ""));
+    th.onclick = () => { agentSort = { key: k, dir: agentSort.key === k ? -agentSort.dir : (num ? -1 : 1) }; renderAgents(); };
+    head.append(th);
+  });
+  const thead = el("thead"); thead.append(head); tb.append(thead);
+  const body = el("tbody");
+  for (const r of rows) {
+    const tr = el("tr"); tr.style.setProperty("--c", color(r.department));
+    tr.innerHTML = `<td><div class="ag"><i></i><div>${esc(r.name)}<div class="sub">${esc(r.role)}</div></div></div></td>
+      <td class="sub">${esc(r.kind)}</td><td></td>
+      <td class="num">${r.tasks}${r.failed ? ` <span class="sub">(${r.failed} failed)</span>` : ""}</td>
+      <td class="num">${dur(r.busy)}</td><td class="num">${clock(r.first)}</td><td class="num">${r.working ? "now" : clock(r.last)}</td>
+      <td class="num">${r.tokens ? fmtTok(r.tokens) : "–"}</td>`;
+    tr.children[2].append(chip({ ...r.st, n: 0 }));
+    tr.onclick = () => jumpTo(r.name); body.append(tr);
+  }
+  tb.append(body); const w = el("div", "awrap"); w.append(tb); box.append(w);
 }
 function trow(o) {
   const r = el("div", "trow"); r.style.setProperty("--c", color(o.department));
@@ -732,8 +885,12 @@ function renderCounts() {
   const spent = Object.values(pay).reduce((a, b) => a + b, 0);
   $("sTokens").textContent = spent ? fmtTok(spent) : "–";
   $("tPending").textContent = working + (runStarted ? queued : 0) + (awaiting ? 1 : 0);
+  $("tAgents").textContent = new Set(tasks.map(t => t.agent)).size;
 }
-function renderAll() { renderOrg(); if (!$("tasksView").hidden || running) renderTasks(); renderCounts(); }
+function renderNow() { renderOrg(); if (!$("tasksView").hidden || running) renderTasks(); if (!$("agentsView").hidden) renderAgents(); renderCounts(); }
+// A saved run replays thousands of events: draw once per frame, not once per event, or the page freezes.
+let renderQueued = false;
+function renderAll() { if (renderQueued) return; renderQueued = true; requestAnimationFrame(() => { renderQueued = false; renderNow(); }); }
 function jumpTo(name, id) {
   const t = id ? taskById(id) : tasks.filter(x => x.agent === name).pop();
   if (!t || !cards[t.id]) return;
@@ -807,7 +964,9 @@ function onFile(ev) {
 }
 
 // ---------- files ----------
-function renderFiles() {
+let filesQueued = false;
+function renderFiles() { if (filesQueued) return; filesQueued = true; requestAnimationFrame(() => { filesQueued = false; renderFilesNow(); }); }
+function renderFilesNow() {
   const list = $("flist"); list.replaceChildren();
   $("sFiles").textContent = $("tFiles").textContent = fileSet.size;
   if (!fileSet.size) { list.append(el("div", "hint", "No files yet.")); return; }
@@ -864,7 +1023,7 @@ const tsMs = ev => ev && ev.ts ? ev.ts * 1000 : Date.now();
 function resetView() {
   $("tree").replaceChildren(); for (const k in cards) delete cards[k];
   $("summaryBody").replaceChildren(); $("summaryEmpty").hidden = false; $("emptyState").hidden = false;
-  tasks = []; pay = {}; awaiting = null; runStarted = true; $("approvalBar").hidden = true; document.title = "Agentic C-Suite";
+  tasks = []; pay = {}; hires = []; awaiting = null; runStarted = true; $("approvalBar").hidden = true; document.title = "Agentic C-Suite";
   firstTs = lastTs = null;
 }
 function setRunning(on) {
@@ -893,6 +1052,7 @@ function handle(ev) {
   else if (ev.type === "final") { showSummary(ev.text, "final", "Approved by you"); setStatus("Done · approved", "ok"); showTab("summary"); }
   else if (ev.type === "status") setStatus(ev.text, "run");
   else if (ev.type === "hired") {
+    if (!hires.some(h => h.name === ev.name)) hires.push({ name: ev.name, role: ev.role, manager: ev.manager, t: tsMs(ev) });
     divider(`${ev.hired_by || "HR"} hired ${ev.name} (${ev.role}) for ${ev.manager}`);
     setStatus(`New team member: ${ev.name} joins ${ev.manager}'s team`, "run");
   }
@@ -921,6 +1081,7 @@ async function attach(runId) {
   timer = setInterval(() => {
     if (firstTs) $("sTime").textContent = fmtTime(((runActive ? Date.now() : lastTs) - firstTs) / 1000);
     if (!$("tasksView").hidden) renderTasks();
+    if (!$("agentsView").hidden) renderAgents();
   }, 1000);
   try {
     const r = await fetch(`/stream?run=${encodeURIComponent(runId)}&after=0`);

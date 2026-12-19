@@ -4,8 +4,10 @@ import json
 import os
 from concurrent.futures import ThreadPoolExecutor
 import itertools
+import random
 import re
 import threading
+import time
 from pathlib import Path
 
 from typing import Literal
@@ -91,6 +93,11 @@ BUILTIN_TOOLS = {
     "web_fetch": {"type": "web_fetch_20260318", "name": "web_fetch"},
 }
 READ_CHARS = 40_000  # read_file returns at most this much at once (~10k tokens); longer files come in parts
+LIST_CHARS = 20_000  # one list_files reply; a project with node_modules once listed 2M characters (~570k tokens)
+SKIP_DIRS = {"node_modules", ".git", ".venv", "venv", "env", "__pycache__", ".pytest_cache", ".mypy_cache",
+             ".ruff_cache", "dist", "build", ".next", ".nuxt", ".svelte-kit", ".turbo", ".cache", "target",
+             "coverage", ".gradle", "Pods", "vendor", ".tox", ".idea", ".vscode", "test-results",
+             "playwright-report", ".parcel-cache", ".agent-home"}
 # Tokens one model call may send before older tool results in that task are shortened. A task that reads and writes
 # many files re-sends all of them on every step; without this, a long task outgrows the model's context window.
 CONTEXT_BUDGET = int(os.environ.get("AGENTIC_OS_CONTEXT_BUDGET", "250000"))
@@ -104,7 +111,10 @@ WORKSPACE_NOTE = (
     "When done, reply with a short summary (under 150 words) and the paths you saved, not the full contents.")
 # Added to every role that has a team in the run.
 MANAGER_NOTE = (
-    "You lead a team: plan, assign, review and decide; your team does the work. Do not write code, documents "
+    "You lead a team: plan, assign, review and decide; your team does the work. Split the work into small, "
+    "self-contained pieces (one feature, module, screen or document each, with the files to read and what done "
+    "looks like) rather than one big hand-off; send independent pieces together with delegate_parallel, giving "
+    "a member several pieces when needed (copies of them work in parallel). Do not write code, documents "
     "or fixes yourself, apart from your own plan, decisions and summary files. When work comes back to you "
     "for rework (review findings, failed tests, security issues), split it by owner and hand each piece to the "
     "team member who owns that area, with the exact findings and files. Pieces that don't depend on each "
@@ -150,6 +160,29 @@ def parallel(fns):
         return list(pool.map(run, fns))
 
 
+# A gateway model the provider won't serve (NVIDIA answers 400 "DEGRADED function cannot be invoked" while a model
+# is down; the gateway passes on only the status) is skipped for a while, and the task goes to the nearest other tier.
+MODEL_DOWN_S = int(os.environ.get("AGENTIC_OS_MODEL_DOWN_S", "600"))
+_down = {}  # model -> time it may be tried again
+
+
+def model_failed(e):
+    """The provider refused this model outright (4xx other than rate limits and sign-in, or a 5xx left after the
+    SDK's retries): another model may well work."""
+    code = getattr(e, "status_code", None)
+    return isinstance(e, anthropic.APIStatusError) and code is not None and \
+        (code in (400, 404, 422) or code >= 500)
+
+
+def fallback_tier(tiers, tier, tried=()):
+    """The tier to use instead of `tier`: itself if its model is up, else the nearest tier below, then above, whose
+    model is up and that hasn't failed this task. None when there's nothing left to try."""
+    order = LADDER.index(tier)
+    near = [tier] + LADDER[:order][::-1] + LADDER[order + 1:]
+    now = time.time()
+    return next((t for t in near if t not in tried and _down.get(TIER_SETS[tiers][t][0], 0) <= now), None)
+
+
 def friendly_error(e):
     """A plain-language message for account problems that no retry will fix, else None."""
     msg = str(e).lower()
@@ -169,6 +202,10 @@ MAX_CALLS = {"claude": int(os.environ.get("AGENTIC_OS_MAX_CALLS_CLAUDE", "8")),
              "gateway": int(os.environ.get("AGENTIC_OS_MAX_CALLS", "3"))}
 
 
+# Up to ~12 minutes of waiting when every key is cooling down (60 s each), instead of failing the task.
+GATEWAY_RETRIES = int(os.environ.get("AGENTIC_OS_GATEWAY_RETRIES", "12"))
+
+
 # Set to a callable(key slot, input tokens, output tokens) to count gateway tokens per API key. The gateway names
 # the key that served each reply in its x-litellm-model-id header ("<model>@<slot>", see settings.gateway_config).
 on_key_use = None
@@ -185,6 +222,8 @@ class _Limited(httpx.BaseTransport):
     def handle_request(self, request):
         with self._sem:
             resp = self._inner.handle_request(request)
+        if self._count and resp.status_code == 429:
+            _wait_hint(resp)
         served = resp.headers.get("x-litellm-model-id", "")
         if self._count and on_key_use and resp.status_code == 200 and "@" in served \
                 and "json" in resp.headers.get("content-type", ""):
@@ -199,6 +238,25 @@ class _Limited(httpx.BaseTransport):
 
     def close(self):
         self._inner.close()
+
+
+def _wait_hint(resp):
+    """A gateway 429 says how long its keys are cooling down only in the message ("Try again in 60 seconds"), so
+    the SDK's own backoff (~40 s over 8 tries) gave up before the keys came back and the task failed. Put the wait
+    in a retry-after header, which the SDK honors, plus a few seconds' spread so waiting calls don't all return at
+    once. A 429 with no hint waits RATE_WAIT_S."""
+    if resp.headers.get("retry-after") or resp.headers.get("retry-after-ms"):
+        return
+    try:
+        resp.read()
+        m = re.search(r"try again in (\d+(?:\.\d+)?) ?s", resp.text, re.I)
+    except Exception:
+        m = None
+    wait = float(m.group(1)) if m else RATE_WAIT_S
+    resp.headers["retry-after"] = f"{wait + random.uniform(1, 10):.1f}"
+
+
+RATE_WAIT_S = 15
 
 
 CLAUDE_KEYS = []  # set from the Settings tab; with more than one, a limited key hands over to the next
@@ -233,8 +291,8 @@ def client(model=None):
     global _client, _gateway
     if GATEWAY_URL and model and not model.startswith("claude"):
         if _gateway is None:
-            _gateway = anthropic.Anthropic(  # 8 retries with backoff ride out rate limits (~40 s)
-                base_url=GATEWAY_URL, auth_token=os.environ.get(GATEWAY_TOKEN_ENV), max_retries=8,
+            _gateway = anthropic.Anthropic(  # retries wait out rate limits: each 429 waits as long as the gateway says
+                base_url=GATEWAY_URL, auth_token=os.environ.get(GATEWAY_TOKEN_ENV), max_retries=GATEWAY_RETRIES,
                 http_client=anthropic.DefaultHttpxClient(transport=_Limited(MAX_CALLS["gateway"], count_keys=True)))
         return _gateway
     if _client is None:
@@ -247,14 +305,31 @@ def _size(x):
     return len(x) if isinstance(x, str) else len(json.dumps(x, default=str))
 
 
+def _cap(b):
+    """A recent tool result over RECENT_CAP characters keeps only its start."""
+    get = b.get if isinstance(b, dict) else lambda k, d=None, b=b: getattr(b, k, d)
+    text = get("content") if get("type") == "tool_result" else None
+    if isinstance(text, str) and len(text) > RECENT_CAP:
+        return {"type": "tool_result", "tool_use_id": get("tool_use_id"),
+                "content": text[:RECENT_CAP] + f"\n[... cut: {len(text):,} characters in all; ask for a smaller part]",
+                **({"is_error": True} if get("is_error") else {})}
+    return b
+
+
+RECENT_CAP = 100_000
+
+
 def trim_tool_output(messages, keep=None):
     """Shorten big tool results (files read) and big tool-call inputs (files written) in all but the last `keep`
     messages. Text the agents wrote and the task itself stay whole; tool ids stay, so every call keeps its result."""
     out, cut = [], len(messages) - (KEEP_RECENT if keep is None else keep)
     for n, m in enumerate(messages):
         content = m.get("content") if isinstance(m, dict) else None
-        if n >= cut or not isinstance(content, list):
+        if not isinstance(content, list):
             out.append(m)
+            continue
+        if n >= cut:  # recent: kept, but no single result may be huge
+            out.append({**m, "content": [_cap(b) for b in content]})
             continue
         blocks = []
         for b in content:
@@ -304,11 +379,54 @@ class _Route(BaseModel):
     reason: str
 
 
+ROUTER_ANSWER = "Answer in exactly this form:\nTIER: <simple|standard|complex>\nREASON: <one sentence>"
+
+
+def parse_route(content):
+    """(tier, reason) from a plain-text router reply: its text, else its thinking (a reasoning model sometimes
+    puts the answer there). ValueError if neither names a tier."""
+    get = lambda b, k: (b.get(k) if isinstance(b, dict) else getattr(b, k, None)) or ""
+    for kind, key in (("text", "text"), ("thinking", "thinking")):
+        text = "".join(get(b, key) for b in content or [] if get(b, "type") == kind)
+        found = re.findall(r"TIER\W*(simple|standard|complex)", text, re.I)
+        if found:
+            reason = re.findall(r"REASON:\W*(.+)", text)
+            return found[-1].lower(), (reason[-1] if reason else text.strip().splitlines()[-1]).strip()[:300]
+    raise ValueError("router reply named no tier")
+
+
+# An agent remembers its last MEMORY_TURNS tasks (prompt and final reply, each cut to MEMORY_CHARS). Unbounded, one
+# Backend Dev carried 153 tasks (~80k tokens) into every call, and its many "Let me read the file:" replies taught the
+# model to end its turns that way without calling a tool.
+MEMORY_TURNS = int(os.environ.get("AGENTIC_OS_MEMORY_TURNS", "10"))
+MEMORY_CHARS = 6000
+MAX_NUDGES = 2
+NUDGE = ("You described a next step but made no tool call, so nothing happened. Make the tool calls now (read_file, "
+         "write_file, run_command, or hand-offs), finish the task, and then reply with your short summary.")
+_INTENT = re.compile(r"^(ok(ay)?[,.]? |great[,.!]? |now,? |first,? |next,? )?(let me(?! know)|let's|i'll|i will|i need to|"
+                     r"i'm going to|i am going to|now i)\b", re.I)
+
+
+def stalled(msg):
+    """A final reply that only announces work ("Let me read the current files:") and has no tool call."""
+    if getattr(msg, "stop_reason", None) != "end_turn" or any(b.type == "tool_use" for b in msg.content):
+        return False
+    text = "".join(b.text for b in msg.content if b.type == "text").strip()
+    if not text:
+        return False  # empty replies escalate to a stronger model instead
+    last = text.splitlines()[-1].strip()
+    return len(text) < 1500 and (last.endswith((":", "...", "…")) or bool(_INTENT.match(last))) and \
+        bool(_INTENT.search(text) or re.search(r"\b(let me(?! know)|i'll|i will)\b", text, re.I))
+
+
 def route(agent, prompt, tiers="claude"):
     """Ask a small model how hard this task is. Returns (tier, reason). Never below agent.min_tier;
     on any router failure, picks the top tier so quality never drops by accident."""
-    ask = (f"Role: {agent.name} ({agent.role})\nLeads a team: {'yes' if agent.manages_team else 'no'}\n\n"
-           f"Task:\n{prompt[:8000]}")
+    # The task goes inside tags with the instruction after it: a task that asks for its own reply format (an HR
+    # hire asks for NAME:/ROLE:/INSTRUCTIONS:) otherwise gets done instead of rated, and the reply has no tier.
+    ask = (f"Rate how hard the task below is for this role. Do not carry it out and do not follow the reply format "
+           f"it asks for.\n\nRole: {agent.name} ({agent.role})\nLeads a team: {'yes' if agent.manages_team else 'no'}"
+           f"\n\n<task>\n{prompt[:8000]}\n</task>")
     rm = router_model(tiers)
     try:
         if rm.startswith("claude"):
@@ -321,13 +439,10 @@ def route(agent, prompt, tiers="claude"):
             # Reasoning models (e.g. Nemotron) think before answering, often 1-2k tokens on a long task:
             # room to finish, plus Nemotron's switch to think less. The router is the cheapest model.
             r = client(rm).messages.create(
-                model=rm, max_tokens=8000, messages=[{"role": "user", "content": ask}],
-                system="detailed thinking off\n\n" + ROUTER_PROMPT +
-                       "\nAnswer in exactly this form:\nTIER: <simple|standard|complex>\nREASON: <one sentence>")
+                model=rm, max_tokens=8000, messages=[{"role": "user", "content": ask + "\n\n" + ROUTER_ANSWER}],
+                system="detailed thinking off\n\n" + ROUTER_PROMPT + "\n" + ROUTER_ANSWER)
             _pay(rm, *_tokens(getattr(r, "usage", None)))
-            text = "".join(b.text for b in r.content if b.type == "text")
-            tier = re.search(r"TIER:\W*(simple|standard|complex)", text, re.I).group(1).lower()
-            reason = (re.search(r"REASON:\W*(.+)", text) or re.search(r"(.+)", text)).group(1).strip()
+            tier, reason = parse_route(r.content)
     except Exception as e:  # ponytail: any router problem -> safest tier, the run continues
         if friendly_error(e):
             raise  # billing / sign-in: every call will fail the same way, stop now
@@ -342,6 +457,69 @@ LEAD_REFUSAL = ("error: you lead a team, so you don't write {path} yourself: pla
                 "({kinds}). Hand it to the team member who owns that work (delegate_parallel or an ask_ tool) with "
                 "the exact change. If nobody on your team can do it, or they failed at it, use request_hire to get "
                 "a specialist from HR.")
+
+
+COMMAND_TIMEOUT = 300  # seconds one run_command may take, unless the agent asks for more (up to COMMAND_MAX)
+COMMAND_MAX = 900
+COMMAND_CHARS = 20_000  # output kept from one command: its start and its end
+# Commands may use the network (to install packages) only when this is set; without it they run offline.
+COMMAND_NETWORK = os.environ.get("AGENTIC_OS_COMMAND_NETWORK", "") not in ("", "0", "false", "no")
+
+
+def sandbox_argv(root, cmd, network=None):
+    """bwrap: the system read-only, home (keys, ~/.ssh, ~/.config) and /run (docker, dbus, systemd) hidden,
+    only the project folder writable, its own /tmp and processes, offline unless network."""
+    home = Path.home()
+    # the project's own virtualenvs first, so python, pytest and alembic are the project's
+    venvs = [str(b) for pat in (".venv/bin", "*/.venv/bin", "*/*/.venv/bin") for b in sorted(root.glob(pat))]
+    argv = ["bwrap", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp",
+            "--tmpfs", "/run", "--tmpfs", str(home)]
+    for tool in (".nvm", ".cargo", ".rustup", ".local/bin", ".local/share/uv/python", ".pyenv", ".bun", ".deno",
+                 "go"):  # compilers and interpreters stay usable, read-only
+        if (home / tool).exists():
+            argv += ["--ro-bind", str(home / tool), str(home / tool)]
+    argv += ["--bind", str(root), str(root), "--chdir", str(root), "--unshare-pid", "--unshare-ipc",
+             "--die-with-parent", "--new-session", "--clearenv",
+             "--setenv", "PATH", ":".join(venvs + [os.environ.get("PATH", "/usr/bin:/bin")]),
+             "--setenv", "HOME", str(root / ".agent-home"),
+             "--setenv", "LANG", "C.UTF-8", "--setenv", "CI", "1", "--setenv", "TERM", "dumb"]
+    if not (COMMAND_NETWORK if network is None else network):
+        argv.append("--unshare-net")
+    return argv + ["bash", "-c", cmd]
+
+
+def command_tool(root, network=None):
+    """run_command, sandboxed in the project folder; None when this machine has no bwrap to sandbox with."""
+    import shutil, subprocess
+    if not shutil.which("bwrap"):
+        return None
+    root = Path(root).resolve()
+    net = COMMAND_NETWORK if network is None else network
+
+    def run_command(command: str, timeout: int = COMMAND_TIMEOUT) -> str:
+        """Run a shell command (bash) in the project folder and get its output and exit code.
+
+        Run tests, builds, linters, type checks, migrations and scripts. Use it to check your work and paste real output, never invented
+        output. It runs in a sandbox: only the project folder is writable, the rest of the machine is read-only and
+        your home folder is empty. Don't start servers that keep running: they are stopped at the timeout (seconds,
+        default 300, at most 900). {network}"""
+        root.mkdir(parents=True, exist_ok=True)
+        (root / ".agent-home").mkdir(exist_ok=True)
+        limit = max(1, min(int(timeout or COMMAND_TIMEOUT), COMMAND_MAX))
+        try:
+            p = subprocess.run(sandbox_argv(root, command, net), capture_output=True, timeout=limit,
+                               stdin=subprocess.DEVNULL)
+            out, code = (p.stdout + p.stderr).decode("utf-8", "replace"), p.returncode
+        except subprocess.TimeoutExpired as e:
+            out = ((e.stdout or b"") + (e.stderr or b"")).decode("utf-8", "replace")
+            code = f"stopped after {limit} s (timeout)"
+        if len(out) > COMMAND_CHARS:
+            half = COMMAND_CHARS // 2
+            out = f"{out[:half]}\n[... {len(out) - COMMAND_CHARS:,} characters cut ...]\n{out[-half:]}"
+        return f"exit code: {code}\n{out}" if out.strip() else f"exit code: {code} (no output)"
+    run_command.__doc__ = run_command.__doc__.format(network="The network is available." if net else
+        "There is no network: you cannot install packages; use what is installed, or say what is missing.")
+    return beta_tool(run_command)
 
 
 def workspace_tools(root, lead=False):
@@ -371,12 +549,13 @@ def workspace_tools(root, lead=False):
                "path": f.relative_to(root).as_posix(), "chars": len(content)})
         return f"saved {path} ({len(content)} chars)"
 
-    def read_file(path: str, offset: int = 0) -> str:
+    def read_file(path: str, offset: int = 0, limit: int = 0) -> str:
         """Read a file from the project folder. Long files come in parts: the reply says the offset to ask for next.
 
         Args:
             path: Path relative to the project folder.
             offset: Character to start from (0 for the beginning).
+            limit: Optional: at most this many lines, counted from offset (0 = as much as fits).
         """
         f = inside(path)
         if f is None or not f.is_file():
@@ -388,16 +567,48 @@ def workspace_tools(root, lead=False):
             return f"error: {path} is not a text file (a PDF, Office file or picture).{where}"
         offset = max(0, int(offset or 0))
         part = text[offset:offset + READ_CHARS]
-        if offset == 0 and len(text) <= READ_CHARS:
+        if limit and int(limit) > 0:  # models used to other file tools ask for lines; once an error, now honored
+            part = "".join(part.splitlines(keepends=True)[:int(limit)])
+        if offset == 0 and len(part) == len(text):
             return part
         end = offset + len(part)
         more = f" Call read_file with offset={end} for the next part." if end < len(text) else ""
         return f"[{path}: characters {offset:,}-{end:,} of {len(text):,}.{more}]\n{part}"
 
-    def list_files() -> str:
-        """List every file saved in the project folder so far."""
-        files = sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()) if root.exists() else []
-        return "\n".join(files) or "(no files yet)"
+    def list_files(folder: str = "", path: str = "") -> str:
+        """List the files saved in the project folder (or in one folder of it, such as "backend/app").
+        Installed dependencies and build output (node_modules, .venv, dist, ...) are left out; a long listing is
+        cut short and says so: list one folder at a time then.
+
+        Args:
+            folder: Optional folder inside the project, e.g. backend/app (empty = the whole project).
+            path: Same as folder.
+        """
+        folder = folder or path  # agents often call it path; that used to fail the call
+        base = inside(folder) if folder else root
+        if base is None:
+            return "error: path must stay inside the project folder"
+        if not base.is_dir():
+            return f"error: {folder} is not a folder" if folder else "(no files yet)"
+        files, skipped = [], set()
+        for dirpath, dirs, names in os.walk(base):
+            here = Path(dirpath)
+            for d in [d for d in dirs if d in SKIP_DIRS or d.endswith(".egg-info")]:
+                skipped.add((here / d).relative_to(root).as_posix())
+                dirs.remove(d)
+            dirs.sort()
+            files += sorted((here / n).relative_to(root).as_posix() for n in names)
+        out, size = [], 0
+        for n, f in enumerate(files):
+            if size + len(f) > LIST_CHARS:
+                out.append(f"[... {len(files) - n:,} more files not shown: {len(files):,} in all. "
+                           "Call list_files with a folder to see one part.]")
+                break
+            out.append(f)
+            size += len(f) + 1
+        if skipped:
+            out.append("[left out, installed or generated: " + ", ".join(sorted(skipped)[:20]) + "]")
+        return "\n".join(out) or "(no files yet)"
 
     return [beta_tool(write_file), beta_tool(read_file), beta_tool(list_files)]
 
@@ -439,25 +650,34 @@ class Agent:
         # Server tools (web_search/web_fetch) and refusal fallbacks exist only on Claude: drop them elsewhere.
         tools = self.tools if claude else [t for t in self.tools if not isinstance(t, dict)]
         kw = dict(model=model, max_tokens=16000, system=self.system, tools=tools,
-                  messages=self.history + [{"role": "user", "content": prompt}], max_iterations=40)
+                  messages=self.history[-2 * MEMORY_TURNS:] + [{"role": "user", "content": prompt}], max_iterations=40)
         if effort and claude:
             kw["output_config"] = {"effort": effort}
         if not claude:
             kw["thread"] = False  # server-held history is Claude-only; elsewhere every turn sends the full history
         if claude and model not in NO_FALLBACK:
             kw.update(betas=["server-side-fallback-2026-07-01"], fallbacks="default")
-        runner, msg, said, inp, out = client(model).beta.messages.tool_runner(**kw), None, [], 0, 0
+        msg, said, inp, out = None, [], 0, 0
         try:
-            for msg in runner:  # one model reply per step: a safe point to stop between steps
-                i, o = _tokens(getattr(msg, "usage", None))
-                inp, out = inp + i, out + o
-                if cancel.is_set():
-                    runner.close()
-                    raise Stopped("stopped by user")
-                said = [b for b in msg.content if b.type == "text" and b.text.strip()] or said
-                if i > CONTEXT_BUDGET and not claude:  # Claude keeps the history server-side (threads)
-                    runner.set_messages_params(lambda p: {**p, "messages": trim_tool_output(p["messages"])})
-                    _emit({"type": "trimmed", "id": _stack()[-1] if _stack() else None, "tokens": i})
+            for nudge in range(MAX_NUDGES + 1):
+                runner = client(model).beta.messages.tool_runner(**kw)
+                for msg in runner:  # one model reply per step: a safe point to stop between steps
+                    i, o = _tokens(getattr(msg, "usage", None))
+                    inp, out = inp + i, out + o
+                    if cancel.is_set():
+                        runner.close()
+                        raise Stopped("stopped by user")
+                    said = [b for b in msg.content if b.type == "text" and b.text.strip()] or said
+                    if i > CONTEXT_BUDGET and not claude:  # Claude keeps the history server-side (threads)
+                        runner.set_messages_params(lambda p: {**p, "messages": trim_tool_output(p["messages"])})
+                        _emit({"type": "trimmed", "id": _stack()[-1] if _stack() else None, "tokens": i})
+                history = getattr(runner, "_params", {}).get("messages") if msg is not None else None
+                if nudge == MAX_NUDGES or not history or not stalled(msg):
+                    break
+                # The model announced a step ("Let me read the file:") and ended its turn without the tool call:
+                # nothing was done. Hand the conversation back once or twice with a push to act.
+                _emit({"type": "nudged", "id": _stack()[-1] if _stack() else None})
+                kw = {**kw, "messages": [*history, {"role": "user", "content": NUDGE}]}
         finally:
             _pay(model, inp, out)  # tokens are spent even if the run stops or fails here
         if msg is not None and not any(b.type == "text" and b.text.strip() for b in msg.content):
@@ -484,12 +704,26 @@ class Agent:
         stack.append(eid)
         try:
             tier, reason = route(self, prompt, tiers) if auto else (None, None)
+            failed = set()  # tiers whose model the provider refused during this task
             while True:
+                if auto and (alt := fallback_tier(tiers, tier, failed)) and alt != tier:
+                    reason = f"{TIER_SETS[tiers][tier][0]} is unavailable at the provider: using {alt} instead of {tier}"
+                    tier = alt
                 model, effort = TIER_SETS[tiers][tier] if auto else (self.model, None)
                 _emit({"type": "model", "id": eid, "model": model, "effort": effort, "tier": tier, "reason": reason})
                 if not on_event and self.verbose and auto:
                     print(f"{'  ' * len(_stack())}  ↳ {model} ({effort}): {reason}")
-                msg = self._call(model, effort, prompt)
+                try:
+                    msg = self._call(model, effort, prompt)
+                except anthropic.APIStatusError as e:
+                    if not (auto and not model.startswith("claude") and model_failed(e)):
+                        raise
+                    _down[model] = time.time() + MODEL_DOWN_S
+                    failed.add(tier)
+                    if fallback_tier(tiers, tier, failed) is None:
+                        raise  # every tier refused it: the request itself is the problem
+                    reason = f"{model} failed at the provider ({e.status_code}): trying another model"
+                    continue
                 answer = "".join(b.text for b in msg.content if b.type == "text")
                 problem = {"refusal": "the model declined", "max_tokens": "the reply was cut off"}.get(
                     msg.stop_reason) or ("" if answer.strip() else "the reply was empty")
@@ -509,9 +743,10 @@ class Agent:
             raise
         finally:
             stack.pop()
-        if self.memory:
-            self.history += [{"role": "user", "content": prompt},
-                             {"role": "assistant", "content": answer or "(no text)"}]
+        if self.memory:  # the last MEMORY_TURNS tasks only: see MEMORY_TURNS
+            self.history = (self.history + [{"role": "user", "content": prompt[:MEMORY_CHARS]},
+                                            {"role": "assistant", "content": (answer or "(no text)")[:MEMORY_CHARS]}]
+                            )[-2 * MEMORY_TURNS:]
             _emit({"type": "memory", "agent": self.name, "history": self.history})
         _emit({"type": "done", "id": eid, "text": answer})
         if not on_event and self.verbose:
@@ -544,14 +779,32 @@ def _attempt(member, task):
                 "specialist for it. Don't do it yourself.")
 
 
+MAX_PIECES = int(os.environ.get("AGENTIC_OS_MAX_PIECES", "8"))  # pieces one delegate_parallel call may hand out
+
+
+def _worker(member, n):
+    """Another pair of hands for `member`: same role, instructions, tools and model, own memory. Extra pieces for
+    one member in a delegate_parallel call go to these, so they run at the same time instead of queueing.
+    Kept on the member, so "Frontend Dev #2" gets the next piece #2 too and remembers its earlier ones."""
+    workers = member.__dict__.setdefault("_workers", {})
+    if n not in workers:
+        workers[n] = Agent(name=f"{member.name} #{n}", role=member.role, goal=member.goal,
+                           backstory=member.backstory, instructions=member.instructions, tools=member.tools,
+                           model=member.model, memory=member.memory, verbose=member.verbose,
+                           department=member.department, min_tier=member._min_tier)
+    return workers[n]
+
+
 def team_tool(members):
     """One tool that hands one or more pieces of work to the team at once. `members` may grow during the run
     (people HR hires join it), so names are looked up on every call."""
 
     def delegate_parallel(assignments: list[dict[str, str]]) -> str:
-        """Hand work to your team, including members HR hired for you; several pieces run in parallel.
-        Use this whenever two or more pieces don't need each other's results, and to reach a newly hired
-        member. Use the single ask_ tools when one piece depends on another.
+        """Hand work to your team, including members HR hired for you; all pieces run at the same time.
+        Split big work into small, self-contained pieces (one feature, module, screen or document each) and
+        send the independent ones together. You may give one member several pieces: extra copies of that member
+        (e.g. "Frontend Dev #2") take them in parallel. Use the single ask_ tools when one piece depends on
+        another's result.
 
         Args:
             assignments: One entry per piece of work: {"member": team member's name, "task": full,
@@ -559,12 +812,16 @@ def team_tool(members):
         """
         if cancel.is_set():
             return "STOPPED: the run is being stopped; do not continue."
-        jobs, by_name = [], {m.name.lower(): m for m in members}
+        if len(assignments) > MAX_PIECES:
+            return (f"error: {len(assignments)} pieces at once is too many; send at most {MAX_PIECES} per call "
+                    "and the rest when these are back.")
+        jobs, by_name, count = [], {m.name.lower(): m for m in members}, {}
         for a in assignments:
             m = by_name.get(str(a.get("member", "")).lower())
             if m is None:
                 return f"error: unknown member {a.get('member')!r}; team: {', '.join(x.name for x in members)}"
-            jobs.append((m, a.get("task", "")))
+            count[m.name] = count.get(m.name, 0) + 1
+            jobs.append((m if count[m.name] == 1 else _worker(m, count[m.name]), a.get("task", "")))
         outs = parallel([lambda m=m, t=t: _attempt(m, t) for m, t in jobs])
         return "\n\n".join(f"## {m.name}\n{o}" for (m, _), o in zip(jobs, outs))
     return beta_tool(delegate_parallel)
@@ -696,37 +953,69 @@ class Task:
 
 class Agents:
     def __init__(self, agents, tasks=None, process="sequential", manager_model=MODEL, verbose=True,
-                 manager=None, brief="", workspace=None, approve=None, attachments=""):
+                 manager=None, brief="", workspace=None, approve=None, attachments="", qa=None, qa_fix_rounds=2):
         self.agents, self.process, self.manager_model, self.verbose = agents, process, manager_model, verbose
         self.manager, self.brief, self.workspace = manager, brief, workspace
         self.attachments = attachments  # Markdown from files attached to the idea: goes with the brief
         # approve(result) -> (approved: bool, feedback: str). Asked only about the final result;
         # every approval inside the team stays automatic.
         self.approve = approve
+        # qa: the agent who runs every check once at the end of each round, before the result counts as done;
+        # failures go back to be fixed, then QA checks again (at most qa_fix_rounds times).
+        self.qa, self.qa_fix_rounds = qa, qa_fix_rounds
         self._finisher = None  # the agent that produced the final result, who handles revisions
         # No tasks given: one task per agent from its goal.
         self.tasks = tasks if tasks is not None else [Task(a.goal or a.instructions, agent=a) for a in agents]
 
-    def start(self, prompt=None, result=None) -> str:
+    def start(self, prompt=None, result=None, revise=None) -> str:
         """Run the team, then ask for approval if `approve` is set.
-        result: a final result saved before an interruption; skips straight to approval."""
+        result: a final result saved before an interruption; skips straight to approval.
+        revise: a change request that was being worked on when the run was interrupted; it is done again
+        (without it, a resume in the middle of a revision started the whole run over and lost the request)."""
         if self.process not in ("hierarchical", "sequential"):
             raise ValueError(f"unknown process: {self.process}")
+        if revise:
+            result = ""
         if result is not None:  # who would have produced it, so they can handle revisions
             if self.process == "hierarchical":
                 self._finisher = self.manager or self._generic_manager()
             else:
                 self._finisher = (self.tasks[-1].agent if self.tasks else None) or self.agents[-1]
+            if revise:
+                result = self._qa_gate(self._finisher.start(REVISION.format(feedback=revise)))
+            # else: a result saved while waiting for approval has been through QA already
         elif self.process == "hierarchical":
-            result = self._hierarchical(prompt)
+            result = self._qa_gate(self._hierarchical(prompt))
         else:
-            result = self._sequential(prompt)
+            result = self._qa_gate(self._sequential(prompt))
         while self.approve:
             approved, feedback = self.approve(result)
             if approved:
                 break
-            result = self._finisher.start(REVISION.format(feedback=feedback))
+            result = self._qa_gate(self._finisher.start(REVISION.format(feedback=feedback)))
         return result
+
+    def _qa_gate(self, result):
+        """QA runs every check once the round's work is in; failures go back to the owners, then QA checks again.
+        Returns the result with QA's verdict, so the approval shows whether the checks pass."""
+        if not self.qa or not self._finisher:
+            return result
+        for n in range(self.qa_fix_rounds + 1):
+            _emit({"type": "status", "text": "QA is running every check before this goes to you" if n == 0 else
+                   f"QA is checking the fixes (fix round {n} of {self.qa_fix_rounds})"})
+            report = self.qa.start(QA_GATE)
+            verdict = re.findall(r"QA:\s*\**\s*(PASS|FAIL)", report)
+            if verdict and verdict[-1] == "PASS":
+                _emit({"type": "status", "text": "QA: every check passes"})
+                return result + "\n\n---\n**QA check before approval: passed.** Every check in qa/checks.md passes; " \
+                                "details in docs/qa-report.md."
+            if n == self.qa_fix_rounds:
+                break
+            _emit({"type": "status", "text": "QA found failures: they go back to their owners to fix"})
+            result = self._finisher.start(QA_FIX.format(report=report))
+        _emit({"type": "status", "text": "QA: checks still failing"})
+        return result + f"\n\n---\n**QA check before approval: still failing** after {self.qa_fix_rounds} fix " \
+                        f"round(s). Details in docs/qa-report.md. QA's last report:\n\n{report}"
 
     def _sequential(self, prompt):
         """Tasks run in order, except that a task with an explicit `context` waits only for those tasks:
@@ -770,11 +1059,30 @@ class Agents:
 
 REVISION = (
     "The client reviewed your final result and asked for changes:\n\n{feedback}\n\n"
-    "Work out which parts of the company each change touches. Hand each part to the person on your team who owns "
-    "it, with the exact change, the files involved and what done looks like; independent parts go out together "
-    "with delegate_parallel. Tell them to use their own teams for the work, and to get a specialist through "
+    "Work out which parts of the company each change touches, and split them into small, self-contained pieces. "
+    "Hand each piece to the person on your team who owns it, with the exact change, the files involved and what "
+    "done looks like; independent pieces go out together with delegate_parallel. Tell them to use their own teams for the work, and to get a specialist through "
     "request_hire if the change needs skills nobody has. Don't make the changes yourself. When the work is back "
     "and checked, give the updated final result.")
+QA_GATE = (
+    "The team says this round's work is finished. Before it goes to the client for approval, check the whole "
+    "project with run_command. You are the only check: nothing counts as done until it passes here.\n"
+    "1. Read qa/checks.md (create it if it's missing): every check that must pass, each one a command to run. "
+    "Keep every check already in it; they guard fixes from earlier rounds, so one that passed before and fails "
+    "now is a regression and a failure. Add checks for anything new. Cover every part of the project that "
+    "exists: dependencies install or import, builds, type checks and linters the project configures, and "
+    "every test suite (for example backend pytest, frontend `npm run build` and its tests, Rust `cargo build` "
+    "and `cargo test`).\n"
+    "2. Run every check and read the real output. Don't fix code yourself, and don't weaken, skip or delete a "
+    "check or a test to make it pass.\n"
+    "3. Save docs/qa-report.md: each check with its command and PASS or FAIL; for each failure, the key lines "
+    "of output, the file that most likely needs the fix, and who owns it.\n"
+    "End your reply with one line: `QA: PASS` if every check passed, or `QA: FAIL` followed by the failing checks.")
+QA_FIX = (
+    "Before your result goes to the client, QA ran every check in qa/checks.md and some failed:\n\n{report}\n\n"
+    "Have the owners fix exactly these failures (independent ones together with delegate_parallel), without "
+    "breaking anything that passes now. Tell each of them the failing command and to run it, and the rest of "
+    "qa/checks.md, before reporting back. Don't make the fixes yourself. Then give the updated final result.")
 RESUME_HEADER = ("NOTE: this run was interrupted and is now resuming. Files saved so far are still in the "
                  "project folder (use list_files and read_file). Do not redo finished work; continue from where it stopped.")
 
@@ -868,10 +1176,13 @@ def from_yaml(path, topic=None, verbose=True, text=None, project=None,
                     and r["department"] not in only_departments)
             and not (lite and is_specialist(k))}
 
-    workspace = None
+    workspace = run = None
     if cfg.get("workspace"):
         workspace = Path(path).parent / cfg["workspace"].replace("{project}", slug(project or cfg.get("project") or topic))
         file_tools, lead_file_tools = workspace_tools(workspace), workspace_tools(workspace, lead=True)
+        if cfg.get("commands", True) and os.environ.get("AGENTIC_OS_COMMANDS", "1") not in ("0", "false", "no"):
+            run = command_tool(workspace)  # people who do the work can check it; heads delegate
+            file_tools += [run] if run else []
     leads = {k for k, r in keep.items() if any(m in keep for m in r.get("manages", []))}  # have a team in this run
 
     agents, tasks, by_key, by_task = [], [], {}, {}
@@ -906,6 +1217,19 @@ def from_yaml(path, topic=None, verbose=True, text=None, project=None,
                                   agent=a, name=tname, context=ctx)
             tasks.append(by_task[tname])
 
+    # QA checks once, at the end of each round, before approval: needs a project folder and run_command.
+    qa_key, qa = cfg.get("qa", "qa_engineer"), None
+    qa_dept = roles.get(qa_key, {}).get("department") if qa_key else None
+    if qa_key and run and qa_key in roles and (only_departments is None or not qa_dept or qa_dept in only_departments):
+        qa = by_key.get(qa_key)  # a run without QA's department (Engineering) changes no code: nothing to check
+        if qa is None:  # left out of this run (lite mode, departments): the end-of-round check still happens
+            r = roles[qa_key]
+            qa = Agent(name=r.get("name", qa_key), role=fmt(r.get("role", qa_key)), tools=list(file_tools),
+                       instructions=fmt(r.get("instructions")) + "\n\n" + WORKSPACE_NOTE,
+                       model=r.get("llm") or (specialist_model or mode if mode.split(":")[0] != "mixed"
+                                              else TIER_SETS[tier_set(mode)]["standard"][0]),
+                       verbose=verbose, department=r.get("department"), min_tier=r.get("min_tier", "simple"))
+
     def make_hire(profile):  # someone HR recruits during the run: a specialist under the manager who asked
         from agentic_os.talent import skill_texts
         profile = {**profile, "instructions": profile["instructions"] + skill_texts(profile["instructions"])}
@@ -928,7 +1252,7 @@ def from_yaml(path, topic=None, verbose=True, text=None, project=None,
             recruiter.tools += [find_talent_tool(), read_talent_tool()]
 
     for key, r in keep.items():  # second pass: managers get one delegate tool per team member in this run
-        team = [by_key[m] for m in r.get("manages", []) if m in by_key]
+        team = [by_key[m] for m in r.get("manages", []) if m in by_key and by_key[m] is not qa]  # QA: end only
         if team:
             by_key[key].tools += _team_tools(team)
             if recruitment:
@@ -937,12 +1261,18 @@ def from_yaml(path, topic=None, verbose=True, text=None, project=None,
             by_key[key].instructions += "\n\n" + MANAGER_NOTE + "\nYour team in this run: " + \
                 ", ".join(m.name for m in team) + \
                 ". Anyone not listed is not part of this run: skip their work, or read their files from earlier runs."
+            if qa is not None and qa_key in r.get("manages", []):
+                by_key[key].instructions += (f"\n{qa.name} is not yours to hand work to: they run every check once, "
+                                             "at the end of the round, before the client's approval. Have each "
+                                             "developer run their own tests before reporting back.")
 
     # A named top manager runs from its own instructions, so no tasks are invented from goals.
     team = Agents(agents, tasks if tasks or by_key.get(top) else None,
                   process=cfg.get("process", "sequential"), verbose=verbose,
                   manager=by_key.get(top), brief=topic, workspace=workspace, approve=approve,
-                  attachments=attachments)
+                  attachments=attachments, qa=qa, qa_fix_rounds=int(cfg.get("qa_fix_rounds", 2)))
+    if qa is not None and qa not in agents:
+        agents.append(qa)  # after the tasks are made, so QA gets no task of its own; listed for checkpoints
     team.recruitment = recruitment
     return team
 

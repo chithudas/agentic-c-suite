@@ -196,7 +196,35 @@ assert len(appr.agents[0].history) == 4  # revision kept the earlier turn as con
 
 # --- lite: no specialists; heads carry their team's instructions
 lite = from_yaml(tmp / "co.yaml", verbose=False, lite=True)
-assert len(lite.agents) == 10 and "Backend Dev:" in next(a for a in lite.agents if a.name == "CTAO").instructions
+_qa_extra = 1 if shutil.which("bwrap") else 0  # the end-of-round QA check still runs in lite mode
+assert len(lite.agents) == 10 + _qa_extra and "Backend Dev:" in next(a for a in lite.agents if a.name == "CTAO").instructions
+assert (lite.qa is not None) == bool(_qa_extra)
+
+# --- QA checks once at the end of each round, before approval; failures go back to be fixed, then QA re-checks
+if shutil.which("bwrap"):
+    full = from_yaml(tmp / "co.yaml", verbose=False, project="Demo App")
+    assert full.qa is not None and full.qa.name == "QA Engineer"
+    cto = next(a for a in full.agents if a.name == "CTAO")
+    assert not any(hasattr(t, "to_dict") and "QA" in t.to_dict()["name"] for t in cto.tools)  # no mid-run QA
+    assert "before the client's approval" in cto.instructions
+    assert any(hasattr(t, "to_dict") and t.to_dict()["name"] == "run_command" for t in full.qa.tools)
+boss, qa = Agent("Boss", verbose=False), Agent("QA", verbose=False)
+log, verdicts = [], iter(["2 failed\nQA: FAIL cargo test", "all green\n**QA: PASS**"])
+boss.start = lambda p: log.append(("boss", p)) or ("fixed" if "QA ran every check" in p else "built")
+qa.start = lambda p: log.append(("qa", p)) or next(verdicts)
+asked = []
+g = Agents([boss, qa], tasks=[Task("build", agent=boss)], qa=qa, approve=lambda r: (asked.append(r), (True, ""))[1])
+g.start("x")
+assert [w for w, _ in log] == ["boss", "qa", "boss", "qa"] and "cargo test" in log[2][1]
+assert len(asked) == 1 and asked[0].startswith("fixed") and "QA check before approval: passed" in asked[0]
+log.clear(); verdicts = iter(["QA: FAIL"] * 9); asked.clear()
+g = Agents([boss, qa], tasks=[Task("build", agent=boss)], qa=qa, qa_fix_rounds=1,
+           approve=lambda r: (asked.append(r), (True, ""))[1])
+g.start("x")
+assert [w for w, _ in log] == ["boss", "qa", "boss", "qa"] and "still failing" in asked[0]  # gives up, you decide
+log.clear(); asked.clear(); verdicts = iter(["QA: PASS"] * 9)
+g.start(result="saved draft")  # resumed while waiting for approval: already checked, straight to you
+assert log == [] and asked == ["saved draft"]
 
 # --- ui: page, background runs + /stream, approval, stop/resume, checkpoints, files
 import time
@@ -367,6 +395,19 @@ ids = [e["id"] for e in evs3 if e["type"] == "start"]
 assert len(ids) == len(set(ids)), "event ids must stay unique across a resume"
 assert http_error(lambda: post("/resume", {"run": run2})) == 409  # approved: nothing to resume
 
+# interrupted while a change request was being worked on: the resume redoes the change request, not the whole run
+_row = H.store.get(run1)
+run4 = H.store.new_run(_row["yaml"], json.loads(_row["options"]) | {"project": "revise-test"})
+H.store.add_event(run4, {"type": "approval", "text": "v1", "round": 1})
+H.store.add_event(run4, {"type": "decision", "approved": False, "feedback": "add dark mode"})
+H.store.set(run4, status="interrupted")
+calls.clear()
+post("/resume", {"run": run4})
+evs5 = follow(run4, lambda e: e["text"] != "v1" and post("/approve", {"run": run4, "approved": True}))
+assert any(e["type"] == "resumed" and "change request" in e["text"] for e in evs5), [e.get("text") for e in evs5]
+ceo_starts = [e for e in evs5 if e["type"] == "start" and e["agent"] == "CEAO"]
+assert len(ceo_starts) == 1 and "add dark mode" in ceo_starts[0]["text"] and evs5[-1]["type"] == "final", ceo_starts
+
 # server restart while a run was active -> marked interrupted and resumable
 st = Store(tmp / "agentic-os.db")
 ghost = st.new_run((tmp / "co.yaml").read_text(), {"topic": "T", "project": "ghost"})
@@ -454,7 +495,7 @@ agentic_os.GATEWAY_URL = "http://127.0.0.1:9"
 import os
 os.environ.setdefault("ANTHROPIC_API_KEY", "test-not-used")
 real_gw, real_claude = agentic_os.client("nvidia/x"), agentic_os.client("claude-opus-5-5")
-assert real_gw is not real_claude and real_gw.max_retries == 8 and str(real_gw.base_url).startswith("http://127.0.0.1:9")
+assert real_gw is not real_claude and real_gw.max_retries == agentic_os.GATEWAY_RETRIES and str(real_gw.base_url).startswith("http://127.0.0.1:9")
 agentic_os._client, agentic_os._gateway, agentic_os.GATEWAY_URL = saved
 # --- history saved under the old file name moves to agentic-os.db on the next start
 old_dir = Path(tempfile.mkdtemp())
@@ -605,6 +646,26 @@ assert rf.call({"path": "huge.md", "offset": 40000}).endswith("a" * 9990 + "b" *
 (wsd / "brief").mkdir(); (wsd / "brief" / "x.pdf").write_bytes(b"%PDF\xff\xfe\x00")
 assert "brief/brief.md" in rf.call({"path": "brief/x.pdf"})
 assert rf.call({"path": "big.md"}) == "x" * 30_000
+# list_files leaves out installed dependencies, lists one folder on request and stays short
+lf = {t.to_dict()["name"]: t for t in agentic_os.workspace_tools(wsd)}["list_files"]
+for n in range(3000):
+    (wsd / "web" / "node_modules" / f"p{n // 100}").mkdir(parents=True, exist_ok=True)
+    (wsd / "web" / "node_modules" / f"p{n // 100}" / f"f{n}.js").write_text("")
+(wsd / "web" / "src").mkdir(); (wsd / "web" / "src" / "app.tsx").write_text("")
+listing = lf.call({})
+assert "web/src/app.tsx" in listing and "f1.js" not in listing and "web/node_modules" in listing
+assert lf.call({"folder": "web/src"}) == "web/src/app.tsx"
+assert "f42.js" in lf.call({"folder": "web/node_modules/p0"})  # still reachable when asked for by name
+assert lf.call({"folder": "../x"}).startswith("error")
+(wsd / "many").mkdir()
+for n in range(3000):
+    (wsd / "many" / f"file-with-a-long-name-{n:05}.py").write_text("")
+listing = lf.call({})
+assert len(listing) < agentic_os.LIST_CHARS + 500 and "more files not shown" in listing
+# a huge recent tool result is cut when the context is trimmed
+cut = agentic_os.trim_tool_output([{"role": "user", "content": [
+    {"type": "tool_result", "tool_use_id": "a", "content": "z" * 500_000}]}])
+assert len(cut[0]["content"][0]["content"]) < agentic_os.RECENT_CAP + 200 and cut[0]["content"][0]["tool_use_id"] == "a"
 shutil.rmtree(wsd)
 for env in ("NVIDIA_API_KEY", "NVIDIA_API_KEY_2", "NVIDIA_API_KEY_3", settings.TOKEN, settings.PROVIDER):
     os.environ.pop(env, None)
@@ -770,5 +831,137 @@ assert "## Skill: ui-ux-design" in next(a for a in solo.agents if a.name == "UI 
 assert talent.skill_texts("nothing named here") == "" and "## Skill: data-pipelines" in talent.skill_texts("the data-pipelines skill")
 assert len(talent.local_entries()) > 90  # profiles from every company model, plus ours
 shutil.rmtree(hdir)
+
+# --- heads split work into small pieces; extra pieces for one member go to copies of them, in parallel
+dev = Agent(name="Frontend Dev", role="developer", instructions="build screens", tools=[], verbose=False,
+            model="claude-sonnet-5-5")
+qa = Agent(name="QA", role="tester", verbose=False)
+together, ran = threading.Barrier(3, timeout=5), []
+def piece(self, task):
+    ran.append((self.name, task))
+    if task.startswith("screen"):
+        together.wait()  # all three screens must be in progress at once
+    return f"{self.name} did {task}"
+saved_start = Agent.start
+Agent.start = piece
+try:
+    dp = agentic_os.team_tool([dev, qa])
+    out = dp.call({"assignments": [{"member": "Frontend Dev", "task": f"screen {i}"} for i in (1, 2, 3)] +
+                                  [{"member": "QA", "task": "test login"}]})
+    assert sorted(n for n, _ in ran) == ["Frontend Dev", "Frontend Dev #2", "Frontend Dev #3", "QA"]
+    assert "Frontend Dev #3 did screen 3" in out and "QA did test login" in out
+    w2 = dev._workers[2]
+    assert (w2.instructions, w2.role, w2.model, w2.department) == ("build screens", "developer", "claude-sonnet-5-5", None)
+    ran.clear(); together = threading.Barrier(2, timeout=5)
+    dp.call({"assignments": [{"member": "Frontend Dev", "task": "screen 4"}, {"member": "Frontend Dev", "task": "screen 5"}]})
+    assert dev._workers[2] is w2 and ("Frontend Dev #2", "screen 5") in ran  # the same copy, with its memory
+    assert "too many" in dp.call({"assignments": [{"member": "QA", "task": "t"}] * (agentic_os.MAX_PIECES + 1)})
+finally:
+    Agent.start = saved_start
+# run_command: real output from a sandbox that can write only the project folder and sees no keys
+if shutil.which("bwrap"):
+    import tempfile
+    box = Path(tempfile.mkdtemp())
+    run = agentic_os.command_tool(box, network=False)
+    os.environ["NVIDIA_API_KEY_SANDBOX_TEST"] = "secret"
+    out = run.call({"command": "echo hi > a.txt; cat a.txt; echo x > /etc/agentic-test; env | grep -c SANDBOX_TEST; ls -A ~"})
+    assert out.startswith("exit code: 0") and "hi" in out and "Read-only file system" in out and "\n0\n" in out
+    assert (box / "a.txt").read_text() == "hi\n" and not Path("/etc/agentic-test").exists()
+    assert "timeout" in run.call({"command": "sleep 3", "timeout": 1})
+    assert "characters cut" in run.call({"command": "yes | head -c 100000"})
+    assert "exit code: 3" in run.call({"command": "exit 3"})
+    assert "no network" in run.to_dict()["description"]
+    os.environ.pop("NVIDIA_API_KEY_SANDBOX_TEST")
+    shutil.rmtree(box)
+assert "small, self-contained pieces" in agentic_os.MANAGER_NOTE and "small, self-contained pieces" in agentic_os.REVISION
+
+# --- a gateway 429 that names its cooldown only in the message gets a retry-after the SDK waits out
+cool = lambda req: httpx.Response(429, json={"error": {"message": "No deployments available for selected model, "
+                                                           "Try again in 60 seconds. All deployments ... cooldown"}})
+r = agentic_os._Limited(2, httpx.MockTransport(cool), count_keys=True).handle_request(httpx.Request("POST", "http://gw/v1/messages"))
+assert 61 <= float(r.headers["retry-after"]) <= 70 and "Try again" in r.text  # body still readable by the SDK
+r = agentic_os._Limited(2, httpx.MockTransport(lambda req: httpx.Response(429, text="slow down")), count_keys=True) \
+    .handle_request(httpx.Request("POST", "http://gw/v1/messages"))
+assert float(r.headers["retry-after"]) >= agentic_os.RATE_WAIT_S
+r = agentic_os._Limited(2, httpx.MockTransport(lambda req: httpx.Response(429, headers={"retry-after": "3"})),
+                        count_keys=True).handle_request(httpx.Request("POST", "http://gw/v1/messages"))
+assert r.headers["retry-after"] == "3"  # the server's own header is kept
+assert agentic_os.GATEWAY_RETRIES * 60 >= 600  # enough tries to outlast several cooldowns
+
+# --- router replies: a task that asks for its own format (an HR hire) used to be done instead of rated
+assert agentic_os.parse_route([NS(type="text", text="TIER: **standard**\nREASON: normal work")]) == ("standard", "normal work")
+assert agentic_os.parse_route([NS(type="thinking", thinking="... TIER: simple\nREASON: tiny"),
+                               NS(type="text", text="")]) == ("simple", "tiny")
+try:
+    agentic_os.parse_route([NS(type="text", text="NAME: Senior Backend Engineer\nROLE: builds things")])
+    raise AssertionError("no tier should raise")
+except ValueError:
+    pass
+
+# --- read_file takes a line limit and list_files a path=, as agents used to other file tools call them
+_ws = Path(tempfile.mkdtemp())
+(_ws / "sub").mkdir(); (_ws / "sub" / "a.txt").write_text("1\n2\n3\n4\n")
+_w, _r, _l = workspace_tools(_ws) if "workspace_tools" in globals() else agentic_os.workspace_tools(_ws)
+assert _r.call({"path": "sub/a.txt", "limit": "2"}).endswith("1\n2\n") and "characters 0-4 of 8" in _r.call({"path": "sub/a.txt", "limit": 2})
+assert _r.call({"path": "sub/a.txt"}) == "1\n2\n3\n4\n"
+assert _l.call({"path": "sub"}) == "sub/a.txt" == _l.call({"folder": "sub"})
+shutil.rmtree(_ws)
+
+# --- a reply that only announces a step ("Let me read the file:") gets pushed to act; memory keeps the last tasks
+_t = lambda text, sr="end_turn", tool=False: NS(stop_reason=sr, content=[NS(type="text", text=text)] +
+                                                ([NS(type="tool_use")] if tool else []))
+assert agentic_os.stalled(_t("Let me first read the current files to understand their structure:"))
+assert agentic_os.stalled(_t("Now I have a clear picture. Let me update the security.py file with the function."))
+assert not agentic_os.stalled(_t("Let me read it:", tool=True)) and not agentic_os.stalled(_t("Let me read it:", "tool_use"))
+assert not agentic_os.stalled(_t("Fixed the import in app/main.py and saved it. Tests: 12 passed."))
+assert not agentic_os.stalled(_t(""))
+_steps = []
+class _NudgeRunner(FakeRunner):
+    def __init__(self, msg, messages):
+        super().__init__(msg); self._params = {"messages": messages + [{"role": "assistant", "content": msg.content}]}
+def _nudge_runner(**kw):
+    _steps.append(kw["messages"])
+    text = "Let me read the files:" if len(_steps) == 1 else "Done: saved x.py"
+    return _NudgeRunner(NS(stop_reason="end_turn", stop_details=None, content=[NS(type="text", text=text)]), kw["messages"])
+_saved_client = agentic_os._client
+agentic_os._client = NS(beta=NS(messages=NS(tool_runner=_nudge_runner)))
+try:
+    _dev = Agent("Dev", model="claude-sonnet-5-5", verbose=False)
+    _dev.history = [{"role": "user", "content": f"t{i}"} if i % 2 == 0 else {"role": "assistant", "content": "a"}
+                    for i in range(60)]
+    assert _dev.start("fix it") == "Done: saved x.py" and len(_steps) == 2
+    assert _steps[1][-1]["content"] == agentic_os.NUDGE and _steps[1][-2]["role"] == "assistant"
+    assert len(_steps[0]) == 2 * agentic_os.MEMORY_TURNS + 1  # only the last tasks are sent
+    assert len(_dev.history) == 2 * agentic_os.MEMORY_TURNS and _dev.history[-1]["content"] == "Done: saved x.py"
+finally:
+    agentic_os._client = _saved_client
+
+# --- a model the provider refuses (NVIDIA 400 "DEGRADED") is skipped: the task goes to the nearest other tier
+import anthropic, httpx as _hx
+agentic_os.load_providers(Path("examples"))
+_prov = next(k for k in agentic_os.TIER_SETS if k != "claude")
+_top, _mid = agentic_os.TIER_SETS[_prov]["complex"][0], agentic_os.TIER_SETS[_prov]["standard"][0]
+def _refuse(code):
+    return anthropic.BadRequestError("Error code: 400", response=_hx.Response(code, request=_hx.Request("POST", "http://g")), body=None)
+_used, _saved_route = [], agentic_os.route
+agentic_os.route = lambda agent, prompt, tiers="claude": ("complex", "hard")
+try:
+    _ceo = Agent("Boss", model=f"auto:{_prov}", verbose=False)
+    def _fake_call(model, effort, prompt):
+        _used.append(model)
+        if model == _top: raise _refuse(400)
+        return NS(stop_reason="end_turn", stop_details=None, content=[NS(type="text", text="planned")])
+    _ceo._call = _fake_call
+    agentic_os._down.clear()
+    assert _ceo.start("plan it") == "planned" and _used == [_top, _mid]
+    _used.clear(); assert _ceo.start("again") == "planned" and _used == [_mid]  # known down: not tried again
+    agentic_os._down.clear(); _used.clear()
+    _ceo._call = lambda model, effort, prompt: (_used.append(model), (_ for _ in ()).throw(_refuse(400)))[1]
+    try:
+        _ceo.start("bad request"); raise AssertionError("should fail")
+    except anthropic.BadRequestError:
+        assert len(_used) == 3  # every tier refused it: the request is the problem, and the run says so
+finally:
+    agentic_os.route = _saved_route; agentic_os._down.clear()
 
 print("ok")

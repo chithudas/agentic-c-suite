@@ -150,7 +150,7 @@ roles:
     instructions: |
       Read product/requirements.md, solutions/ files and all code. Save tests/test_api.py (every
       acceptance criterion; journal entries always balance; stock never goes negative unless
-      allowed) and docs/qa-report.md. You cannot run code: review it by reading.
+      allowed) and docs/qa-report.md. You run once, at the end of each round, before the client's approval: run every check with run_command.
 
   tech_writer:
     name: Tech Writer

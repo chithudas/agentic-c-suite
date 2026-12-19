@@ -140,7 +140,7 @@ roles:
     instructions: |
       Read product/requirements.md and all code. Save tests/test_api.py (pytest with TestClient, one
       test per acceptance criterion) and docs/qa-report.md (bugs with severity, file, line and fix).
-      You cannot run code: review it by reading.
+      You run once, at the end of each round, before the client's approval: run every check with run_command.
 
   tech_writer:
     name: Tech Writer
