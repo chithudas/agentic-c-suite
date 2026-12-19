@@ -497,12 +497,13 @@ def workspace_tools(root, lead=False):
                "path": f.relative_to(root).as_posix(), "chars": len(content)})
         return f"saved {path} ({len(content)} chars)"
 
-    def read_file(path: str, offset: int = 0) -> str:
+    def read_file(path: str, offset: int = 0, limit: int = 0) -> str:
         """Read a file from the project folder. Long files come in parts: the reply says the offset to ask for next.
 
         Args:
             path: Path relative to the project folder.
             offset: Character to start from (0 for the beginning).
+            limit: Optional: at most this many lines, counted from offset (0 = as much as fits).
         """
         f = inside(path)
         if f is None or not f.is_file():
@@ -514,16 +515,24 @@ def workspace_tools(root, lead=False):
             return f"error: {path} is not a text file (a PDF, Office file or picture).{where}"
         offset = max(0, int(offset or 0))
         part = text[offset:offset + READ_CHARS]
-        if offset == 0 and len(text) <= READ_CHARS:
+        if limit and int(limit) > 0:  # models used to other file tools ask for lines; once an error, now honored
+            part = "".join(part.splitlines(keepends=True)[:int(limit)])
+        if offset == 0 and len(part) == len(text):
             return part
         end = offset + len(part)
         more = f" Call read_file with offset={end} for the next part." if end < len(text) else ""
         return f"[{path}: characters {offset:,}-{end:,} of {len(text):,}.{more}]\n{part}"
 
-    def list_files(folder: str = "") -> str:
+    def list_files(folder: str = "", path: str = "") -> str:
         """List the files saved in the project folder (or in one folder of it, such as "backend/app").
         Installed dependencies and build output (node_modules, .venv, dist, ...) are left out; a long listing is
-        cut short and says so: list one folder at a time then."""
+        cut short and says so: list one folder at a time then.
+
+        Args:
+            folder: Optional folder inside the project, e.g. backend/app (empty = the whole project).
+            path: Same as folder.
+        """
+        folder = folder or path  # agents often call it path; that used to fail the call
         base = inside(folder) if folder else root
         if base is None:
             return "error: path must stay inside the project folder"

@@ -857,4 +857,13 @@ try:
 except ValueError:
     pass
 
+# --- read_file takes a line limit and list_files a path=, as agents used to other file tools call them
+_ws = Path(tempfile.mkdtemp())
+(_ws / "sub").mkdir(); (_ws / "sub" / "a.txt").write_text("1\n2\n3\n4\n")
+_w, _r, _l = workspace_tools(_ws) if "workspace_tools" in globals() else agentic_os.workspace_tools(_ws)
+assert _r.call({"path": "sub/a.txt", "limit": "2"}).endswith("1\n2\n") and "characters 0-4 of 8" in _r.call({"path": "sub/a.txt", "limit": 2})
+assert _r.call({"path": "sub/a.txt"}) == "1\n2\n3\n4\n"
+assert _l.call({"path": "sub"}) == "sub/a.txt" == _l.call({"folder": "sub"})
+shutil.rmtree(_ws)
+
 print("ok")
