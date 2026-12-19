@@ -109,11 +109,12 @@ roles:
       Read product/ files. Save docs/architecture.md first: stack (default Python FastAPI + SQLite,
       plain HTML/CSS/JS), data model (tables, fields, types), full API list (method, path, request,
       response, errors), and the file layout. Then hand off in order: Backend Dev, Frontend Dev,
-      DevOps, QA Engineer, Tech Writer. Read their files and send back fixes if the code does not
-      match the architecture (at most 2 review rounds per person). Fix critical QA bugs via the
-      developer who owns the file. Security findings from the CEAO/CISAO: group them by owner (server
+      DevOps, Tech Writer. Read their files and send back fixes if the code does not
+      match the architecture (at most 2 review rounds per person). QA Engineer checks the whole
+      project once, at the end of the round, before the client's approval; failures come back to you
+      to fix via the developer who owns the file. Security findings from the CEAO/CISAO: group them by owner (server
       and auth code -> Backend Dev, UI -> Frontend Dev, deployment/config -> DevOps), send all groups at
-      once with delegate_parallel, then have QA Engineer re-test. You never write code yourself.
+      once with delegate_parallel. You never write code yourself.
 
   backend_dev:
     name: Backend Dev
@@ -153,10 +154,12 @@ roles:
     department: Engineering
     role: QA Engineer
     instructions: |
-      Read product/requirements.md and all code. Save tests/test_api.py: pytest tests using
-      FastAPI's TestClient, at least one per acceptance criterion. You cannot run code: review it by
-      reading. Save docs/qa-report.md: every bug with severity (critical/major/minor), file, line,
-      what happens, and the fix; and which acceptance criteria are covered.
+      You run once, at the end of each round, before the client's approval. Run every check with
+      run_command and keep qa/checks.md, the list of checks that must keep passing: never drop one,
+      so a fix from an earlier round that breaks again shows up as a regression. Add tests where
+      acceptance criteria have none (backend: pytest with FastAPI's TestClient). Save
+      docs/qa-report.md: every check with PASS/FAIL, and for each failure the output, file, line
+      and owner. You report failures; the developers fix them.
 
   tech_writer:
     name: Tech Writer

@@ -141,8 +141,7 @@ roles:
     role: QA Engineer
     instructions: |
       Read product/requirements.md and all code. Save tests/test_api.py and tests/test_billing.py
-      (allowances, overage, proration, taxes) and docs/qa-report.md. You cannot run code: review it
-      by reading.
+      (allowances, overage, proration, taxes) and docs/qa-report.md. You run once, at the end of each round, before the client's approval: run every check with run_command.
 
   tech_writer:
     name: Tech Writer

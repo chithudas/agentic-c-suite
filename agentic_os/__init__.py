@@ -915,13 +915,16 @@ class Task:
 
 class Agents:
     def __init__(self, agents, tasks=None, process="sequential", manager_model=MODEL, verbose=True,
-                 manager=None, brief="", workspace=None, approve=None, attachments=""):
+                 manager=None, brief="", workspace=None, approve=None, attachments="", qa=None, qa_fix_rounds=2):
         self.agents, self.process, self.manager_model, self.verbose = agents, process, manager_model, verbose
         self.manager, self.brief, self.workspace = manager, brief, workspace
         self.attachments = attachments  # Markdown from files attached to the idea: goes with the brief
         # approve(result) -> (approved: bool, feedback: str). Asked only about the final result;
         # every approval inside the team stays automatic.
         self.approve = approve
+        # qa: the agent who runs every check once at the end of each round, before the result counts as done;
+        # failures go back to be fixed, then QA checks again (at most qa_fix_rounds times).
+        self.qa, self.qa_fix_rounds = qa, qa_fix_rounds
         self._finisher = None  # the agent that produced the final result, who handles revisions
         # No tasks given: one task per agent from its goal.
         self.tasks = tasks if tasks is not None else [Task(a.goal or a.instructions, agent=a) for a in agents]
@@ -941,17 +944,40 @@ class Agents:
             else:
                 self._finisher = (self.tasks[-1].agent if self.tasks else None) or self.agents[-1]
             if revise:
-                result = self._finisher.start(REVISION.format(feedback=revise))
+                result = self._qa_gate(self._finisher.start(REVISION.format(feedback=revise)))
+            # else: a result saved while waiting for approval has been through QA already
         elif self.process == "hierarchical":
-            result = self._hierarchical(prompt)
+            result = self._qa_gate(self._hierarchical(prompt))
         else:
-            result = self._sequential(prompt)
+            result = self._qa_gate(self._sequential(prompt))
         while self.approve:
             approved, feedback = self.approve(result)
             if approved:
                 break
-            result = self._finisher.start(REVISION.format(feedback=feedback))
+            result = self._qa_gate(self._finisher.start(REVISION.format(feedback=feedback)))
         return result
+
+    def _qa_gate(self, result):
+        """QA runs every check once the round's work is in; failures go back to the owners, then QA checks again.
+        Returns the result with QA's verdict, so the approval shows whether the checks pass."""
+        if not self.qa or not self._finisher:
+            return result
+        for n in range(self.qa_fix_rounds + 1):
+            _emit({"type": "status", "text": "QA is running every check before this goes to you" if n == 0 else
+                   f"QA is checking the fixes (fix round {n} of {self.qa_fix_rounds})"})
+            report = self.qa.start(QA_GATE)
+            verdict = re.findall(r"QA:\s*\**\s*(PASS|FAIL)", report)
+            if verdict and verdict[-1] == "PASS":
+                _emit({"type": "status", "text": "QA: every check passes"})
+                return result + "\n\n---\n**QA check before approval: passed.** Every check in qa/checks.md passes; " \
+                                "details in docs/qa-report.md."
+            if n == self.qa_fix_rounds:
+                break
+            _emit({"type": "status", "text": "QA found failures: they go back to their owners to fix"})
+            result = self._finisher.start(QA_FIX.format(report=report))
+        _emit({"type": "status", "text": "QA: checks still failing"})
+        return result + f"\n\n---\n**QA check before approval: still failing** after {self.qa_fix_rounds} fix " \
+                        f"round(s). Details in docs/qa-report.md. QA's last report:\n\n{report}"
 
     def _sequential(self, prompt):
         """Tasks run in order, except that a task with an explicit `context` waits only for those tasks:
@@ -1000,6 +1026,25 @@ REVISION = (
     "done looks like; independent pieces go out together with delegate_parallel. Tell them to use their own teams for the work, and to get a specialist through "
     "request_hire if the change needs skills nobody has. Don't make the changes yourself. When the work is back "
     "and checked, give the updated final result.")
+QA_GATE = (
+    "The team says this round's work is finished. Before it goes to the client for approval, check the whole "
+    "project with run_command. You are the only check: nothing counts as done until it passes here.\n"
+    "1. Read qa/checks.md (create it if it's missing): every check that must pass, each one a command to run. "
+    "Keep every check already in it; they guard fixes from earlier rounds, so one that passed before and fails "
+    "now is a regression and a failure. Add checks for anything new. Cover every part of the project that "
+    "exists: dependencies install or import, builds, type checks and linters the project configures, and "
+    "every test suite (for example backend pytest, frontend `npm run build` and its tests, Rust `cargo build` "
+    "and `cargo test`).\n"
+    "2. Run every check and read the real output. Don't fix code yourself, and don't weaken, skip or delete a "
+    "check or a test to make it pass.\n"
+    "3. Save docs/qa-report.md: each check with its command and PASS or FAIL; for each failure, the key lines "
+    "of output, the file that most likely needs the fix, and who owns it.\n"
+    "End your reply with one line: `QA: PASS` if every check passed, or `QA: FAIL` followed by the failing checks.")
+QA_FIX = (
+    "Before your result goes to the client, QA ran every check in qa/checks.md and some failed:\n\n{report}\n\n"
+    "Have the owners fix exactly these failures (independent ones together with delegate_parallel), without "
+    "breaking anything that passes now. Tell each of them the failing command and to run it, and the rest of "
+    "qa/checks.md, before reporting back. Don't make the fixes yourself. Then give the updated final result.")
 RESUME_HEADER = ("NOTE: this run was interrupted and is now resuming. Files saved so far are still in the "
                  "project folder (use list_files and read_file). Do not redo finished work; continue from where it stopped.")
 
@@ -1093,7 +1138,7 @@ def from_yaml(path, topic=None, verbose=True, text=None, project=None,
                     and r["department"] not in only_departments)
             and not (lite and is_specialist(k))}
 
-    workspace = None
+    workspace = run = None
     if cfg.get("workspace"):
         workspace = Path(path).parent / cfg["workspace"].replace("{project}", slug(project or cfg.get("project") or topic))
         file_tools, lead_file_tools = workspace_tools(workspace), workspace_tools(workspace, lead=True)
@@ -1134,6 +1179,19 @@ def from_yaml(path, topic=None, verbose=True, text=None, project=None,
                                   agent=a, name=tname, context=ctx)
             tasks.append(by_task[tname])
 
+    # QA checks once, at the end of each round, before approval: needs a project folder and run_command.
+    qa_key, qa = cfg.get("qa", "qa_engineer"), None
+    qa_dept = roles.get(qa_key, {}).get("department") if qa_key else None
+    if qa_key and run and qa_key in roles and (only_departments is None or not qa_dept or qa_dept in only_departments):
+        qa = by_key.get(qa_key)  # a run without QA's department (Engineering) changes no code: nothing to check
+        if qa is None:  # left out of this run (lite mode, departments): the end-of-round check still happens
+            r = roles[qa_key]
+            qa = Agent(name=r.get("name", qa_key), role=fmt(r.get("role", qa_key)), tools=list(file_tools),
+                       instructions=fmt(r.get("instructions")) + "\n\n" + WORKSPACE_NOTE,
+                       model=r.get("llm") or (specialist_model or mode if mode.split(":")[0] != "mixed"
+                                              else TIER_SETS[tier_set(mode)]["standard"][0]),
+                       verbose=verbose, department=r.get("department"), min_tier=r.get("min_tier", "simple"))
+
     def make_hire(profile):  # someone HR recruits during the run: a specialist under the manager who asked
         from agentic_os.talent import skill_texts
         profile = {**profile, "instructions": profile["instructions"] + skill_texts(profile["instructions"])}
@@ -1156,7 +1214,7 @@ def from_yaml(path, topic=None, verbose=True, text=None, project=None,
             recruiter.tools += [find_talent_tool(), read_talent_tool()]
 
     for key, r in keep.items():  # second pass: managers get one delegate tool per team member in this run
-        team = [by_key[m] for m in r.get("manages", []) if m in by_key]
+        team = [by_key[m] for m in r.get("manages", []) if m in by_key and by_key[m] is not qa]  # QA: end only
         if team:
             by_key[key].tools += _team_tools(team)
             if recruitment:
@@ -1165,12 +1223,18 @@ def from_yaml(path, topic=None, verbose=True, text=None, project=None,
             by_key[key].instructions += "\n\n" + MANAGER_NOTE + "\nYour team in this run: " + \
                 ", ".join(m.name for m in team) + \
                 ". Anyone not listed is not part of this run: skip their work, or read their files from earlier runs."
+            if qa is not None and qa_key in r.get("manages", []):
+                by_key[key].instructions += (f"\n{qa.name} is not yours to hand work to: they run every check once, "
+                                             "at the end of the round, before the client's approval. Have each "
+                                             "developer run their own tests before reporting back.")
 
     # A named top manager runs from its own instructions, so no tasks are invented from goals.
     team = Agents(agents, tasks if tasks or by_key.get(top) else None,
                   process=cfg.get("process", "sequential"), verbose=verbose,
                   manager=by_key.get(top), brief=topic, workspace=workspace, approve=approve,
-                  attachments=attachments)
+                  attachments=attachments, qa=qa, qa_fix_rounds=int(cfg.get("qa_fix_rounds", 2)))
+    if qa is not None and qa not in agents:
+        agents.append(qa)  # after the tasks are made, so QA gets no task of its own; listed for checkpoints
     team.recruitment = recruitment
     return team
 

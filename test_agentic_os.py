@@ -196,7 +196,35 @@ assert len(appr.agents[0].history) == 4  # revision kept the earlier turn as con
 
 # --- lite: no specialists; heads carry their team's instructions
 lite = from_yaml(tmp / "co.yaml", verbose=False, lite=True)
-assert len(lite.agents) == 10 and "Backend Dev:" in next(a for a in lite.agents if a.name == "CTAO").instructions
+_qa_extra = 1 if shutil.which("bwrap") else 0  # the end-of-round QA check still runs in lite mode
+assert len(lite.agents) == 10 + _qa_extra and "Backend Dev:" in next(a for a in lite.agents if a.name == "CTAO").instructions
+assert (lite.qa is not None) == bool(_qa_extra)
+
+# --- QA checks once at the end of each round, before approval; failures go back to be fixed, then QA re-checks
+if shutil.which("bwrap"):
+    full = from_yaml(tmp / "co.yaml", verbose=False, project="Demo App")
+    assert full.qa is not None and full.qa.name == "QA Engineer"
+    cto = next(a for a in full.agents if a.name == "CTAO")
+    assert not any(hasattr(t, "to_dict") and "QA" in t.to_dict()["name"] for t in cto.tools)  # no mid-run QA
+    assert "before the client's approval" in cto.instructions
+    assert any(hasattr(t, "to_dict") and t.to_dict()["name"] == "run_command" for t in full.qa.tools)
+boss, qa = Agent("Boss", verbose=False), Agent("QA", verbose=False)
+log, verdicts = [], iter(["2 failed\nQA: FAIL cargo test", "all green\n**QA: PASS**"])
+boss.start = lambda p: log.append(("boss", p)) or ("fixed" if "QA ran every check" in p else "built")
+qa.start = lambda p: log.append(("qa", p)) or next(verdicts)
+asked = []
+g = Agents([boss, qa], tasks=[Task("build", agent=boss)], qa=qa, approve=lambda r: (asked.append(r), (True, ""))[1])
+g.start("x")
+assert [w for w, _ in log] == ["boss", "qa", "boss", "qa"] and "cargo test" in log[2][1]
+assert len(asked) == 1 and asked[0].startswith("fixed") and "QA check before approval: passed" in asked[0]
+log.clear(); verdicts = iter(["QA: FAIL"] * 9); asked.clear()
+g = Agents([boss, qa], tasks=[Task("build", agent=boss)], qa=qa, qa_fix_rounds=1,
+           approve=lambda r: (asked.append(r), (True, ""))[1])
+g.start("x")
+assert [w for w, _ in log] == ["boss", "qa", "boss", "qa"] and "still failing" in asked[0]  # gives up, you decide
+log.clear(); asked.clear(); verdicts = iter(["QA: PASS"] * 9)
+g.start(result="saved draft")  # resumed while waiting for approval: already checked, straight to you
+assert log == [] and asked == ["saved draft"]
 
 # --- ui: page, background runs + /stream, approval, stop/resume, checkpoints, files
 import time
