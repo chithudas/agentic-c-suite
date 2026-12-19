@@ -605,6 +605,26 @@ assert rf.call({"path": "huge.md", "offset": 40000}).endswith("a" * 9990 + "b" *
 (wsd / "brief").mkdir(); (wsd / "brief" / "x.pdf").write_bytes(b"%PDF\xff\xfe\x00")
 assert "brief/brief.md" in rf.call({"path": "brief/x.pdf"})
 assert rf.call({"path": "big.md"}) == "x" * 30_000
+# list_files leaves out installed dependencies, lists one folder on request and stays short
+lf = {t.to_dict()["name"]: t for t in agentic_os.workspace_tools(wsd)}["list_files"]
+for n in range(3000):
+    (wsd / "web" / "node_modules" / f"p{n // 100}").mkdir(parents=True, exist_ok=True)
+    (wsd / "web" / "node_modules" / f"p{n // 100}" / f"f{n}.js").write_text("")
+(wsd / "web" / "src").mkdir(); (wsd / "web" / "src" / "app.tsx").write_text("")
+listing = lf.call({})
+assert "web/src/app.tsx" in listing and "f1.js" not in listing and "web/node_modules" in listing
+assert lf.call({"folder": "web/src"}) == "web/src/app.tsx"
+assert "f42.js" in lf.call({"folder": "web/node_modules/p0"})  # still reachable when asked for by name
+assert lf.call({"folder": "../x"}).startswith("error")
+(wsd / "many").mkdir()
+for n in range(3000):
+    (wsd / "many" / f"file-with-a-long-name-{n:05}.py").write_text("")
+listing = lf.call({})
+assert len(listing) < agentic_os.LIST_CHARS + 500 and "more files not shown" in listing
+# a huge recent tool result is cut when the context is trimmed
+cut = agentic_os.trim_tool_output([{"role": "user", "content": [
+    {"type": "tool_result", "tool_use_id": "a", "content": "z" * 500_000}]}])
+assert len(cut[0]["content"][0]["content"]) < agentic_os.RECENT_CAP + 200 and cut[0]["content"][0]["tool_use_id"] == "a"
 shutil.rmtree(wsd)
 for env in ("NVIDIA_API_KEY", "NVIDIA_API_KEY_2", "NVIDIA_API_KEY_3", settings.TOKEN, settings.PROVIDER):
     os.environ.pop(env, None)

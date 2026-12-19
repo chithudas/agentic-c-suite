@@ -91,6 +91,11 @@ BUILTIN_TOOLS = {
     "web_fetch": {"type": "web_fetch_20260318", "name": "web_fetch"},
 }
 READ_CHARS = 40_000  # read_file returns at most this much at once (~10k tokens); longer files come in parts
+LIST_CHARS = 20_000  # one list_files reply; a project with node_modules once listed 2M characters (~570k tokens)
+SKIP_DIRS = {"node_modules", ".git", ".venv", "venv", "env", "__pycache__", ".pytest_cache", ".mypy_cache",
+             ".ruff_cache", "dist", "build", ".next", ".nuxt", ".svelte-kit", ".turbo", ".cache", "target",
+             "coverage", ".gradle", "Pods", "vendor", ".tox", ".idea", ".vscode", "test-results",
+             "playwright-report", ".parcel-cache"}
 # Tokens one model call may send before older tool results in that task are shortened. A task that reads and writes
 # many files re-sends all of them on every step; without this, a long task outgrows the model's context window.
 CONTEXT_BUDGET = int(os.environ.get("AGENTIC_OS_CONTEXT_BUDGET", "250000"))
@@ -250,14 +255,31 @@ def _size(x):
     return len(x) if isinstance(x, str) else len(json.dumps(x, default=str))
 
 
+def _cap(b):
+    """A recent tool result over RECENT_CAP characters keeps only its start."""
+    get = b.get if isinstance(b, dict) else lambda k, d=None, b=b: getattr(b, k, d)
+    text = get("content") if get("type") == "tool_result" else None
+    if isinstance(text, str) and len(text) > RECENT_CAP:
+        return {"type": "tool_result", "tool_use_id": get("tool_use_id"),
+                "content": text[:RECENT_CAP] + f"\n[... cut: {len(text):,} characters in all; ask for a smaller part]",
+                **({"is_error": True} if get("is_error") else {})}
+    return b
+
+
+RECENT_CAP = 100_000
+
+
 def trim_tool_output(messages, keep=None):
     """Shorten big tool results (files read) and big tool-call inputs (files written) in all but the last `keep`
     messages. Text the agents wrote and the task itself stay whole; tool ids stay, so every call keeps its result."""
     out, cut = [], len(messages) - (KEEP_RECENT if keep is None else keep)
     for n, m in enumerate(messages):
         content = m.get("content") if isinstance(m, dict) else None
-        if n >= cut or not isinstance(content, list):
+        if not isinstance(content, list):
             out.append(m)
+            continue
+        if n >= cut:  # recent: kept, but no single result may be huge
+            out.append({**m, "content": [_cap(b) for b in content]})
             continue
         blocks = []
         for b in content:
@@ -397,10 +419,34 @@ def workspace_tools(root, lead=False):
         more = f" Call read_file with offset={end} for the next part." if end < len(text) else ""
         return f"[{path}: characters {offset:,}-{end:,} of {len(text):,}.{more}]\n{part}"
 
-    def list_files() -> str:
-        """List every file saved in the project folder so far."""
-        files = sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()) if root.exists() else []
-        return "\n".join(files) or "(no files yet)"
+    def list_files(folder: str = "") -> str:
+        """List the files saved in the project folder (or in one folder of it, such as "backend/app").
+        Installed dependencies and build output (node_modules, .venv, dist, ...) are left out; a long listing is
+        cut short and says so: list one folder at a time then."""
+        base = inside(folder) if folder else root
+        if base is None:
+            return "error: path must stay inside the project folder"
+        if not base.is_dir():
+            return f"error: {folder} is not a folder" if folder else "(no files yet)"
+        files, skipped = [], set()
+        for dirpath, dirs, names in os.walk(base):
+            here = Path(dirpath)
+            for d in [d for d in dirs if d in SKIP_DIRS or d.endswith(".egg-info")]:
+                skipped.add((here / d).relative_to(root).as_posix())
+                dirs.remove(d)
+            dirs.sort()
+            files += sorted((here / n).relative_to(root).as_posix() for n in names)
+        out, size = [], 0
+        for n, f in enumerate(files):
+            if size + len(f) > LIST_CHARS:
+                out.append(f"[... {len(files) - n:,} more files not shown: {len(files):,} in all. "
+                           "Call list_files with a folder to see one part.]")
+                break
+            out.append(f)
+            size += len(f) + 1
+        if skipped:
+            out.append("[left out, installed or generated: " + ", ".join(sorted(skipped)[:20]) + "]")
+        return "\n".join(out) or "(no files yet)"
 
     return [beta_tool(write_file), beta_tool(read_file), beta_tool(list_files)]
 
