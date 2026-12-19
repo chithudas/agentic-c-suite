@@ -96,7 +96,7 @@ LIST_CHARS = 20_000  # one list_files reply; a project with node_modules once li
 SKIP_DIRS = {"node_modules", ".git", ".venv", "venv", "env", "__pycache__", ".pytest_cache", ".mypy_cache",
              ".ruff_cache", "dist", "build", ".next", ".nuxt", ".svelte-kit", ".turbo", ".cache", "target",
              "coverage", ".gradle", "Pods", "vendor", ".tox", ".idea", ".vscode", "test-results",
-             "playwright-report", ".parcel-cache"}
+             "playwright-report", ".parcel-cache", ".agent-home"}
 # Tokens one model call may send before older tool results in that task are shortened. A task that reads and writes
 # many files re-sends all of them on every step; without this, a long task outgrows the model's context window.
 CONTEXT_BUDGET = int(os.environ.get("AGENTIC_OS_CONTEXT_BUDGET", "250000"))
@@ -409,6 +409,65 @@ LEAD_REFUSAL = ("error: you lead a team, so you don't write {path} yourself: pla
                 "({kinds}). Hand it to the team member who owns that work (delegate_parallel or an ask_ tool) with "
                 "the exact change. If nobody on your team can do it, or they failed at it, use request_hire to get "
                 "a specialist from HR.")
+
+
+COMMAND_TIMEOUT = 300  # seconds one run_command may take, unless the agent asks for more (up to COMMAND_MAX)
+COMMAND_MAX = 900
+COMMAND_CHARS = 20_000  # output kept from one command: its start and its end
+# Commands may use the network (to install packages) only when this is set; without it they run offline.
+COMMAND_NETWORK = os.environ.get("AGENTIC_OS_COMMAND_NETWORK", "") not in ("", "0", "false", "no")
+
+
+def sandbox_argv(root, cmd, network=None):
+    """bwrap: the system read-only, home (keys, ~/.ssh, ~/.config) and /run (docker, dbus, systemd) hidden,
+    only the project folder writable, its own /tmp and processes, offline unless network."""
+    home = Path.home()
+    argv = ["bwrap", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp",
+            "--tmpfs", "/run", "--tmpfs", str(home)]
+    for tool in (".nvm", ".cargo", ".rustup", ".local/bin", ".pyenv", ".bun", ".deno", "go"):  # compilers stay usable
+        if (home / tool).exists():
+            argv += ["--ro-bind", str(home / tool), str(home / tool)]
+    argv += ["--bind", str(root), str(root), "--chdir", str(root), "--unshare-pid", "--unshare-ipc",
+             "--die-with-parent", "--new-session", "--clearenv",
+             "--setenv", "PATH", os.environ.get("PATH", "/usr/bin:/bin"), "--setenv", "HOME", str(root / ".agent-home"),
+             "--setenv", "LANG", "C.UTF-8", "--setenv", "CI", "1", "--setenv", "TERM", "dumb"]
+    if not (COMMAND_NETWORK if network is None else network):
+        argv.append("--unshare-net")
+    return argv + ["bash", "-c", cmd]
+
+
+def command_tool(root, network=None):
+    """run_command, sandboxed in the project folder; None when this machine has no bwrap to sandbox with."""
+    import shutil, subprocess
+    if not shutil.which("bwrap"):
+        return None
+    root = Path(root).resolve()
+    net = COMMAND_NETWORK if network is None else network
+
+    def run_command(command: str, timeout: int = COMMAND_TIMEOUT) -> str:
+        """Run a shell command (bash) in the project folder and get its output and exit code.
+
+        Run tests, builds, linters, type checks, migrations and scripts. Use it to check your work and paste real output, never invented
+        output. It runs in a sandbox: only the project folder is writable, the rest of the machine is read-only and
+        your home folder is empty. Don't start servers that keep running: they are stopped at the timeout (seconds,
+        default 300, at most 900). {network}"""
+        root.mkdir(parents=True, exist_ok=True)
+        (root / ".agent-home").mkdir(exist_ok=True)
+        limit = max(1, min(int(timeout or COMMAND_TIMEOUT), COMMAND_MAX))
+        try:
+            p = subprocess.run(sandbox_argv(root, command, net), capture_output=True, timeout=limit,
+                               stdin=subprocess.DEVNULL)
+            out, code = (p.stdout + p.stderr).decode("utf-8", "replace"), p.returncode
+        except subprocess.TimeoutExpired as e:
+            out = ((e.stdout or b"") + (e.stderr or b"")).decode("utf-8", "replace")
+            code = f"stopped after {limit} s (timeout)"
+        if len(out) > COMMAND_CHARS:
+            half = COMMAND_CHARS // 2
+            out = f"{out[:half]}\n[... {len(out) - COMMAND_CHARS:,} characters cut ...]\n{out[-half:]}"
+        return f"exit code: {code}\n{out}" if out.strip() else f"exit code: {code} (no output)"
+    run_command.__doc__ = run_command.__doc__.format(network="The network is available." if net else
+        "There is no network: you cannot install packages; use what is installed, or say what is missing.")
+    return beta_tool(run_command)
 
 
 def workspace_tools(root, lead=False):
@@ -985,6 +1044,9 @@ def from_yaml(path, topic=None, verbose=True, text=None, project=None,
     if cfg.get("workspace"):
         workspace = Path(path).parent / cfg["workspace"].replace("{project}", slug(project or cfg.get("project") or topic))
         file_tools, lead_file_tools = workspace_tools(workspace), workspace_tools(workspace, lead=True)
+        if cfg.get("commands", True) and os.environ.get("AGENTIC_OS_COMMANDS", "1") not in ("0", "false", "no"):
+            run = command_tool(workspace)  # people who do the work can check it; heads delegate
+            file_tools += [run] if run else []
     leads = {k for k, r in keep.items() if any(m in keep for m in r.get("manages", []))}  # have a team in this run
 
     agents, tasks, by_key, by_task = [], [], {}, {}

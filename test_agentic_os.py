@@ -817,6 +817,21 @@ try:
     assert "too many" in dp.call({"assignments": [{"member": "QA", "task": "t"}] * (agentic_os.MAX_PIECES + 1)})
 finally:
     Agent.start = saved_start
+# run_command: real output from a sandbox that can write only the project folder and sees no keys
+if shutil.which("bwrap"):
+    import tempfile
+    box = Path(tempfile.mkdtemp())
+    run = agentic_os.command_tool(box, network=False)
+    os.environ["NVIDIA_API_KEY_SANDBOX_TEST"] = "secret"
+    out = run.call({"command": "echo hi > a.txt; cat a.txt; echo x > /etc/agentic-test; env | grep -c SANDBOX_TEST; ls -A ~"})
+    assert out.startswith("exit code: 0") and "hi" in out and "Read-only file system" in out and "\n0\n" in out
+    assert (box / "a.txt").read_text() == "hi\n" and not Path("/etc/agentic-test").exists()
+    assert "timeout" in run.call({"command": "sleep 3", "timeout": 1})
+    assert "characters cut" in run.call({"command": "yes | head -c 100000"})
+    assert "exit code: 3" in run.call({"command": "exit 3"})
+    assert "no network" in run.to_dict()["description"]
+    os.environ.pop("NVIDIA_API_KEY_SANDBOX_TEST")
+    shutil.rmtree(box)
 assert "small, self-contained pieces" in agentic_os.MANAGER_NOTE and "small, self-contained pieces" in agentic_os.REVISION
 
 # --- a gateway 429 that names its cooldown only in the message gets a retry-after the SDK waits out

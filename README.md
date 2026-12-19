@@ -217,6 +217,11 @@ agentic-os ui examples/software_company.yaml   # 31-role company: CEAO -> 9 head
 
 - `manager: ceo` names the top role; `manages: [...]` gives a role a team it can delegate to (any depth).
 - `workspace: output/{project}` gives every role `write_file` / `read_file` / `list_files`, confined to that folder.
+  The people who do the work (not the heads) also get `run_command`, so they can run tests and builds and report
+  real output. It runs in a [bubblewrap](https://github.com/containers/bubblewrap) sandbox: only the project folder
+  is writable, your home folder (keys, `~/.ssh`) is hidden, there is no network, and each command stops after
+  5 minutes (at most 15). Set `AGENTIC_OS_COMMAND_NETWORK=1` to let commands install packages, or turn the tool off
+  with `commands: false` in the YAML or `AGENTIC_OS_COMMANDS=0`. Without `bwrap` installed the tool isn't offered.
 - `department:` groups roles. In the UI (or `from_yaml(..., only_departments=[...], lite=True,
   specialist_model="claude-sonnet-5-5")`) you can run some departments only, drop specialists (lite), or put
   specialists on a cheaper model.
