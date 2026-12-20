@@ -297,12 +297,22 @@ ceo_id = next(e for e in evs if e.get("agent") == "CEAO")["id"]
 assert next(e for e in evs if e["type"] == "model" and e["id"] == ceo_id)["model"] == "claude-opus-5-5"  # min_tier
 assert all("seq" in e and "ts" in e for e in evs)
 # checkpoints: status, memory per agent, replay after the fact
+import base64
 from agentic_os import team_builder as _tb
 import yaml as _yaml
 _dn = _tb.normalize(_yaml.safe_load((tmp / "co.yaml").read_text()) | {"project": "Groomers"}, "an idea")
 # the design job: POST starts it in the background, GET reports progress, then the team with its page config
 _saved_design = _tb.design
-_tb.design = lambda idea, folder, model_mode=None, status=None: (status("Designing…"), (_tb.dump(_dn, idea), _dn))[1]
+_seen = {}
+_tb.design = lambda idea, folder, model_mode=None, status=None, brief="": (
+    status("Designing…"), _seen.update(idea=idea, brief=brief), (_tb.dump(_dn, idea), _dn))[2]
+def _design(body):
+    job = json.loads(post("/design", body).read())["job"]
+    for _ in range(50):
+        st = get_json(f"/design?job={job}")
+        if st["status"] != "running": break
+        time.sleep(0.1)
+    return st
 try:
     assert http_error(lambda: post("/design", {"idea": "short"})) == 400
     _job = json.loads(post("/design", {"idea": "A booking app for dog groomers with SMS reminders"}).read())["job"]
@@ -318,6 +328,13 @@ try:
     _rev = get_json(f"/team?file={_st['file']}")
     assert _rev["yaml"] and all("instructions" in r for r in _rev["config"]["setup"]["roles"])  # the cards show them
     assert http_error(lambda: urllib.request.urlopen(base + "/team?file=../etc/passwd")) == 404
+    (tmp / _st["file"]).unlink()
+    # a requirements document is enough on its own: the designer reads it, and the idea names it
+    _doc = base64.b64encode(b"# Requirements\nOnline booking and SMS reminders for dog groomers.").decode()
+    _st = _design({"idea": "", "files": [{"name": "reqs.md", "data": _doc}]})
+    assert _st["status"] == "done", _st
+    assert "SMS reminders" in _seen["brief"] and "reqs.md" in _seen["idea"]
+    assert http_error(lambda: post("/design", {"idea": "", "files": [{"name": "x.exe", "data": _doc}]})) == 400
     (tmp / _st["file"]).unlink()
 finally:
     _tb.design = _saved_design
@@ -1089,6 +1106,7 @@ assert _setup["qa"] == "QA Engineer" and _setup["top"] == "CEAO" and set(_setup[
 assert all(_setup["skills"][s] != "(not in the catalog)" for s in _setup["skills"])
 
 # --- super team: a designed team YAML is checked, normalized and saved beside the other teams
+import base64
 from agentic_os import team_builder as _tb
 _good = yaml.safe_load(Path("examples/software_company.yaml").read_text())
 assert _tb.check(_good) == []

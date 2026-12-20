@@ -63,6 +63,10 @@ select { background: var(--panel2); border: 1px solid var(--line); border-radius
 .list { display: flex; flex-direction: column; gap: 6px }
 .list a { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; text-decoration: none; color: var(--ink); background: var(--panel) }
 .list a:hover { background: var(--panel2) }
+.fchip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 3px 4px 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel2) }
+.fchip span { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.fchip button { border: 0; background: none; cursor: pointer; color: var(--mute); padding: 0 6px; font-size: 14px; line-height: 1 }
+textarea.dragover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--panel2)) }
 </style>
 </head>
 <body>
@@ -78,7 +82,13 @@ select { background: var(--panel2); border: 1px solid var(--line); border-radius
     <p class="lead">A designer agent writes the departments, heads and specialists your idea needs, with their skills and MCP servers.
       You review the structure below before anything runs.</p>
     <div class="panel">
-      <textarea id="idea" placeholder="e.g. A mobile and web app for independent dog groomers: online booking, SMS reminders, payments and a client pet history."></textarea>
+      <textarea id="idea" placeholder="e.g. A mobile and web app for independent dog groomers: online booking, SMS reminders, payments and a client pet history. Or attach your requirements document."></textarea>
+      <div class="row" id="attach">
+        <button class="ghost" id="attachBtn" type="button">Attach requirements</button>
+        <input type="file" id="files" multiple hidden
+               accept=".pdf,.docx,.pptx,.txt,.md,.markdown,.csv,.tsv,.json,.yaml,.yml,.html,.htm,.xml,.png,.jpg,.jpeg,.gif,.webp">
+      </div>
+      <div class="hint">PDF, Word, PowerPoint, text or pictures (drop them on the box or paste a screenshot). The designer reads them, and the team gets them as its brief when you run.</div>
       <div class="row">
         <label class="hint" for="provider">Designer model</label>
         <select id="provider"></select>
@@ -110,19 +120,61 @@ for (const [k, p] of Object.entries(CFG.providers || {})) $("provider").append(n
 
 function setStatus(text, kind = "", busy = false) { $("status").className = "status " + kind; $("status").innerHTML = (busy ? '<span class="spin"></span>' : "") + esc(text); }
 
+// ---------- requirement documents attached to the idea (the same limits as the main page) ----------
+const ACCEPT = $("files").accept.split(","), MAX_FILE = 20 << 20, MAX_TOTAL = 40 << 20;
+let attached = [];   // File objects; sent to the designer, then again with the run
+let designFiles = []; // the files the team on screen was designed from
+function renderAttached() {
+  $("attach").querySelectorAll(".fchip").forEach(c => c.remove());
+  attached.forEach((f, i) => {
+    const c = el("span", "fchip"), n = el("span"), x = el("button", "", "×");
+    n.textContent = f.name; n.title = `${f.name} · ${(f.size / 1024).toFixed(0)} KB`;
+    x.type = "button"; x.title = `Remove ${f.name}`; x.setAttribute("aria-label", `Remove ${f.name}`);
+    x.onclick = () => { attached.splice(i, 1); renderAttached(); };
+    c.append(n, x); $("attach").insertBefore(c, $("attachBtn"));
+  });
+}
+function addFiles(list) {
+  for (let f of list) {
+    if (!f.name || f.name === "image.png") f = new File([f], `pasted-${attached.length + 1}.${(f.type.split("/")[1] || "png")}`, { type: f.type });
+    const ext = "." + f.name.split(".").pop().toLowerCase();
+    if (!ACCEPT.includes(ext)) { setStatus(`${f.name}: can't read this file type`, "bad"); continue; }
+    if (f.size > MAX_FILE) { setStatus(`${f.name} is over 20 MB`, "bad"); continue; }
+    if (attached.reduce((n, a) => n + a.size, 0) + f.size > MAX_TOTAL) { setStatus("Attachments are limited to 40 MB in all", "bad"); break; }
+    attached.push(f);
+  }
+  renderAttached();
+}
+const asBase64 = f => new Promise((ok, fail) => {
+  const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => fail(r.error); r.readAsDataURL(f);
+});
+const encodeFiles = list => Promise.all(list.map(async f => ({ name: f.name, data: await asBase64(f) })));
+$("attachBtn").onclick = () => $("files").click();
+$("files").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
+const ideaBox = $("idea");
+ideaBox.addEventListener("dragover", e => { e.preventDefault(); ideaBox.classList.add("dragover"); });
+ideaBox.addEventListener("dragleave", () => ideaBox.classList.remove("dragover"));
+ideaBox.addEventListener("drop", e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); ideaBox.classList.remove("dragover"); addFiles(e.dataTransfer.files); });
+ideaBox.addEventListener("paste", e => {
+  const pics = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith("image/"));
+  if (pics.length) { e.preventDefault(); addFiles(pics); }
+});
+
 $("design").onclick = async () => {
-  const idea = $("idea").value.trim();
-  if (idea.length < 10) { setStatus("Describe the idea first: a sentence or two is enough.", "bad"); $("idea").focus(); return; }
-  $("design").disabled = true; setStatus("Starting the team designer…", "", true);
+  const idea = $("idea").value.trim(), files = [...attached];
+  if (idea.length < 10 && !files.length) { setStatus("Describe the idea (a sentence or two is enough) or attach a requirements document.", "bad"); $("idea").focus(); return; }
+  $("design").disabled = true; setStatus(files.length ? `Sending ${files.length} document(s) to the designer…` : "Starting the team designer…", "", true);
   try {
-    const r = await fetch("/design", { method: "POST", body: JSON.stringify({ idea, model_mode: $("provider").value }) });
+    const body = { idea, model_mode: $("provider").value };
+    if (files.length) body.files = await encodeFiles(files);
+    const r = await fetch("/design", { method: "POST", body: JSON.stringify(body) });
     if (!r.ok) throw new Error(await r.text());
     const { job } = await r.json();
     for (;;) {
       await new Promise(ok => setTimeout(ok, 2500));
       const st = await (await fetch(`/design?job=${encodeURIComponent(job)}`)).json();
       if (st.status === "failed") throw new Error(st.error);
-      if (st.status === "done") { setStatus(`Designed ${st.file}. Review it below.`, "ok"); show(st, idea); loadPast(); break; }
+      if (st.status === "done") { setStatus(`Designed ${st.file}. Review it below.`, "ok"); show(st, idea, files); loadPast(); break; }
       setStatus(st.text || "Designing…", "", true);
     }
   } catch (e) { setStatus("Couldn't design a team: " + (e.message || e), "bad"); }
@@ -143,8 +195,8 @@ function person(r, color, open = false) {
   return p;
 }
 
-function show(res, idea) {
-  current = res;
+function show(res, idea, files = []) {
+  current = res; designFiles = files;
   const S = res.config.setup, roles = S.roles, byName = Object.fromEntries(roles.map(r => [r.name, r]));
   const top = roles.find(r => !r.boss), heads = roles.filter(r => r.boss === top?.name);
   const box = $("review"); box.replaceChildren(); box.hidden = false;
@@ -154,7 +206,7 @@ function show(res, idea) {
     <div class="lead">${esc(res.config.topic || idea || "")}</div>`;
   const sum = el("div", "summary");
   [[roles.length, "roles"], [heads.length, "departments"], [S.qa || "none", "QA"], [mcp.length ? mcp.join(", ") : "none", "MCP servers"],
-   [S.hiring === false ? "off" : "on", "hiring"], [res.file, "saved as"]]
+   [S.hiring === false ? "off" : "on", "hiring"], ...(files.length ? [[files.map(f => f.name).join(", "), "requirements"]] : []), [res.file, "saved as"]]
     .forEach(([v, l]) => sum.append(el("span", "pill", `${esc(l)}: <b>${esc(v)}</b>`)));
   hd.append(sum); box.append(hd);
 
@@ -184,12 +236,18 @@ function show(res, idea) {
     run.disabled = true; note.className = "status"; note.innerHTML = '<span class="spin"></span>Starting the run…';
     const runs = await (await fetch("/runs")).json();
     if (runs.active) { note.className = "status bad"; note.textContent = "Another run is going. Wait for it to finish (or stop it on the main page), then press Run again."; run.disabled = false; return; }
-    const r = await fetch("/run", { method: "POST", body: JSON.stringify({
-      yaml: res.yaml, topic: res.config.topic || idea, project: res.config.project, model_mode: "auto:" + ($("provider").value.split(":")[1] || CFG.default_provider) }) });
+    const body = { yaml: res.yaml, topic: res.config.topic || idea, project: res.config.project,
+                   model_mode: "auto:" + ($("provider").value.split(":")[1] || CFG.default_provider) };
+    if (designFiles.length) {  // the team gets the requirement documents too, in the project's brief/ folder
+      note.innerHTML = `<span class="spin"></span>Sending ${designFiles.length} requirement document(s) to the team…`;
+      try { body.files = await encodeFiles(designFiles); }
+      catch (e) { note.className = "status bad"; note.textContent = `Couldn't read an attached file: ${e}`; run.disabled = false; return; }
+    }
+    const r = await fetch("/run", { method: "POST", body: JSON.stringify(body) });
     if (!r.ok) { note.className = "status bad"; note.textContent = await r.text(); run.disabled = false; return; }
     location.href = "/?team=" + encodeURIComponent(res.file);  // the main page follows the active run
   };
-  again.onclick = () => { $("idea").value = res.config.topic || idea || ""; window.scrollTo({ top: 0, behavior: "smooth" }); $("design").click(); };
+  again.onclick = () => { $("idea").value = idea || res.config.topic || ""; if (files.length && !attached.length) { attached = [...files]; renderAttached(); } window.scrollTo({ top: 0, behavior: "smooth" }); $("design").click(); };
   act.append(run, again, open, note);
   box.append(act);
   box.scrollIntoView({ behavior: "smooth", block: "start" });

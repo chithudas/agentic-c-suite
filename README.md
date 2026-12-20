@@ -82,6 +82,12 @@ instructions and the files they save, skills from the catalog, MCP servers where
 the design (one top role, every team member exists, no loops, everyone reachable, a department and instructions for
 each role) and sends any problems back to be fixed. Skills or servers that don't exist are dropped.
 
+**Have a requirements document?** Press **Attach requirements** (or drop files on the idea box, or paste a screenshot):
+PDF, Word, PowerPoint, text, CSV, JSON, YAML, HTML or pictures, up to 20 MB a file and 40 MB in all. The idea becomes
+optional. The designer reads the documents' text and a written description of each picture, and designs the team for
+everything they ask for. When you press **Run this team** the same files go to the team, saved in the project's
+`brief/` folder and summarised into the brief, just like files attached on the main page.
+
 ![Super team page: type an idea, the designer works (and fixes a problem it finds), then the team appears as cards for review, with the CEAO's phases and one card per department, before Run this team](docs/super-team.gif)
 
 **You review it before anything runs.** The page shows the structure as cards: the company and its counts, the CEAO with
@@ -98,7 +104,8 @@ An example ships in the repo: `examples/agentflow-studio_team.yaml`, *AgentFlow 
 LangChain / LangGraph / LangSmith kind of app": 27 roles across product, engineering, security, legal, marketing,
 finance and HR. Open it from the company switcher, or review it on the Super team page.
 
-From the terminal: `agentic-os design "your idea"` saves the team; add `--run` to run it.
+From the terminal: `agentic-os design "your idea"` saves the team; add `--attach requirements.pdf` (repeat for more
+files) to design from documents, and `--run` to run it.
 
 ## Company models
 

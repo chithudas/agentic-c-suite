@@ -16,15 +16,30 @@ def main():
     p.add_argument("--approve", action="store_true", help="ask you to approve the final result (or request changes)")
     p.add_argument("--folder", default="examples", help="with `design`: where to save the team (beside providers.yaml)")
     p.add_argument("--run", action="store_true", help="with `design`: run the project with the new team right away")
+    p.add_argument("--attach", action="append", default=[], metavar="FILE",
+                   help="with `design`: a requirements document (PDF, Word, text, picture...); repeat for more")
     a = p.parse_args()
+    brief = None
     if a.target == "design":  # a super team for one idea: design the YAML, save it, optionally run it
-        from . import team_builder
-        text, cfg = team_builder.design(a.yaml, a.folder, status=lambda s: print(s, flush=True))
+        from pathlib import Path
+        from . import attachments, team_builder, vision_model
+        idea = a.yaml if a.yaml != "agents.yaml" else ""
+        if a.attach:
+            missing = [f for f in a.attach if not Path(f).is_file()]
+            if missing:
+                sys.exit("No such file: " + ", ".join(missing))
+            brief = attachments.build_brief(a.attach, Path(a.folder) / "uploads" / "super-cli", vision_model(),
+                                            status=lambda s: print(s, flush=True))
+            idea = (idea + "\n\n" if idea else "Build what the attached requirements describe.\n\n") + \
+                "Requirements attached: " + ", ".join(Path(f).name for f in a.attach)
+        elif not idea:
+            sys.exit('Give the idea, e.g. agentic-os design "a booking app for dog groomers", or --attach a document.')
+        text, cfg = team_builder.design(idea, a.folder, brief=brief or "", status=lambda s: print(s, flush=True))
         path = team_builder.save(text, cfg, a.folder)
         print(f"Saved {path} ({len(cfg['roles'])} roles). Open it with: agentic-os ui {path}")
         if not a.run:
             return
-        a.target, a.topic = str(path), a.topic or a.yaml
+        a.target, a.topic = str(path), a.topic or cfg.get("topic") or idea
     if a.target == "ui":
         from .ui import serve
         return serve(a.yaml, a.port)
@@ -36,7 +51,7 @@ def main():
 
     try:
         if a.target.endswith((".yaml", ".yml")):
-            team = from_yaml(a.target, topic=a.topic, approve=ask if a.approve else None)
+            team = from_yaml(a.target, topic=a.topic, approve=ask if a.approve else None, attachments=brief or "")
             print("\n=== FINAL ===\n" + team.start())
         else:
             Agent(tools=["web_search"] if a.web else []).start(a.target)
