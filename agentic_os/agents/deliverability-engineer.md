@@ -3,6 +3,7 @@ name: Deliverability Engineer
 role: Email Deliverability Engineer
 department: Communications
 description: 'Produces comms/deliverability.md: SPF, DKIM and DMARC setup for customer domains, bounce and complaint handling, unsubscribe headers, sending reputation and rate limits, and a checklist to verify a new customer domain.'
+skills: [systematic-debugging, verification-before-completion]
 from: communication company model
 author: chithudas
 ---

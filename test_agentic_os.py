@@ -791,7 +791,7 @@ from agentic_os import talent
 loc = talent.local_entries()
 assert {"UI Designer", "Product Analyst", "Workflow Engineer"} <= {e["name"] for e in loc if e["kind"] == "agent"}
 ui = next(e for e in loc if e["name"] == "UI Designer")
-assert ui["source"] == "ours" and ui["skills"] == ["ui-ux-design"] and "design/system.md" in ui["instructions"]
+assert ui["source"] == "ours" and ui["skills"][:2] == ["ui-ux-design", "design-md"] and "DESIGN.md" in ui["instructions"]
 rea = next(e for e in loc if e["name"] == "reverse-engineer-anything")
 assert rea["source"] == "ours" and rea["link"] == "skills/reverse-engineer-anything/SKILL.md"
 assert all(e["source"] == "ours" for e in loc)  # every skill and agent lives in this repo, as ours
@@ -826,7 +826,7 @@ hdir = Path(tempfile.mkdtemp())
 solo = from_yaml(hdir / "co.yaml", topic="T", verbose=False)
 cto = next(a for a in solo.agents if a.name == "CTAO")
 assert "Hired UI Designer" in tool(cto, "request_hire").call({"role": "UI designer", "skills": "css", "reason": "restyle"})
-assert "design/system.md" in next(a for a in solo.agents if a.name == "UI Designer").instructions
+assert "DESIGN.md" in next(a for a in solo.agents if a.name == "UI Designer").instructions
 assert "## Skill: ui-ux-design" in next(a for a in solo.agents if a.name == "UI Designer").instructions  # skill comes along
 assert talent.skill_texts("nothing named here") == "" and "## Skill: data-pipelines" in talent.skill_texts("the data-pipelines skill")
 assert len(talent.local_entries()) > 90  # profiles from every company model, plus ours
@@ -980,5 +980,15 @@ assert "templates/starter.html" in _tal.read_guide("javascript-animation")
 assert _tal.read_guide("skills/../../etc/passwd.md").startswith("No bundled file")
 _cat = _tal.read_guide("skills/design-md/references/catalog.md")
 assert "awesome-design-md/blob/" in _cat and "`stripe`" in Path("agentic_os/skills/design-md/references/catalog.md").read_text()
+
+# --- skills and agents stay reconciled: every profile parses, every skill named anywhere exists, none is orphaned
+import glob as _glob
+_E = _tal.local_entries(); _S = {e["name"] for e in _E if e["kind"] == "skill"}
+assert all(e["name"] and e["about"] for e in _E if e["kind"] == "agent"), "an agent profile header doesn't parse"
+_named = {s for e in _E if e["kind"] == "agent" for s in e["skills"]}
+for _f in _glob.glob("examples/*.yaml"):
+    _named |= {s for r in ((yaml.safe_load(open(_f)) or {}).get("roles") or {}).values() for s in r.get("skills") or []}
+assert _named <= _S, _named - _S
+assert _S <= _named, _S - _named  # every skill is used by some role or profile
 
 print("ok")

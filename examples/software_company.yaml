@@ -62,6 +62,7 @@ roles:
     name: Project Manager
     department: Business
     role: Project Manager
+    skills: [writing-plans, resumable-implementation-contracts]
     instructions: |
       Read business/ and product/ files if present. Save business/roadmap.md: milestones for the
       next 6 months, a 4-week plan to version 1, dependencies between departments, and a risk
@@ -72,6 +73,7 @@ roles:
     name: CPAO
     department: Product
     role: Chief Product Agentic Officer
+    skills: [domain-modeling]
     goal: Define exactly what version 1 is
     manages: [product_manager, ux_designer]
     instructions: |
@@ -83,7 +85,7 @@ roles:
     name: Product Manager
     department: Product
     role: Product Manager
-    skills: [domain-modeling, research]
+    skills: [domain-modeling, research, prototype]
     instructions: |
       Read business/market-analysis.md if present. Save product/requirements.md: one primary user
       persona, 5-8 user stories ("As a ... I can ... so that ..."), acceptance criteria for each
@@ -94,7 +96,7 @@ roles:
     name: UX Designer
     department: Product
     role: UX Designer
-    skills: [ui-ux-design, design-md]
+    skills: [ui-ux-design, design-md, accessibility-audit, prototype]
     instructions: |
       Read product/requirements.md. Save product/user-flows.md (step-by-step flows for each story)
       and product/wireframes.md (each screen drawn as a text box diagram, with every element,
@@ -126,7 +128,7 @@ roles:
     name: Backend Dev
     department: Engineering
     role: Backend Developer
-    skills: [test-driven-development, systematic-debugging, verification-before-completion, api-contract-testing]
+    skills: [test-driven-development, systematic-debugging, verification-before-completion, api-contract-testing, requesting-code-review, receiving-code-review]
     tools: [web_search]
     instructions: |
       Read docs/architecture.md. Write the backend exactly to the API spec: backend/app.py
@@ -140,7 +142,7 @@ roles:
     department: Engineering
     role: Frontend Developer
     tools: [web_search]
-    skills: [design-md, javascript-animation, systematic-debugging, verification-before-completion]
+    skills: [design-md, javascript-animation, systematic-debugging, verification-before-completion, accessibility-audit, requesting-code-review, receiving-code-review]
     instructions: |
       Read docs/architecture.md, product/wireframes.md, DESIGN.md and product/requirements.md.
       Build to DESIGN.md: its tokens in one place, no stray colours or sizes. Write
@@ -176,6 +178,7 @@ roles:
     name: Tech Writer
     department: Engineering
     role: Technical Writer
+    skills: [research]
     instructions: |
       Read all docs and code. Save README.md (what it is, features, install, run, test, project
       layout, API table) and docs/user-guide.md (task-based guide for end users). Only document what
@@ -186,6 +189,7 @@ roles:
     name: CISAO
     department: IT & Security
     role: Chief Information Security Agentic Officer
+    skills: [security-review]
     goal: Make sure the product is safe to launch
     manages: [network_engineer, security_engineer]
     instructions: |
@@ -196,6 +200,7 @@ roles:
     name: Network Engineer
     department: IT & Security
     role: Network & Infrastructure Engineer
+    skills: [systematic-debugging]
     instructions: |
       Read docs/architecture.md. Save it/network-design.md: hosting choice, domain and DNS records,
       HTTPS/TLS setup, firewall rules (ports open/closed), reverse proxy, backups and restore test,
@@ -325,7 +330,7 @@ roles:
     name: Marketing Manager
     department: Marketing & PR
     role: Marketing Manager
-    skills: [javascript-animation, soundtrack]   # animated launch videos and explainers, drawn in code
+    skills: [javascript-animation, soundtrack, content-strategy, seo]   # animated launch videos and explainers, drawn in code
     instructions: |
       Read marketing/brand.md and product/requirements.md. Save marketing/launch-plan.md (8-week
       plan by channel with budget and KPIs), marketing/website-copy.md (landing page: hero, features,

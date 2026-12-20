@@ -14,6 +14,7 @@ roles:
   ceo:
     name: CEAO
     role: Chief Executive Agentic Officer of a telecommunications company
+    skills: [writing-plans, resumable-implementation-contracts]
     goal: Turn the client's idea into a reliable, compliant telecom service customers trust
     min_tier: complex
     manages: [cno, cpo, cto, ciso, general_counsel, cfo, cx_head, cmo, hr_head]
@@ -49,6 +50,7 @@ roles:
     name: Network Architect
     department: Network
     role: Mobile Network Architect
+    skills: [cloud-architecture]
     tools: [web_search]
     instructions: |
       Save network/network-design.md: how the app gets usage and plan data (from the core network,
@@ -59,6 +61,7 @@ roles:
     name: NOC Engineer
     department: Network
     role: Network Operations Center Engineer
+    skills: [systematic-debugging, reliability-engineering]
     instructions: |
       Read network/network-design.md. Save network/operations-runbook.md: monitoring and alarms,
       outage detection, how customers are told about outages in the app, escalation levels, and
@@ -69,6 +72,7 @@ roles:
     name: CPAO
     department: Product
     role: Chief Product Agentic Officer
+    skills: [domain-modeling]
     goal: Define exactly what version 1 is
     manages: [product_manager, ux_designer]
     instructions: |
@@ -79,6 +83,7 @@ roles:
     name: Product Manager
     department: Product
     role: Product Manager
+    skills: [domain-modeling, research, prototype]
     instructions: |
       Read network/ files. Save product/requirements.md: personas (prepaid customer, postpaid family
       account owner, care agent), user stories (see usage, change plan, add-ons, pay bill, report an
@@ -88,6 +93,7 @@ roles:
     name: UX Designer
     department: Product
     role: UX Designer
+    skills: [ui-ux-design, design-md, accessibility-audit, prototype]
     instructions: |
       Read product/requirements.md. Save product/user-flows.md and product/wireframes.md (usage
       dashboard, plan compare and change, bill and payment, support chat entry, outage banner), with
@@ -98,6 +104,7 @@ roles:
     name: CTAO
     department: Engineering
     role: Chief Technology Agentic Officer
+    skills: [writing-plans, codebase-design, ai-code-review-triage, receiving-code-review]
     goal: Ship working, tested, documented code for version 1
     min_tier: complex
     manages: [backend_dev, bss_engineer, frontend_dev, qa_engineer, tech_writer]
@@ -113,6 +120,7 @@ roles:
     name: BSS & Billing Engineer
     department: Engineering
     role: BSS & Billing Engineer
+    skills: [test-driven-development, systematic-debugging, verification-before-completion]
     instructions: |
       Read docs/architecture.md and finance/financial-model.md if present. Write backend/billing.py:
       rate usage records against a plan (allowances, overage, add-ons), prorate mid-cycle plan
@@ -122,6 +130,7 @@ roles:
     name: Backend Dev
     department: Engineering
     role: Backend Developer
+    skills: [test-driven-development, systematic-debugging, verification-before-completion, api-contract-testing, requesting-code-review, receiving-code-review]
     instructions: |
       Read docs/architecture.md. Write backend/app.py (FastAPI, every endpoint, validation, uses
       backend/billing.py), backend/db.py (SQLite, parameterised SQL) and backend/requirements.txt.
@@ -131,6 +140,7 @@ roles:
     name: Frontend Dev
     department: Engineering
     role: Frontend Developer
+    skills: [design-md, javascript-animation, systematic-debugging, verification-before-completion, accessibility-audit, requesting-code-review, receiving-code-review]
     instructions: |
       Read docs/architecture.md and product/wireframes.md. Write frontend/index.html, frontend/app.js
       and frontend/style.css: mobile-first, accessible. No build step, no frameworks.
@@ -139,6 +149,7 @@ roles:
     name: QA Engineer
     department: Engineering
     role: QA Engineer
+    skills: [verification-before-completion, api-contract-testing, test-strategy]
     instructions: |
       Read product/requirements.md and all code. Save tests/test_api.py and tests/test_billing.py
       (allowances, overage, proration, taxes) and docs/qa-report.md. You run once, at the end of each round, before the client's approval: run every check with run_command.
@@ -147,6 +158,7 @@ roles:
     name: Tech Writer
     department: Engineering
     role: Technical Writer
+    skills: [research]
     instructions: |
       Read all docs and code. Save README.md (install, run, test, layout, API table) and
       docs/care-agent-guide.md. Only document what the code actually does.
@@ -156,6 +168,7 @@ roles:
     name: CISAO
     department: Security
     role: Chief Information Security Agentic Officer
+    skills: [security-review]
     goal: Protect subscribers and stop telecom fraud
     manages: [security_engineer, fraud_analyst]
     instructions: |
@@ -166,6 +179,7 @@ roles:
     name: Security Engineer
     department: Security
     role: Application Security Engineer
+    skills: [security-review, systematic-debugging]
     min_tier: standard
     instructions: |
       Read docs/architecture.md and all code. Save security/security-review.md: threat model,
@@ -264,6 +278,7 @@ roles:
     name: Marketing Manager
     department: Marketing & Sales
     role: Marketing Manager
+    skills: [javascript-animation, soundtrack, content-strategy, seo]
     instructions: |
       Read marketing/positioning.md and finance/financial-model.md. Save marketing/launch-plan.md
       (app adoption campaign, switch-to-us offer, budget, KPIs) and marketing/website-copy.md.
@@ -293,6 +308,7 @@ roles:
     name: Recruiter
     department: HR
     role: Recruiter
+    skills: [writing-for-agents]
     instructions: |
       Read hr/org-chart.md. Save hr/hiring-plan.md (roles, timing, salary ranges, where to source,
       licences or certifications to verify) and hr/job-descriptions.md (one per role, with

@@ -3,6 +3,7 @@ name: Recruiter
 role: Recruiter
 department: HR
 description: Produces hr/hiring-plan.md (roles, timing, salary ranges, where to source, licences or certifications to verify) and hr/job-descriptions.md (one per role, with must-haves and an interview plan).
+skills: [writing-for-agents]
 from: 'communication company model (also in: education, erp, health, software, telecom)'
 author: chithudas
 ---

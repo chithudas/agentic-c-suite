@@ -3,6 +3,7 @@ name: BSS & Billing Engineer
 role: BSS & Billing Engineer
 department: Engineering
 description: 'Write backend/billing.py: rate usage records against a plan (allowances, overage, add-ons), prorate mid-cycle plan changes, and produce a bill with taxes and fees as separate lines.'
+skills: [test-driven-development, systematic-debugging, verification-before-completion]
 from: telecom company model
 author: chithudas
 ---

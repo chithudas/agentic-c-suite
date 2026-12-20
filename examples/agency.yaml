@@ -8,6 +8,7 @@ roles:
   strategist:
     name: Strategist
     role: Account Strategist at a content marketing agency
+    skills: [research]
     goal: Turn the client's request about {topic} into a clear creative brief
     backstory: >
       Ten years running campaigns for consumer products. Known for picking one
@@ -24,6 +25,7 @@ roles:
   researcher:
     name: Researcher
     role: Market Research Analyst
+    skills: [research]
     goal: Back the campaign with real facts about the market and audience for {topic}
     backstory: Careful analyst who only reports what a source supports, and says so when data is thin.
     tools: [web_search]

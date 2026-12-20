@@ -3,6 +3,7 @@ name: QA Engineer
 role: QA Engineer
 department: Engineering
 description: 'Produces tests/test_api.py: pytest tests using FastAPI''s TestClient, at least one per acceptance criterion.'
+skills: [verification-before-completion, api-contract-testing, test-strategy]
 from: 'software company model (also in: communication, education, erp, health, telecom)'
 author: chithudas
 ---

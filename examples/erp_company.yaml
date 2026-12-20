@@ -13,6 +13,7 @@ roles:
   ceo:
     name: CEAO
     role: Chief Executive Agentic Officer of an ERP software company
+    skills: [writing-plans, resumable-implementation-contracts]
     goal: Turn the client's idea into an ERP that runs a small business end to end and is easy to adopt
     min_tier: complex
     manages: [cso, cpo, cto, ciso, delivery_head, cfo, general_counsel, vp_sales, hr_head]
@@ -66,6 +67,7 @@ roles:
     name: CPAO
     department: Product
     role: Chief Product Agentic Officer
+    skills: [domain-modeling]
     goal: Define exactly what version 1 is
     manages: [product_manager, ux_designer]
     instructions: |
@@ -76,6 +78,7 @@ roles:
     name: Product Manager
     department: Product
     role: Product Manager
+    skills: [domain-modeling, research, prototype]
     instructions: |
       Read solutions/ files. Save product/requirements.md: personas (owner, warehouse clerk,
       bookkeeper), user stories per module with testable acceptance criteria, roles and permissions,
@@ -85,6 +88,7 @@ roles:
     name: UX Designer
     department: Product
     role: UX Designer
+    skills: [ui-ux-design, design-md, accessibility-audit, prototype]
     instructions: |
       Read product/requirements.md. Save product/user-flows.md and product/wireframes.md (dashboard,
       item list, sales order, purchase order, invoice, stock levels), with fast keyboard entry for
@@ -95,6 +99,7 @@ roles:
     name: CTAO
     department: Engineering
     role: Chief Technology Agentic Officer
+    skills: [writing-plans, codebase-design, ai-code-review-triage, receiving-code-review]
     goal: Ship working, tested, documented code for version 1
     min_tier: complex
     manages: [backend_dev, frontend_dev, integration_engineer, data_migration, qa_engineer, tech_writer]
@@ -110,6 +115,7 @@ roles:
     name: Backend Dev
     department: Engineering
     role: Backend Developer
+    skills: [test-driven-development, systematic-debugging, verification-before-completion, api-contract-testing, requesting-code-review, receiving-code-review]
     instructions: |
       Read docs/architecture.md and solutions/ files. Write backend/app.py (FastAPI, every endpoint,
       validation, each business event posts balanced journal entries in one transaction),
@@ -120,6 +126,7 @@ roles:
     name: Frontend Dev
     department: Engineering
     role: Frontend Developer
+    skills: [design-md, javascript-animation, systematic-debugging, verification-before-completion, accessibility-audit, requesting-code-review, receiving-code-review]
     instructions: |
       Read docs/architecture.md and product/wireframes.md. Write frontend/index.html, frontend/app.js
       and frontend/style.css covering every module screen. Keyboard friendly. No build step.
@@ -128,6 +135,7 @@ roles:
     name: Integration Engineer
     department: Engineering
     role: Integration Engineer
+    skills: [api-contract-testing, systematic-debugging, verification-before-completion]
     tools: [web_search]
     instructions: |
       Read docs/architecture.md. Save docs/integrations.md (how to connect an online store, a
@@ -138,6 +146,7 @@ roles:
     name: Data Migration Specialist
     department: Engineering
     role: Data Migration Specialist
+    skills: [database-design, systematic-debugging, verification-before-completion]
     instructions: |
       Read docs/architecture.md. Save docs/data-migration.md (moving from spreadsheets: templates,
       validation rules, opening balances, cut-over day checklist) and backend/importer.py (CSV
@@ -147,6 +156,7 @@ roles:
     name: QA Engineer
     department: Engineering
     role: QA Engineer
+    skills: [verification-before-completion, api-contract-testing, test-strategy]
     instructions: |
       Read product/requirements.md, solutions/ files and all code. Save tests/test_api.py (every
       acceptance criterion; journal entries always balance; stock never goes negative unless
@@ -156,6 +166,7 @@ roles:
     name: Tech Writer
     department: Engineering
     role: Technical Writer
+    skills: [research]
     instructions: |
       Read all docs and code. Save README.md (install, run, test, layout, API table) and
       docs/user-guide.md (one section per module). Only document what the code actually does.
@@ -165,6 +176,7 @@ roles:
     name: CISAO
     department: Security
     role: Chief Information Security Agentic Officer
+    skills: [security-review]
     goal: Keep business data safe and every change traceable
     manages: [security_engineer]
     instructions: |
@@ -174,6 +186,7 @@ roles:
     name: Security Engineer
     department: Security
     role: Application Security Engineer
+    skills: [security-review, systematic-debugging]
     min_tier: standard
     instructions: |
       Read docs/architecture.md and all code. Save security/security-review.md: threat model,
@@ -196,6 +209,7 @@ roles:
     name: Implementation Project Manager
     department: Delivery
     role: Implementation Project Manager
+    skills: [writing-plans, resumable-implementation-contracts]
     instructions: |
       Save delivery/implementation-plan.md: a 6-week go-live plan (discovery, configuration, data
       migration, user acceptance testing, cut-over, hypercare), customer responsibilities, and a
@@ -285,6 +299,7 @@ roles:
     name: Recruiter
     department: HR
     role: Recruiter
+    skills: [writing-for-agents]
     instructions: |
       Read hr/org-chart.md. Save hr/hiring-plan.md (roles, timing, salary ranges, where to source,
       licences or certifications to verify) and hr/job-descriptions.md (one per role, with
