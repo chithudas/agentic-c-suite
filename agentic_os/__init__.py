@@ -758,9 +758,14 @@ class Agent:
                     break
                 # ponytail: escalation re-runs the whole task (files get rewritten, a manager re-delegates);
                 # resume from the partial transcript if that ever costs too much.
-                if auto and tier != LADDER[-1]:
+                # only up to a stronger model that is up and hasn't failed this task: escalating to one that is
+                # down sends the task straight back here, round and round (complex refused, standard cut off)
+                now = time.time()
+                up = next((t for t in LADDER[LADDER.index(tier) + 1:] if t not in failed
+                           and _down.get(TIER_SETS[tiers][t][0], 0) <= now), None) if auto else None
+                if up:
                     reason = f"escalated from {tier}: {problem}"
-                    tier = LADDER[LADDER.index(tier) + 1]
+                    tier = up
                     continue
                 if msg.stop_reason == "refusal":
                     raise RuntimeError(f"{self.name}: request refused ({msg.stop_details})")
