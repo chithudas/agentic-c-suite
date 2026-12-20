@@ -16,7 +16,7 @@ Works with NVIDIA (free tier), Claude, OpenAI or any model you plug in.
 ![Skills](https://img.shields.io/badge/skills-150-8a63d2)
 [![Watch for new company models](https://img.shields.io/github/watchers/chithudas/agentic-c-suite?style=social&label=Watch%20for%20new%20models)](https://github.com/chithudas/agentic-c-suite/subscription)
 
-![UI tour: a software company builds TeamTodo. The org chart fills in as work is handed down, the CEAO runs parallel CTAO copies with their own developers, a specialist is hired, QA runs every check, and the result waits for approval with QA's verdict](docs/ui-tour.gif)
+![UI tour: a software company builds TeamTodo. The org chart fills in as work is handed down, the CEAO runs parallel CTAO copies with their own developers, a specialist is hired, QA runs every check, the Workflow tab shows the skills and MCP servers in use, and the result waits for approval with QA's verdict](docs/ui-tour.gif)
 
 </div>
 
@@ -97,7 +97,7 @@ Releases** to hear when a new one ships.
 
 ```mermaid
 flowchart TB
-    you(["You: idea + approval"]) --> ui["Browser UI<br/>Projects · Org chart · Tasks · Agents · Files · Settings"]
+    you(["You: idea + approval"]) --> ui["Browser UI<br/>Projects · Org chart · Tasks · Agents · Workflow · Files · Settings"]
     ui --> runner["Runner"]
     runner <--> db[("SQLite checkpoints<br/>events · memory · task outputs")]
     runner --> ceo["CEAO agent"]
@@ -150,8 +150,9 @@ Skills are step-by-step methods with checklists, and often scripts and data. The
 | Industry | HIPAA, PHI and patient-record patterns, inventory, production scheduling and logistics, telecom billing, investor materials |
 
 **Every role gets the skills its job needs.** In the team YAML, `skills: [test-driven-development,
-systematic-debugging]` puts a short list in the role's instructions and gives it `read_talent`, so it opens a full
-guide only when a task needs it. Long guides stay out of every prompt. In the software company the UX Designer
+systematic-debugging]` puts a short list in the role's instructions and gives it `read_talent`. Every task starts with
+the agent opening the one or two skills that fit it, so long guides stay out of every prompt but still get used. Each
+skill an agent opens is recorded and shows in the **Workflow** tab. In the software company the UX Designer
 writes the project's `DESIGN.md` and the Frontend Dev builds to its tokens. Developers debug from the root cause
 and test first. The CTAO plans and reviews. Marketing can make animated launch videos.
 
@@ -166,7 +167,9 @@ Some skills are adapted from open-source projects. Each keeps its licence file i
 
 Agents can use [MCP](https://modelcontextprotocol.io) servers as tools, with every provider, NVIDIA included (the
 app runs the servers and calls them itself). Each server starts once per project, inside the same sandbox as
-`run_command` with the network on, so a browser server can't open your home folder or keys.
+`run_command` with the network on, so a browser server can't open your home folder or keys. Each role is told when to
+reach for each of its servers: Context7 before writing code against a library, the browser before calling UI work
+done, Fetch for anything on the web. Every call is recorded and shows in the **Workflow** tab, live while it runs.
 
 | Server | What agents do with it | Used by (software company) |
 |---|---|---|
@@ -201,7 +204,9 @@ more servers in [awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-se
 Department heads lead; their teams do the work. A head can save plans, decisions and summaries, but code and
 everything else goes to a team member. When nobody on the team fits a piece of work, or a member keeps failing at
 it, the head calls **request_hire**: the HR Recruiter designs a new specialist from **79 agent profiles** and the
-skill catalog, and the new hire joins that head's team at once and stays for the rest of the run.
+skill catalog, and the new hire joins that head's team at once and stays for the rest of the run. Hires work like
+team roles: the skills HR picks plus a baseline for their kind of role (verification and debugging for engineers,
+test strategy for QA), and MCP servers matched to the role from those the team turned on.
 
 Profiles include every specialist from the six companies (so the software company can borrow the health company's
 Medical Billing & Coding Specialist) plus roles none of them have: Data Engineer, Mobile Developer, Site
@@ -263,6 +268,11 @@ sequenceDiagram
 - **Request changes** as many rounds as you like. The CEAO splits the changes by owner and hands each one to the
   team that does the work, hiring through HR when a change needs new skills.
 - **Safe to walk away.** A result waiting for approval survives restarts; **Resume** brings it back.
+- **See what's at work.** The **Workflow** tab shows how the work flows (CEAO → heads → specialists → QA → you) with
+  the current stage lit, and every agent, skill and MCP server: what's assigned, what's been used this run, and what's
+  in use right now. It says plainly when something isn't known, for example when a run started before use was recorded.
+- **Each run keeps its team.** A run uses the copy of the team file it started with, also after **Resume**, so editing
+  the team changes new runs, not ones already under way. The Workflow tab shows the open run's own copy.
 - **Edit the team.** **Edit team YAML** in the sidebar opens every role's goal, instructions, skills, who manages
   whom and models. Save, and the next run uses it.
 - **Edit the output.** The **Files** tab lets you read, edit and download every file, or the whole project as a zip.

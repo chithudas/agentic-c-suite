@@ -1,6 +1,6 @@
 ---
 name: free-tools
-description: When the client wants to plan or build a free tool as marketing, or asks whether a tool idea is worth building or which one to pick: calculators, graders, generators, and other interactive tools for leads, SEO, and links. For downloadable lead magnets, see lead-magnets.
+description: 'When the client wants to plan or build a free tool as marketing, or asks whether a tool idea is worth building or which one to pick: calculators, graders, generators, and other interactive tools for leads, SEO, and links. For downloadable lead magnets, see lead-magnets.'
 ---
 
 # Free Tool Strategy (Engineering as Marketing)

@@ -1,6 +1,6 @@
 ---
 name: signup
-description: When the client wants better signup, registration, and trial start flows, or asks which fields or steps to cut or whether to require a card: SSO and drop-off before an account exists. For what happens after signup, see onboarding. For lead forms that don't create an account, see cro.
+description: 'When the client wants better signup, registration, and trial start flows, or asks which fields or steps to cut or whether to require a card: SSO and drop-off before an account exists. For what happens after signup, see onboarding. For lead forms that don''t create an account, see cro.'
 ---
 
 # Signup Flow CRO

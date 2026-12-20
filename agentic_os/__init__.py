@@ -466,6 +466,17 @@ COMMAND_CHARS = 20_000  # output kept from one command: its start and its end
 COMMAND_NETWORK = os.environ.get("AGENTIC_OS_COMMAND_NETWORK", "") not in ("", "0", "false", "no")
 
 
+def tool_bins(home=None):
+    """Per-user tool folders (node and npx from nvm, uv and uvx, cargo...) that a service's minimal PATH leaves out;
+    the sandbox mounts them read-only, so commands and MCP servers find their tools however the app was started."""
+    home = home or Path.home()
+    nvm = sorted((home / ".nvm/versions/node").glob("*/bin"),
+                 key=lambda b: [int(x) if x.isdigit() else 0 for x in b.parent.name.lstrip("v").split(".")])
+    path = os.environ.get("PATH", "").split(":")
+    return [str(b) for b in [home / ".local/bin", *nvm[-1:], home / ".cargo/bin", home / ".bun/bin", home / ".deno/bin",
+                             home / "go/bin"] if b.is_dir() and str(b) not in path]
+
+
 def sandbox_argv(root, cmd, network=None, env=None, caches=False):
     """bwrap: the system read-only, home (keys, ~/.ssh, ~/.config) and /run (docker, dbus, systemd) hidden,
     only the project folder writable, its own /tmp and processes, offline unless network.
@@ -492,7 +503,7 @@ def sandbox_argv(root, cmd, network=None, env=None, caches=False):
         extra += ["--setenv", k, v]
     argv += ["--bind", str(root), str(root), "--chdir", str(root), "--unshare-pid", "--unshare-ipc",
              "--die-with-parent", "--new-session", "--clearenv",
-             "--setenv", "PATH", ":".join(venvs + [os.environ.get("PATH", "/usr/bin:/bin")]),
+             "--setenv", "PATH", ":".join(venvs + [os.environ.get("PATH", "/usr/bin:/bin")] + tool_bins(home)),
              "--setenv", "HOME", str(root / ".agent-home"), "--setenv", "SKILLS_DIR", str(skills),
              "--setenv", "LANG", "C.UTF-8", "--setenv", "CI", "1", "--setenv", "TERM", "dumb", *extra]
     if not (COMMAND_NETWORK if network is None else network):
@@ -1163,6 +1174,36 @@ def org_chart(cfg):
         for k, r in roles.items()]}
 
 
+def hire_skills(role):
+    """Baseline skills for someone HR hires, by what the role does (HR's own picks come on top)."""
+    r = (role or "").lower()
+    if any(w in r for w in ("qa", "test", "quality")):
+        return ["verification-before-completion", "test-strategy", "e2e-testing", "systematic-debugging"]
+    if any(w in r for w in ("frontend", "front-end", "ui ", "ui/", "ux", "designer", "web")):
+        return ["design-md", "frontend-ui-engineering", "verification-before-completion", "systematic-debugging"]
+    if any(w in r for w in ("engineer", "developer", "devops", "architect", "sre", "programmer", "backend", "data")):
+        return ["test-driven-development", "systematic-debugging", "verification-before-completion", "minimal-code"]
+    if any(w in r for w in ("research", "analyst", "market", "seo", "content", "writer", "sales", "strateg")):
+        return ["research"]
+    return []
+
+
+def hire_mcp(role, enabled):
+    """MCP servers for someone HR hires, by what the role does, among the servers the team turned on."""
+    r = (role or "").lower()
+    if any(w in r for w in ("qa", "test", "quality")):
+        want = ["playwright", "chrome-devtools"]
+    elif any(w in r for w in ("frontend", "front-end", "ui ", "ui/", "ux", "designer", "web")):
+        want = ["context7", "playwright"]
+    elif any(w in r for w in ("engineer", "developer", "devops", "architect", "sre", "programmer", "backend", "data")):
+        want = ["context7", "fetch"]
+    elif any(w in r for w in ("research", "analyst", "market", "seo", "content", "writer", "sales", "strateg")):
+        want = ["fetch"]
+    else:
+        want = []
+    return [w for w in want if w in (enabled or {})]
+
+
 def _tool_name(t):
     return t.to_dict()["name"] if hasattr(t, "to_dict") else (t.get("name") if isinstance(t, dict) else str(t))
 
@@ -1176,9 +1217,10 @@ def skills_note(names):
     found = [by_name[n] for n in dict.fromkeys(names) if n in by_name]
     if not found:
         return None, None
-    return ("Your skills. Before work one of them covers, open its full guide with read_talent (by name) and follow "
-            "its method; its reference notes, templates and scripts open the same way. In run_command a skill's files "
-            "are at \"$SKILLS_DIR/<skill name>/\" (read-only; keep the quotes), so its scripts run in place:\n" +
+    return ("Your skills. Start every task by opening the one or two skills below that fit it best, with read_talent "
+            "(by name), and work by their method; skip this only when none fits. Their reference notes, templates and "
+            "scripts open the same way. In run_command a skill's files are at \"$SKILLS_DIR/<skill name>/\" (read-only; "
+            "keep the quotes), so its scripts run in place:\n" +
             "\n".join(f"- {e['name']}: {e['about'][:160]}" for e in found)), read_talent_tool()
 
 
@@ -1250,8 +1292,7 @@ def from_yaml(path, topic=None, verbose=True, text=None, project=None,
                                         report=lambda text: _emit({"type": "status", "text": text}))
             if got:
                 tools += got
-                instructions += "\n\nYour MCP tools (they run in the project sandbox, with network): " + "; ".join(
-                    f"{n}: {mcp_servers.spec(n, mcp_cfg[n]).get('about', n)}" for n in servers) + "."
+                instructions += "\n\n" + mcp_servers.guidance(servers, mcp_cfg)
         if workspace:
             tools += lead_file_tools if key in leads else file_tools
             instructions += "\n\n" + WORKSPACE_NOTE
@@ -1289,14 +1330,29 @@ def from_yaml(path, topic=None, verbose=True, text=None, project=None,
                        verbose=verbose, department=r.get("department"), min_tier=r.get("min_tier", "simple"))
 
     def make_hire(profile):  # someone HR recruits during the run: a specialist under the manager who asked
-        from agentic_os.talent import skill_texts
-        profile = {**profile, "instructions": profile["instructions"] + skill_texts(profile["instructions"])}
+        from agentic_os.talent import skills_named
+        instructions, tools = profile["instructions"], list(file_tools) if workspace else []
+        # like team roles: the skills HR named, listed and opened with read_talent when needed (recorded as used)
+        named = skills_named(instructions)
+        note, tool = skills_note(named + [x for x in hire_skills(f'{profile.get("name", "")} {profile.get("role", "")}') if x not in named])
+        if note:
+            instructions += "\n\n" + note
+            tools.append(tool)
+        servers = hire_mcp(f'{profile.get("name", "")} {profile.get("role", "")}', cfg.get("mcp") or {})
+        if servers and os.environ.get("AGENTIC_OS_MCP", "1") not in ("0", "false", "no"):
+            from agentic_os import mcp_servers
+            got = mcp_servers.tools_for(servers, cfg["mcp"], workspace or Path(path).parent / "output" / "mcp",
+                                        taken={_tool_name(t) for t in tools},
+                                        report=lambda text: _emit({"type": "status", "text": text}))
+            if got:
+                tools += got
+                instructions += "\n\n" + mcp_servers.guidance(servers, cfg["mcp"])
         if mode.split(":")[0] == "mixed":
             model = TIER_SETS[tier_set(mode)]["standard"][0]
         else:
             model = specialist_model or mode
-        a = Agent(name=profile["name"], role=profile["role"], instructions=profile["instructions"] +
-                  ("\n\n" + WORKSPACE_NOTE if workspace else ""), tools=list(file_tools) if workspace else [],
+        a = Agent(name=profile["name"], role=profile["role"], instructions=instructions +
+                  ("\n\n" + WORKSPACE_NOTE if workspace else ""), tools=tools,
                   model=model, verbose=verbose, department=profile.get("department"))
         agents.append(a)
         return a

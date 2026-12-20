@@ -297,6 +297,7 @@ ceo_id = next(e for e in evs if e.get("agent") == "CEAO")["id"]
 assert next(e for e in evs if e["type"] == "model" and e["id"] == ceo_id)["model"] == "claude-opus-5-5"  # min_tier
 assert all("seq" in e and "ts" in e for e in evs)
 # checkpoints: status, memory per agent, replay after the fact
+assert get_json(f"/setup?run={run1}")["roles"] and http_error(lambda: urllib.request.urlopen(base + "/setup?run=nope")) == 404
 runs = get_json("/runs")
 assert runs["active"] is None and runs["runs"][0]["id"] == run1 and runs["runs"][0]["status"] == "approved"
 assert len(H.store.memory(run1)["CEAO"]) == 4  # two CEAO turns saved
@@ -828,7 +829,15 @@ solo = from_yaml(hdir / "co.yaml", topic="T", verbose=False)
 cto = next(a for a in solo.agents if a.name == "CTAO")
 assert "Hired UI Designer" in tool(cto, "request_hire").call({"role": "UI designer", "skills": "css", "reason": "restyle"})
 assert "DESIGN.md" in next(a for a in solo.agents if a.name == "UI Designer").instructions
-assert "## Skill: ui-ux-design" in next(a for a in solo.agents if a.name == "UI Designer").instructions  # skill comes along
+_ui_hire = next(a for a in solo.agents if a.name == "UI Designer")
+assert "- ui-ux-design:" in _ui_hire.instructions and "## Skill:" not in _ui_hire.instructions  # listed, opened when needed
+assert any(hasattr(x, "to_dict") and x.to_dict()["name"] == "read_talent" for x in _ui_hire.tools)  # so its use is recorded
+_on = {"context7": True, "fetch": True, "playwright": True, "chrome-devtools": True}
+assert agentic_os.hire_mcp("QA Engineer Test Runner", _on) == ["playwright", "chrome-devtools"]
+assert agentic_os.hire_mcp("Senior Backend Engineer", _on) == ["context7", "fetch"]
+assert agentic_os.hire_mcp("Frontend Developer", {"context7": True}) == ["context7"]  # only servers the team turned on
+assert agentic_os.hire_mcp("Payroll Specialist", _on) == []
+assert "verification-before-completion" in agentic_os.hire_skills("Senior Backend Engineer") and agentic_os.hire_skills("Payroll Specialist") == []
 assert talent.skill_texts("nothing named here") == "" and "## Skill: data-pipelines" in talent.skill_texts("the data-pipelines skill")
 assert len(talent.local_entries()) > 90  # profiles from every company model, plus ours
 shutil.rmtree(hdir)
@@ -986,6 +995,7 @@ assert "awesome-design-md/blob/" in _cat and "`stripe`" in Path("agentic_os/skil
 import glob as _glob
 _E = _tal.local_entries(); _S = {e["name"] for e in _E if e["kind"] == "skill"}
 assert all(e["name"] and e["about"] for e in _E if e["kind"] == "agent"), "an agent profile header doesn't parse"
+assert all(e["about"] for e in _E if e["kind"] == "skill"), [e["name"] for e in _E if e["kind"] == "skill" and not e["about"]]
 _named = {s for e in _E if e["kind"] == "agent" for s in e["skills"]}
 for _f in _glob.glob("examples/*.yaml"):
     _named |= {s for r in ((yaml.safe_load(open(_f)) or {}).get("roles") or {}).values() for s in r.get("skills") or []}
@@ -1009,7 +1019,7 @@ for _bad in [("nothing", True), ("context7", "yes")]:
     except ValueError:
         pass
 class _FakeServer:
-    error, session = None, True
+    error, session, name = None, True, "context7"
     tools = [NS(name="query-docs", description="Docs", input_schema={"type": "object", "properties": {"q": {"type": "string"}}}),
              NS(name="read_file", description="clashes with ours", input_schema={"type": "object"})]
     def call(self, tool, args): return f"{tool}:{args}"
@@ -1018,7 +1028,11 @@ try:
     _mcp.server = lambda name, cfg, ws: _FakeServer()
     _t = _mcp.tools_for(["context7"], {"context7": True}, Path(tempfile.mkdtemp()), taken={"read_file"})
     assert [x.to_dict()["name"] for x in _t] == ["query-docs", "context7_read_file"]  # a clash gets the server's name
+    _evs = []; agentic_os.on_event = _evs.append
     assert _t[0].call({"q": "fastapi"}) == "query-docs:{'q': 'fastapi'}"
+    agentic_os.on_event = None
+    assert [(e["phase"], e["server"], e["tool"]) for e in _evs] == [("start", "context7", "query-docs"), ("done", "context7", "query-docs")]
+    assert _evs[1]["ok"] and _evs[0]["call"] == _evs[1]["call"]  # the Workflow tab pairs them: in use now, then used
     _down = _FakeServer(); _down.error, _down.session = "no network", None
     _mcp.server = lambda name, cfg, ws: _down
     _said = []
@@ -1035,5 +1049,19 @@ assert all(set(r.get("mcp") or []) <= set(_sw["mcp"]) for r in _sw["roles"].valu
 assert "--unshare-net" not in agentic_os.sandbox_argv(Path(tempfile.mkdtemp()), "true", network=True)
 _rel = agentic_os.sandbox_argv("examples/output/x", "true")  # team workspaces are relative; bwrap needs absolute
 assert all(not a.startswith("examples/") for a in _rel) and str(Path("examples/output/x").resolve()) in _rel
+
+# --- the Workflow tab: opening a skill is recorded; the page gets each role's skills and MCP servers
+_evs = []; agentic_os.on_event = _evs.append
+_tal.read_talent_tool().call({"name_or_link": "systematic-debugging"})
+_tal.read_talent_tool().call({"name_or_link": "skills/docx/scripts/office/soffice.py"})
+_tal.read_talent_tool().call({"name_or_link": "no-such-thing"})
+agentic_os.on_event = None
+assert [e["skill"] for e in _evs if e["type"] == "skill"] == ["systematic-debugging", "docx"]
+from agentic_os import ui as _ui
+_setup = _ui.config(Path("examples/software_company.yaml").resolve(), Path("examples/software_company.yaml").read_text())["setup"]
+_be = next(r for r in _setup["roles"] if r["key"] == "backend_dev")
+assert _be["boss"] == "CTAO" and "context7" in _be["mcp"] and "test-driven-development" in _be["skills"]
+assert _setup["qa"] == "QA Engineer" and _setup["top"] == "CEAO" and set(_setup["mcp"]) >= {"context7", "playwright"}
+assert all(_setup["skills"][s] != "(not in the catalog)" for s in _setup["skills"])
 
 print("ok")

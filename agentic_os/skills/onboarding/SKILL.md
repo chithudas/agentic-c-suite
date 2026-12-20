@@ -1,6 +1,6 @@
 ---
 name: onboarding
-description: When the client wants better onboarding and activation, or asks why new users don't stick or what the first session should do: first-run experience, aha moments, checklists, empty states, time to value. For the signup flow itself, see signup. For onboarding emails, see emails.
+description: 'When the client wants better onboarding and activation, or asks why new users don''t stick or what the first session should do: first-run experience, aha moments, checklists, empty states, time to value. For the signup flow itself, see signup. For onboarding emails, see emails.'
 ---
 
 # Onboarding CRO

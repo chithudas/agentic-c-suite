@@ -67,12 +67,26 @@ def local_entries(agents_dir=None, skills_dir=None):
     return out
 
 
+def names_skill(name, text):
+    """Does the text name this skill? Hyphenated names count as whole words; plain-word names (schema, launch,
+    pricing...) only as a skill reference, `schema` or "schema skill", so ordinary prose doesn't pull them in."""
+    n = re.escape(name)
+    if "-" in name:
+        return bool(re.search(rf"(?<![\w-]){n}(?![\w-])", text or ""))
+    return bool(re.search(rf"`{n}`|(?<![\w-]){n}\s+skill\b", text or "", re.I))
+
+
+def skills_named(instructions):
+    """The bundled skills the instructions name, in catalog order."""
+    return [e["name"] for e in local_entries() if e["kind"] == "skill" and names_skill(e["name"], instructions)]
+
+
 def skill_texts(instructions, limit=SKILL_CHARS):
     """The full method of every bundled skill the instructions name, to append to them: hired agents have no
     catalog tools, so the skills they are told to follow come with them."""
     out, used = [], 0
     for e in local_entries():
-        if e["kind"] == "skill" and re.search(rf"(?<![\w-]){re.escape(e['name'])}(?![\w-])", instructions):
+        if e["kind"] == "skill" and names_skill(e["name"], instructions):
             _, body = frontmatter(Path(e["path"]).read_text())
             body = body.strip()
             if used + len(body) > limit:
@@ -264,5 +278,22 @@ def read_talent_tool(entries=None):
             name_or_link: The entry's name as find_talent showed it, a skills/... or agents/... path, or a
                 https://github.com/... link.
         """
-        return read_guide(name_or_link, entries)
+        text = read_guide(name_or_link, entries)
+        skill = skill_of(name_or_link)
+        if skill and not text.startswith(("Nothing called", "No bundled file", "Couldn't open")):
+            import agentic_os  # the UI's Workflow tab shows which skills are used, by whom
+            stack = agentic_os._stack()
+            agentic_os._emit({"type": "skill", "agent_id": stack[-1] if stack else None, "skill": skill,
+                              "file": name_or_link if "/" in name_or_link else None})
+        return text
     return beta_tool(read_talent)
+
+
+def skill_of(name_or_link):
+    """The bundled skill a read_talent request opens (by name, or a file inside its folder), else None."""
+    want = (name_or_link or "").strip()
+    m = re.match(r"skills/([\w-]+)/", want)
+    if m:
+        return m.group(1)
+    names = {e["name"] for e in local_entries() if e["kind"] == "skill"}
+    return want if want in names else next((n for n in names if n.lower() == want.lower()), None)

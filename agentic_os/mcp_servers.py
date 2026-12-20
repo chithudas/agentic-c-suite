@@ -117,6 +117,8 @@ class _Server:
                     ready.set()
                     await self._stop.wait()
         except BaseException as e:  # a broken server never takes the run down with it
+            while isinstance(e, BaseExceptionGroup) and e.exceptions:  # the real cause, not "unhandled errors in a TaskGroup"
+                e = e.exceptions[0]
             self.error = f"{type(e).__name__}: {e}"[:300] if not isinstance(e, asyncio.CancelledError) else "stopped"
         finally:
             self.session = None
@@ -196,9 +198,49 @@ def tools_for(names, mcp_cfg, workspace, taken=(), report=None):
             schema = _field(t, "input_schema", "inputSchema") or {"type": "object"}
 
             def call(_s=s, _t=t.name, **kwargs):
-                return _s.call(_t, kwargs)
+                return _traced(_s, _t, kwargs)
             out.append(beta_tool(call, name=tool_name, description=(t.description or t.name)[:1024], input_schema=schema))
     return out
+
+
+_calls = iter(range(1, 1 << 62))
+
+
+def _traced(s, tool, args):
+    """Call the tool and tell the UI it started and ended (the Workflow tab shows MCP servers in use)."""
+    import agentic_os
+    stack, cid = agentic_os._stack(), next(_calls)
+    base = {"type": "mcp", "call": cid, "agent_id": stack[-1] if stack else None, "server": s.name, "tool": tool}
+    agentic_os._emit({**base, "phase": "start"})
+    out = s.call(tool, args)
+    agentic_os._emit({**base, "phase": "done", "ok": not out.startswith("error:")})
+    return out
+
+
+def status():
+    """Servers started in this process: name, project folder, running or why not, tool count."""
+    with _lock:
+        items = list(_servers.items())
+    return [{"server": name, "project": Path(ws).name, "running": bool(s.session), "error": s.error,
+             "tools": len(s.tools)} for (name, ws), s in items]
+
+
+USE = {  # when to reach for each built-in server: said in the role's instructions, so agents use them, not just have them
+    "context7": "before you write or fix code that calls a library or framework, look up its current docs with "
+                "resolve-library-id and query-docs instead of relying on memory",
+    "fetch": "when a task needs anything from the web (a spec, a changelog, an error message, a competitor page), fetch it",
+    "playwright": "before you report UI work done, open the running app in the browser, click through the change and "
+                  "check what you see",
+    "chrome-devtools": "for performance, accessibility or console and network questions, run a Lighthouse audit or a trace",
+    "github": "for repository, issue, pull request and Actions questions",
+    "serena": "to find symbols and references across the project before editing",
+}
+
+
+def guidance(names, mcp_cfg):
+    """The line a role's instructions get about its MCP servers: what each is and when to use it."""
+    return "Your MCP tools (they run in the project sandbox, with network). Use them: " + "; ".join(
+        f"{n} ({spec(n, mcp_cfg[n]).get('about', n)}): {USE.get(n, 'use it when the task calls for it')}" for n in names) + "."
 
 
 def stop_all():
