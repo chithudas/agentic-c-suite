@@ -97,23 +97,44 @@ Releases** to hear when a new one ships.
 
 ```mermaid
 flowchart TB
-    you(["You: idea + approval"]) --> ui["Browser UI<br/>Projects · Org chart · Tasks · Agents · Workflow · Files · Settings"]
+    you(["🧑 You: idea + approval"]) --> ui["Browser UI<br/>Projects · Org chart · Tasks · Agents · Workflow · Files · Settings"]
     ui --> runner["Runner"]
     runner <--> db[("SQLite checkpoints<br/>events · memory · task outputs")]
-    runner --> ceo["CEAO agent"]
-    ceo -->|delegate / delegate_parallel| heads["Department heads"]
-    heads -->|delegate| specs["Specialists"]
-    heads -->|request_hire| hr["HR Recruiter<br/>79 profiles · 150 skills"]
-    hr -->|new specialist| specs
-    specs -->|files · run_command| ws[("Project folder<br/>(sandboxed)")]
-    ceo -->|round done| qa["QA: run every check"]
-    qa -->|failures| ceo
-    qa -->|result + verdict| approve{"Your approval"}
+    runner --> ceo
+    subgraph company["The company"]
+        ceo["CEAO"] -->|delegate / delegate_parallel| heads["Department heads"]
+        heads -->|delegate| specs["Specialists"]
+        heads -->|request_hire, any manager| hr["HR Recruiter<br/>79 profiles"]
+        hr -->|new specialist joins the team| specs
+    end
+    specs -->|write_file · run_command| ws[("Project folder<br/>bubblewrap sandbox")]
+    specs <-->|read_talent| skills[["150 skills"]]
+    specs <-->|tools| mcp[["MCP servers<br/>Context7 · Fetch · Playwright · DevTools"]]
+    mcp -.-|run inside| ws
+    ceo -->|result| qa["QA runs every check"]
+    qa -->|failures, up to 2 fix rounds| ceo
+    qa -->|result + QA verdict| approve{"Your approval"}
     approve -->|request changes| ceo
-    approve -->|approve| done(["Done"])
-    ceo & heads & specs --> router{"Smart router"}
+    approve -->|approve| done(["✅ Done"])
+    company -.->|"every agent's model call"| router{"Smart router"}
     router --> claude["Claude"]
     router --> gw["LiteLLM gateway<br/>NVIDIA · OpenAI · any provider"]
+
+    classDef you fill:#ffe8a3,stroke:#c99a06,color:#3a2c00
+    classDef ui fill:#e3ecff,stroke:#5b7fd6,color:#14264f
+    classDef agent fill:#ece4ff,stroke:#7b5cd6,color:#26165c
+    classDef qa fill:#d9f7e6,stroke:#2f9e62,color:#0d3b22
+    classDef store fill:#e9eef3,stroke:#7a8794,color:#1d2630
+    classDef kit fill:#ffe3ec,stroke:#d65b86,color:#4f1428
+    classDef model fill:#dff6fb,stroke:#2aa3bf,color:#0b3843
+    class you,approve,done you
+    class ui,runner ui
+    class ceo,heads,specs,hr agent
+    class qa qa
+    class db,ws store
+    class skills,mcp kit
+    class router,claude,gw model
+    style company fill:#f7f3ff,stroke:#b9a6ee,color:#26165c
 ```
 
 ## QA before approval: checked, not just claimed
@@ -159,6 +180,35 @@ and test first. The CTAO plans and reviews. Marketing can make animated launch v
 **A skill's scripts run in place.** Inside `run_command` the skills folder is mounted read-only at `$SKILLS_DIR`,
 so an agent can run, say, `python "$SKILLS_DIR/ui-ux-intelligence/scripts/search.py" "fintech dashboard"
 --design-system` without copying anything.
+
+**How an agent works a task.** Skills and MCP servers are part of every task, and each use is recorded:
+
+```mermaid
+flowchart LR
+    t(["📋 Task from a manager"]) --> sk["Open the skills that fit<br/>(read_talent)"]
+    sk --> docs["Look up current docs<br/>(Context7)"]
+    docs --> work["Write the code and files<br/>(write_file)"]
+    work --> run["Run tests and builds<br/>(run_command, sandboxed)"]
+    run -->|fails| work
+    run --> ui["Check it in a real browser<br/>(Playwright)"]
+    ui --> rep(["📤 Report with real output"])
+    sk -.->|recorded| wf[["Workflow tab:<br/>used · in use now"]]
+    docs -.->|recorded| wf
+    ui -.->|recorded| wf
+
+    classDef start fill:#ffe8a3,stroke:#c99a06,color:#3a2c00
+    classDef skill fill:#ffe3ec,stroke:#d65b86,color:#4f1428
+    classDef mcp fill:#dff6fb,stroke:#2aa3bf,color:#0b3843
+    classDef work fill:#ece4ff,stroke:#7b5cd6,color:#26165c
+    classDef check fill:#d9f7e6,stroke:#2f9e62,color:#0d3b22
+    classDef tab fill:#f3f4f6,stroke:#9aa3ad,color:#2b3138
+    class t,rep start
+    class sk skill
+    class docs,ui mcp
+    class work work
+    class run check
+    class wf tab
+```
 
 Some skills are adapted from open-source projects. Each keeps its licence file in its folder, and
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists every source.
@@ -224,9 +274,21 @@ flowchart LR
     r -->|simple| s["Cheap model"]
     r -->|standard| m["Mid model"]
     r -->|complex| c["Top model"]
-    s & m -->|empty, cut off or refused| up["Retry one tier up"]
-    up --> c
-    c -->|provider has it down| down["Use the next tier"]
+    s -->|empty, cut off or refused| m
+    m -->|empty, cut off or refused| c
+    down["Provider refuses a model<br/>(down, degraded, removed)"] -.->|skip it 10 min:<br/>nearest tier, lower first| r
+    floor["Managers never below mid;<br/>min_tier sets a role's floor"] -.- r
+
+    classDef cheap fill:#d9f7e6,stroke:#2f9e62,color:#0d3b22
+    classDef mid fill:#fff1c9,stroke:#c99a06,color:#3a2c00
+    classDef top fill:#ffe0e0,stroke:#d65b5b,color:#4f1414
+    classDef router fill:#e3ecff,stroke:#5b7fd6,color:#14264f
+    classDef note fill:#f3f4f6,stroke:#9aa3ad,color:#2b3138,stroke-dasharray: 4 3
+    class s cheap
+    class m mid
+    class c top
+    class task,r router
+    class down,floor note
 ```
 
 | Tier | NVIDIA (default) | Claude | OpenAI |
@@ -252,16 +314,26 @@ sequenceDiagram
     participant CEAO
     participant Team
     participant QA
+    rect rgb(236, 228, 255)
     CEAO->>Team: delegate work (in parallel)
-    Team-->>CEAO: reports + files + real test output
-    CEAO->>QA: round done
-    QA-->>CEAO: failures to fix (if any)
+    Team-->>CEAO: reports, files, real test output
+    end
+    rect rgb(217, 247, 230)
+    CEAO->>QA: the round's result
+    loop up to 2 fix rounds, while checks fail
+        QA-->>CEAO: failures to fix
+        CEAO->>Team: hand each failure to its owner
+        Team-->>CEAO: fixed
+    end
+    end
+    rect rgb(255, 232, 163)
     QA->>You: result + QA verdict (run pauses, checkpointed)
     alt Request changes
         You->>CEAO: "Add email invites, make pricing cheaper"
-        CEAO->>Team: hand each change to its owner
+        Note over CEAO,QA: the change round runs the same way, QA included
     else Approve
         You->>CEAO: Approve
+    end
     end
 ```
 
