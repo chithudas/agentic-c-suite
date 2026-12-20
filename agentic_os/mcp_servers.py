@@ -117,6 +117,8 @@ class _Server:
                     ready.set()
                     await self._stop.wait()
         except BaseException as e:  # a broken server never takes the run down with it
+            while isinstance(e, BaseExceptionGroup) and e.exceptions:  # the real cause, not "unhandled errors in a TaskGroup"
+                e = e.exceptions[0]
             self.error = f"{type(e).__name__}: {e}"[:300] if not isinstance(e, asyncio.CancelledError) else "stopped"
         finally:
             self.session = None

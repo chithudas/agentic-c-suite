@@ -466,6 +466,17 @@ COMMAND_CHARS = 20_000  # output kept from one command: its start and its end
 COMMAND_NETWORK = os.environ.get("AGENTIC_OS_COMMAND_NETWORK", "") not in ("", "0", "false", "no")
 
 
+def tool_bins(home=None):
+    """Per-user tool folders (node and npx from nvm, uv and uvx, cargo...) that a service's minimal PATH leaves out;
+    the sandbox mounts them read-only, so commands and MCP servers find their tools however the app was started."""
+    home = home or Path.home()
+    nvm = sorted((home / ".nvm/versions/node").glob("*/bin"),
+                 key=lambda b: [int(x) if x.isdigit() else 0 for x in b.parent.name.lstrip("v").split(".")])
+    path = os.environ.get("PATH", "").split(":")
+    return [str(b) for b in [home / ".local/bin", *nvm[-1:], home / ".cargo/bin", home / ".bun/bin", home / ".deno/bin",
+                             home / "go/bin"] if b.is_dir() and str(b) not in path]
+
+
 def sandbox_argv(root, cmd, network=None, env=None, caches=False):
     """bwrap: the system read-only, home (keys, ~/.ssh, ~/.config) and /run (docker, dbus, systemd) hidden,
     only the project folder writable, its own /tmp and processes, offline unless network.
@@ -492,7 +503,7 @@ def sandbox_argv(root, cmd, network=None, env=None, caches=False):
         extra += ["--setenv", k, v]
     argv += ["--bind", str(root), str(root), "--chdir", str(root), "--unshare-pid", "--unshare-ipc",
              "--die-with-parent", "--new-session", "--clearenv",
-             "--setenv", "PATH", ":".join(venvs + [os.environ.get("PATH", "/usr/bin:/bin")]),
+             "--setenv", "PATH", ":".join(venvs + [os.environ.get("PATH", "/usr/bin:/bin")] + tool_bins(home)),
              "--setenv", "HOME", str(root / ".agent-home"), "--setenv", "SKILLS_DIR", str(skills),
              "--setenv", "LANG", "C.UTF-8", "--setenv", "CI", "1", "--setenv", "TERM", "dumb", *extra]
     if not (COMMAND_NETWORK if network is None else network):
