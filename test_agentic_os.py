@@ -10,6 +10,7 @@ from pathlib import Path
 from types import SimpleNamespace as NS
 
 import os
+os.environ["AGENTIC_OS_MCP"] = "0"  # team YAMLs turn on MCP servers; the offline checks never start them
 os.environ["AGENTIC_OS_PROVIDER"] = "claude"  # these checks were written for Claude tiers; NVIDIA default tested below
 import httpx2 as httpx
 
@@ -997,5 +998,42 @@ if shutil.which("bwrap"):
     _out = agentic_os.command_tool(_box, network=False).call(
         {"command": 'test -r "$SKILLS_DIR/docx/SKILL.md" && echo readable; touch "$SKILLS_DIR/x" 2>/dev/null || echo read-only'})
     assert "readable" in _out and "read-only" in _out, _out
+
+# --- MCP servers: specs from the catalog or the YAML, tools wrapped for every provider, failures reported not fatal
+from agentic_os import mcp_servers as _mcp
+assert _mcp.spec("context7", True)["command"].startswith("npx")
+assert _mcp.spec("mine", {"command": "my-server --stdio"})["command"] == "my-server --stdio"
+for _bad in [("nothing", True), ("context7", "yes")]:
+    try:
+        _mcp.spec(*_bad); raise AssertionError("should refuse")
+    except ValueError:
+        pass
+class _FakeServer:
+    error, session = None, True
+    tools = [NS(name="query-docs", description="Docs", input_schema={"type": "object", "properties": {"q": {"type": "string"}}}),
+             NS(name="read_file", description="clashes with ours", input_schema={"type": "object"})]
+    def call(self, tool, args): return f"{tool}:{args}"
+_saved_server = _mcp.server
+try:
+    _mcp.server = lambda name, cfg, ws: _FakeServer()
+    _t = _mcp.tools_for(["context7"], {"context7": True}, Path(tempfile.mkdtemp()), taken={"read_file"})
+    assert [x.to_dict()["name"] for x in _t] == ["query-docs", "context7_read_file"]  # a clash gets the server's name
+    assert _t[0].call({"q": "fastapi"}) == "query-docs:{'q': 'fastapi'}"
+    _down = _FakeServer(); _down.error, _down.session = "no network", None
+    _mcp.server = lambda name, cfg, ws: _down
+    _said = []
+    assert _mcp.tools_for(["fetch"], {"fetch": True}, Path(tempfile.mkdtemp()), report=_said.append) == []
+    assert "isn't available" in _said[0]  # the run carries on without it
+    try:
+        _mcp.tools_for(["github"], {"fetch": True}, Path(tempfile.mkdtemp())); raise AssertionError("should refuse")
+    except ValueError:
+        pass
+finally:
+    _mcp.server = _saved_server
+_sw = yaml.safe_load(open("examples/software_company.yaml"))
+assert all(set(r.get("mcp") or []) <= set(_sw["mcp"]) for r in _sw["roles"].values())
+assert "--unshare-net" not in agentic_os.sandbox_argv(Path(tempfile.mkdtemp()), "true", network=True)
+_rel = agentic_os.sandbox_argv("examples/output/x", "true")  # team workspaces are relative; bwrap needs absolute
+assert all(not a.startswith("examples/") for a in _rel) and str(Path("examples/output/x").resolve()) in _rel
 
 print("ok")

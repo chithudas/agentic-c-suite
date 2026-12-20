@@ -908,7 +908,8 @@ function showSummary(text, kind, note) {
   $("summaryBody").append(c);
 }
 function onApproval(ev) {
-  const root = tasks.filter(t => !t.parent).pop();
+  // the result comes from the last top-level task, not QA's end-of-round check (also top-level, run just before)
+  const root = tasks.filter(t => !t.parent && !/^The team says this round's work is finished/.test(t.text || "")).pop();
   awaiting = { round: ev.round, agent: root ? root.agent : "" };
   $("apRound").textContent = ev.round > 1 ? `round ${ev.round}` : "";
   $("approvalBar").hidden = false; $("apForm").hidden = true; $("apErr").textContent = "";

@@ -4,73 +4,59 @@
 
 # Agentic C-Suite
 
-**Your AI mini-factory. Put an idea in, get finished work out.**
+**Your AI mini-factory. Put an idea in, get finished, checked work out.**
 
-Run a whole AI company from one idea. A CEAO agent plans the work, department heads hand it to specialists, everyone works in parallel,
-and you approve the final result, on NVIDIA, Claude, OpenAI or any model you plug in.
+A whole AI company runs from one idea. A CEAO agent plans the work, department heads hand it to specialists,
+everyone works in parallel with 150 built-in skills, QA runs the real checks, and you approve the result.
+Works with NVIDIA (free tier), Claude, OpenAI or any model you plug in.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Providers](https://img.shields.io/badge/models-NVIDIA%20%7C%20Claude%20%7C%20OpenAI-76b900)
+![Skills](https://img.shields.io/badge/skills-150-8a63d2)
 [![Watch for new company models](https://img.shields.io/github/watchers/chithudas/agentic-c-suite?style=social&label=Watch%20for%20new%20models)](https://github.com/chithudas/agentic-c-suite/subscription)
 
-![Detailed UI tour: every tab and sidebar option, and a live run with time, token use and the model chosen for each task](docs/ui-tour.gif)
+![UI tour: a software company builds TeamTodo. The org chart fills in as work is handed down, the CEAO runs parallel CTAO copies with their own developers, a specialist is hired, QA runs every check, and the result waits for approval with QA's verdict](docs/ui-tour.gif)
 
 </div>
 
 ## Why Agentic C-Suite
 
-- **A real org chart, not a chain.** CEAO → 9 department heads → 21 specialists (engineering, legal, finance,
-  security, sales, marketing, HR…). Managers delegate, review, send work back and decide.
-- **Parallel by default.** Independent work goes out at once; a per-provider request cap keeps you under rate limits.
-- **Smart model switching.** A small model rates every task and sends it to the provider's cheap, mid or top
-  model, escalating on failure, so you pay top-model prices only where it matters.
-  NVIDIA Nemotron, Claude Haiku/Sonnet/Opus, OpenAI GPT, or your own.
-- **You stay in charge.** Nothing ships without your approval; send it back with changes as often as you like,
-  and edit every agent's instructions right in the UI.
-- **Never lose work.** Every step, every agent's memory and every file is checkpointed to SQLite. Stop, close the
-  laptop, come back, press **Resume**.
-- **Projects.** Many projects side by side, each with its own folder, runs, task progress and files you can
-  read, edit and download.
-- **Tiny and hackable.** Plain Python and one HTML page. Teams are YAML; tools are plain functions.
+- **A real org chart, not a chain.** CEAO → department heads → specialists across product, engineering, security,
+  legal, finance, sales, marketing and HR. Managers delegate, review, send work back and decide.
+- **Work that's checked, not just claimed.** Developers run their own tests in a sandbox, and before anything
+  reaches you QA runs every check in the project. A check that passed in an earlier round and fails now counts as
+  a regression. You see QA's verdict next to the result.
+- **150 skills, built in.** Proven methods for debugging, TDD, planning, code review, design systems, Word, Excel
+  and PowerPoint, security audits, marketing and more. Each role gets the skills its job needs and opens them only
+  when a task calls for one.
+- **Parallel by default.** Independent work goes out at once, under a per-provider request cap that keeps you
+  inside rate limits.
+- **Smart model switching.** A small model rates every task and sends it to a cheap, mid or top model. If a
+  provider takes a model down, work moves to the next tier instead of failing.
+- **You stay in charge.** Nothing ships without your approval. Send it back with changes as often as you like.
+- **Never lose work.** Every step, every agent's memory and every file is checkpointed. Stop, close the laptop,
+  come back, press **Resume**.
+- **Live docs and a real browser.** MCP servers give agents version-specific library docs (Context7), the web
+  (Fetch) and a browser to test the app like a user (Playwright, Chrome DevTools), sandboxed like everything else.
+- **Tiny and hackable.** Plain Python and one HTML page. Teams are YAML, skills are Markdown, tools are functions.
 
-## A mini-factory that's easy to use
+## How it works
 
-Agentic C-Suite works like a small factory on your laptop. You don't write prompts or wire up agents yourself.
+1. **Pick a company model:** a ready-made team with roles, departments and hand-offs already set up.
+2. **Type your idea:** one sentence is enough, such as *"a shared to-do list app for small teams"*. Attach a brief,
+   a spec or mockups if you have them.
+3. **Press Run:** the org chart lights up as work moves from desk to desk. Heads hire specialists when they need
+   skills nobody on the team has.
+4. **Review:** when the team is done, QA checks everything and the result waits for you. Approve it, or send it back
+   with changes. Read, edit and download every file the team wrote.
 
-1. **Pick a company model.** A ready-made team with its roles, departments and hand-offs already set up.
-2. **Type your idea.** One sentence is enough, for example *"a shared to-do list app for small teams"*.
-3. **Press Run.** Watch the org chart light up as work moves from desk to desk.
-4. **Approve.** Review the result, send it back with changes, or approve it. Download the files.
-
-No servers or database to set up. One `pip install`, one command, one browser tab.
-
-## Company models
-
-Six ready-made companies, all in `examples/`. More are on the way.
-
-| Company model | What it produces | Agents |
-|---|---|---|
-| **Software company** (`software_company.yaml`) | Product spec, UX, architecture, code, tests, security review, legal and finance notes, launch plan | 31 |
-| **Education company** (`education_company.yaml`) | Curriculum map, assessments, learning design, student-privacy review (FERPA, COPPA), school pilot plan, plus the app | 26 |
-| **Health company** (`health_company.yaml`) | Clinical workflow and hazard log, HIPAA checklist, FHIR mapping, regulatory assessment, plus clinic operations: insurance verification, billing and coding, patient collections, administration and medical records, medicine procurement and inventory, medical waste management | 39 |
-| **ERP company** (`erp_company.yaml`) | Finance and supply-chain process maps, integrations, data migration, segregation of duties, go-live plan, plus the app | 28 |
-| **Telecom company** (`telecom_company.yaml`) | Network design and NOC runbook, billing engine, SIM-swap and fraud controls, telecom regulatory checklist, plus the app | 29 |
-| **Communication company** (`communication_company.yaml`) | Mail ingestion and parsing, classification and routing, SPF/DKIM/DMARC deliverability, phishing review, plus the app | 28 |
-| Marketing agency (`agency.yaml`) | Strategy → research → copy → edit, as a simple pipeline | 4 |
-| Research crew (`agents.yaml`) | Researched write-up on any topic | 2 |
-
-Every company also has HR: hiring, payroll and benefits. Pick one from the **company switcher** at the top
-of the app. Each company is led by a **CEAO** (Chief
-Executive Agentic Officer) and an agentic C-suite of department heads with their specialists.
-
-⭐ **Star** the repo and click **Watch → Custom → Releases** to hear when a new company model ships.
-A company model is a single YAML file, so you can also build your own today (see [Company teams](#company-teams-examplessoftware_companyyaml)).
+No servers or database to set up. One install, one command, one browser tab.
 
 ## Quick start
 
-You need **Python 3.10 or newer** and git. Check with `python3 --version` (the Python built into macOS is
-3.9, which is too old: get a newer one from [python.org](https://www.python.org/downloads/)).
+You need **Python 3.10 or newer** and git. Check with `python3 --version` (the Python built into macOS is 3.9,
+which is too old: get a newer one from [python.org](https://www.python.org/downloads/)).
 
 ```bash
 git clone https://github.com/chithudas/agentic-c-suite
@@ -81,38 +67,151 @@ python -m pip install -e ".[gateway]"
 agentic-os ui examples/software_company.yaml     # opens http://127.0.0.1:8000
 ```
 
-Next time, from the `agentic-c-suite` folder, activate again (`source .venv/bin/activate`) and run the last line.
+Open **Settings**, paste a free [NVIDIA API key](https://build.nvidia.com/settings/api-keys) (or a Claude or
+OpenAI key), type your idea and press **Run**. Next time, activate the environment again and run the last line.
 
-Open **Settings**, paste a free [NVIDIA API key](https://build.nvidia.com/settings/api-keys) (or a Claude /
-OpenAI key), type your idea, press **Run**.
+On Linux, install [bubblewrap](https://github.com/containers/bubblewrap) (`sudo apt install bubblewrap`) so agents
+can run tests and builds in a sandbox. Without it everything else still works, but work is reviewed by reading.
+
+## Company models
+
+Six ready-made companies in `examples/`, each led by a **CEAO** (Chief Executive Agentic Officer) and a C-suite of
+department heads with their specialists. Every company has HR for hiring, payroll and benefits.
+
+| Company model | What it produces | Agents |
+|---|---|---|
+| **Software company** (`software_company.yaml`) | Product spec, UX and DESIGN.md, architecture, code, tests, security review, legal and finance notes, launch plan | 31 |
+| **Education company** (`education_company.yaml`) | Curriculum map, assessments, learning design, student-privacy review (FERPA, COPPA), school pilot plan, plus the app | 26 |
+| **Health company** (`health_company.yaml`) | Clinical workflow and hazard log, HIPAA checklist, FHIR mapping, regulatory assessment, plus clinic operations: insurance verification, billing and coding, collections, records, procurement, medical waste | 39 |
+| **ERP company** (`erp_company.yaml`) | Finance and supply-chain process maps, integrations, data migration, segregation of duties, go-live plan, plus the app | 28 |
+| **Telecom company** (`telecom_company.yaml`) | Network design and NOC runbook, billing engine, SIM-swap and fraud controls, regulatory checklist, plus the app | 29 |
+| **Communication company** (`communication_company.yaml`) | Mail ingestion and parsing, classification and routing, SPF/DKIM/DMARC deliverability, phishing review, plus the app | 28 |
+| Marketing agency (`agency.yaml`) | Strategy → research → copy → edit, as a simple pipeline | 4 |
+| Research crew (`agents.yaml`) | A researched write-up on any topic | 2 |
+
+Pick one from the **company switcher** at the top of the app. A company model is a single YAML file, so you can
+build your own (see [Build your own team](#build-your-own-team)). ⭐ Star the repo and click **Watch → Custom →
+Releases** to hear when a new one ships.
 
 ## How it fits together
 
 ```mermaid
 flowchart TB
-    you(["You: idea + approval"]) --> ui["Browser UI<br/>Projects · Org chart · Tasks · Files · Settings"]
+    you(["You: idea + approval"]) --> ui["Browser UI<br/>Projects · Org chart · Tasks · Agents · Files · Settings"]
     ui --> runner["Runner"]
     runner <--> db[("SQLite checkpoints<br/>events · memory · task outputs")]
     runner --> ceo["CEAO agent"]
-    ceo -->|delegate / delegate_parallel| heads["Department heads<br/>Product · Engineering · Legal · Finance · ..."]
-    heads -->|delegate| specs["Specialists<br/>PM · Backend · Frontend · QA · ..."]
-    specs -->|write_file / read_file| ws[("Project folder<br/>output/your-project")]
-    ceo & heads & specs --> router{"Smart router<br/>simple · standard · complex"}
-    router --> claude["Claude<br/>Haiku · Sonnet · Opus"]
-    router --> gw["LiteLLM gateway<br/>(started for you)"]
-    gw --> nvidia["NVIDIA Nemotron"]
-    gw --> openai["OpenAI GPT"]
-    gw --> more["Any LiteLLM provider"]
-    ceo -->|final result| approve{"Your approval"}
+    ceo -->|delegate / delegate_parallel| heads["Department heads"]
+    heads -->|delegate| specs["Specialists"]
+    heads -->|request_hire| hr["HR Recruiter<br/>79 profiles · 150 skills"]
+    hr -->|new specialist| specs
+    specs -->|files · run_command| ws[("Project folder<br/>(sandboxed)")]
+    ceo -->|round done| qa["QA: run every check"]
+    qa -->|failures| ceo
+    qa -->|result + verdict| approve{"Your approval"}
     approve -->|request changes| ceo
     approve -->|approve| done(["Done"])
+    ceo & heads & specs --> router{"Smart router"}
+    router --> claude["Claude"]
+    router --> gw["LiteLLM gateway<br/>NVIDIA · OpenAI · any provider"]
 ```
+
+## QA before approval: checked, not just claimed
+
+Agents are good at saying work is done. Agentic C-Suite makes them prove it.
+
+- **Developers check their own work.** Everyone who builds things has `run_command`: tests, builds, linters and
+  type checks run for real, in a sandbox, and the real output goes in the report.
+- **QA runs once per round, right before you see the result.** It runs every check the project has (backend
+  tests, frontend builds, `cargo test`, whatever exists) and keeps them in `qa/checks.md`. That list only grows,
+  so a fix from round two that breaks in round five shows up as a regression.
+- **Failures go back to their owners**, then QA checks again (up to `qa_fix_rounds`, default 2). Whatever
+  happens, the result reaches you with QA's verdict: passed, or still failing with the details.
+- **The sandbox** ([bubblewrap](https://github.com/containers/bubblewrap)): only the project folder is writable,
+  your home folder (keys, `~/.ssh`) is hidden, there's no network by default, and each command stops after 5
+  minutes (15 at most). Set `AGENTIC_OS_COMMAND_NETWORK=1` to let commands install packages.
+
+Set `qa: false` in a team YAML to turn the QA step off, or `qa: <role>` to make another role do it.
+
+## 150 skills, all in the box
+
+Skills are step-by-step methods with checklists, and often scripts and data. They live in
+[`agentic_os/skills/`](agentic_os/skills), one folder each:
+
+| Area | Skills include |
+|---|---|
+| Engineering practice | systematic debugging, test-driven development, verification before completion, writing and reviewing plans, code review (giving and receiving), minimal code, specs, incremental delivery, change impact |
+| Stacks | FastAPI, Python, React, TypeScript, Rust, Postgres and migrations, Docker, deployment, CI/CD, E2E testing, Vite, Next.js |
+| Quality and security | API contract testing, security audit and hardening, performance, observability, accessibility audit |
+| Design | DESIGN.md design systems (134 to start from), art direction, searchable UI/UX data (styles, palettes, fonts), design polish, diagrams, themes |
+| Documents | Word, Excel, PowerPoint, PDF, interface copywriting, ADRs |
+| Media | animated films drawn in code, Remotion launch films, music made in code |
+| Marketing and sales | 48 skills: CRO, copywriting, SEO and AI search, pricing, launch, email, cold outreach, PR, referrals, sales enablement and more |
+| Industry | HIPAA, PHI and patient-record patterns, inventory, production scheduling and logistics, telecom billing, investor materials |
+
+**Every role gets the skills its job needs.** In the team YAML, `skills: [test-driven-development,
+systematic-debugging]` puts a short list in the role's instructions and gives it `read_talent`, so it opens a full
+guide only when a task needs it. Long guides stay out of every prompt. In the software company the UX Designer
+writes the project's `DESIGN.md` and the Frontend Dev builds to its tokens. Developers debug from the root cause
+and test first. The CTAO plans and reviews. Marketing can make animated launch videos.
+
+**A skill's scripts run in place.** Inside `run_command` the skills folder is mounted read-only at `$SKILLS_DIR`,
+so an agent can run, say, `python "$SKILLS_DIR/ui-ux-intelligence/scripts/search.py" "fintech dashboard"
+--design-system` without copying anything.
+
+Some skills are adapted from open-source projects. Each keeps its licence file in its folder, and
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists every source.
+
+## MCP servers: live docs, a real browser, the web
+
+Agents can use [MCP](https://modelcontextprotocol.io) servers as tools, with every provider, NVIDIA included (the
+app runs the servers and calls them itself). Each server starts once per project, inside the same sandbox as
+`run_command` with the network on, so a browser server can't open your home folder or keys.
+
+| Server | What agents do with it | Used by (software company) |
+|---|---|---|
+| `context7` ([Upstash Context7](https://github.com/upstash/context7)) | Pull live, version-specific library docs instead of guessing APIs | CTAO, Backend, Frontend, DevOps |
+| `fetch` ([MCP reference servers](https://github.com/modelcontextprotocol/servers)) | Read any web page as Markdown | CTAO, Backend, DevOps, research and marketing roles |
+| `playwright` ([Microsoft Playwright MCP](https://github.com/microsoft/playwright-mcp)) | Use the app like a person would: open pages, click, type, fill forms | Frontend, UX, QA |
+| `chrome-devtools` ([Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp)) | Lighthouse audits, performance traces, console and network | QA |
+| `github` (GitHub's official server) | Repositories, issues, pull requests, Actions; needs `GITHUB_TOKEN` | off by default |
+| `serena` ([Serena](https://github.com/oraios/serena)) | Semantic code search and symbol-level edits | off by default |
+
+```yaml
+mcp:                          # top level of a team YAML: the servers this team may use
+  context7: true              # a built-in server, as is
+  my-db:                      # any other server: a command (local, sandboxed) or url: (remote)
+    command: npx -y @my/db-mcp --readonly
+    env: [MY_DB_URL]          # passed in from your environment
+    tools: [query, describe]  # keep the schema list short: every tool's schema goes with every request
+roles:
+  backend_dev:
+    mcp: [context7, fetch]    # the servers this role uses
+```
+
+Servers download on first use (Node's `npx` or `uvx`) and need [bubblewrap](https://github.com/containers/bubblewrap).
+A server that can't start is reported in the run and skipped. Set `AGENTIC_OS_MCP=0` to turn them all off. Tools that
+run arbitrary code or reach outside the project (such as Playwright's `browser_run_code_unsafe`) are left out. Find
+more servers in [awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-servers),
+[modelcontextprotocol/servers](https://github.com/modelcontextprotocol/servers) and
+[best-of-mcp-servers](https://github.com/tolkonepiu/best-of-mcp-servers).
+
+## HR hires the specialists you need
+
+Department heads lead; their teams do the work. A head can save plans, decisions and summaries, but code and
+everything else goes to a team member. When nobody on the team fits a piece of work, or a member keeps failing at
+it, the head calls **request_hire**: the HR Recruiter designs a new specialist from **79 agent profiles** and the
+skill catalog, and the new hire joins that head's team at once and stays for the rest of the run.
+
+Profiles include every specialist from the six companies (so the software company can borrow the health company's
+Medical Billing & Coding Specialist) plus roles none of them have: Data Engineer, Mobile Developer, Site
+Reliability Engineer, Cloud Architect, Accessibility Specialist, SEO Specialist, Growth Marketer, Prompt Engineer,
+UI Designer and more. A run hires at most 8 people (`max_hires:`); `hiring: false` turns hiring off.
 
 ## Smart model switching
 
-Every agent call is rated before it runs. A small, cheap router model reads the task and answers
-`simple`, `standard` or `complex` with a one-line reason, and the task goes to that tier's model of the
-provider you picked. You only pay top-model prices for the work that needs them.
+A small, cheap router model reads each task and answers `simple`, `standard` or `complex` with a one-line reason.
+The task goes to that tier's model of the provider you picked, so you pay top-model prices only where it matters.
 
 ```mermaid
 flowchart LR
@@ -122,6 +221,7 @@ flowchart LR
     r -->|complex| c["Top model"]
     s & m -->|empty, cut off or refused| up["Retry one tier up"]
     up --> c
+    c -->|provider has it down| down["Use the next tier"]
 ```
 
 | Tier | NVIDIA (default) | Claude | OpenAI |
@@ -130,162 +230,119 @@ flowchart LR
 | standard | Nemotron 3.5 Super 120B | Sonnet 5.5 | GPT-5 mini |
 | complex | Nemotron 3 Ultra 550B | Opus 5.5 | GPT-5 |
 
-- **Stays in one provider.** Pick NVIDIA and every tier is an NVIDIA model; pick Claude and every tier is Claude.
-- **Managers think harder.** Anyone who manages a team never drops below `standard`; give any role a floor
-  with `min_tier: complex`.
-- **Self-correcting.** An empty, cut-off or refused reply is retried on the next tier up.
-- **Visible.** The org chart and Tasks tab show which model each agent is running on.
-- **Other modes.** `mixed` (heads on the top model, specialists on the mid one), one model for everyone,
-  or `llm: <model id>` on a single role. Change the models per tier in `providers.yaml`.
+- **Stays in one provider.** Pick NVIDIA and every tier is an NVIDIA model.
+- **Managers think harder.** Anyone who manages a team never drops below `standard`; give any role a floor with
+  `min_tier: complex`.
+- **Self-correcting.** An empty, cut-off or refused reply is retried one tier up. A model the provider refuses
+  (down, degraded, removed) is skipped for 10 minutes and the task moves to the nearest other tier.
+- **Visible.** Each agent's card shows the model it's on and why.
+- **Other modes.** `mixed` (heads on the top model, specialists on the mid one), one model for everyone, or
+  `llm: <model id>` on a single role. Change the models per tier in `providers.yaml`.
 
 ## You approve, you steer
-
-Agents never ship without you. When the CEAO finishes, the run pauses with a **Final result ready for your
-approval** banner.
 
 ```mermaid
 sequenceDiagram
     participant You
     participant CEAO
     participant Team
+    participant QA
     CEAO->>Team: delegate work (in parallel)
-    Team-->>CEAO: reports + files
-    CEAO->>You: final result (run pauses, checkpointed)
+    Team-->>CEAO: reports + files + real test output
+    CEAO->>QA: round done
+    QA-->>CEAO: failures to fix (if any)
+    QA->>You: result + QA verdict (run pauses, checkpointed)
     alt Request changes
-        You->>CEAO: "Add dark mode, shorten the PRD"
-        CEAO->>Team: hand rework to the right owners
-        Team-->>CEAO: updated work
-        CEAO->>You: revised result (round 2, 3, ...)
+        You->>CEAO: "Add email invites, make pricing cheaper"
+        CEAO->>Team: hand each change to its owner
     else Approve
         You->>CEAO: Approve
     end
 ```
 
-- **Request changes** as many rounds as you like; the CEAO splits the changes by owner and hands each one down
-  to the team that does the work, hiring specialists through HR when a change needs new skills.
-- **Safe to walk away.** A result waiting for approval survives restarts; **Resume** brings the banner back.
-- **Edit the instructions.** **Edit team YAML** in the sidebar opens the whole team: every role's goal,
-  backstory, instructions, who manages whom, tasks and models. Change it and save; the next run uses it.
-- **Edit the output.** The **Files** tab lets you read, edit and download every file the team wrote, or the
-  whole project as a zip.
+- **Request changes** as many rounds as you like. The CEAO splits the changes by owner and hands each one to the
+  team that does the work, hiring through HR when a change needs new skills.
+- **Safe to walk away.** A result waiting for approval survives restarts; **Resume** brings it back.
+- **Edit the team.** **Edit team YAML** in the sidebar opens every role's goal, instructions, skills, who manages
+  whom and models. Save, and the next run uses it.
+- **Edit the output.** The **Files** tab lets you read, edit and download every file, or the whole project as a zip.
 - **Stop any time.** **Stop** halts after the current model call; nothing is lost.
 
-## HR hires the specialists you need
+Legal and finance outputs are drafts for a licensed professional to review.
 
-Department heads lead; their teams do the work. A head can save plans, decisions and summaries, but code and
-everything else goes to a team member. When nobody on the team fits a piece of work, or a member keeps failing
-at it, the head calls **request_hire**: the HR Recruiter designs a new specialist, who joins that head's team at
-once and stays for the rest of the run (and after a **Resume**).
+## Build your own team
 
-The Recruiter hires from Agentic C-Suite's own talent, shipped in the package:
+A team is one YAML file. The essentials, from `examples/software_company.yaml`:
 
-- **79 agent profiles** in [`agentic_os/agents/`](agentic_os/agents): every specialist from the six company
-  models (so the software company can borrow the health company's Medical Billing & Coding Specialist), plus
-  roles none of them have, such as Data Engineer, Mobile Developer, Site Reliability Engineer, Cloud Architect,
-  Accessibility Specialist, SEO Specialist, Growth Marketer, Prompt Engineer and UI Designer.
-- **150 skills** in [`agentic_os/skills/`](agentic_os/skills), all in one place: step-by-step methods, checklists,
-  scripts and data the team works by. They cover engineering discipline (debugging, TDD, verification, planning,
-  plan and code review, minimal code, specs, incremental delivery), stacks (FastAPI, Python, React, TypeScript, Rust,
-  Postgres, Docker, CI/CD), design (DESIGN.md systems, art direction, UI/UX data, polish, diagrams, accessibility),
-  documents (Word, Excel, PowerPoint, PDF), animation and launch films, security audits, 48 marketing and sales
-  skills, and industry know-how (HIPAA and patient records, inventory and scheduling, telecom billing). A skill's
-  scripts run in place: inside `run_command` the skills folder is mounted read-only at `$SKILLS_DIR`. Some skills are
-  adapted from open-source projects; credits and licences are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+```yaml
+process: hierarchical
+manager: ceo                    # the top role
+workspace: output/{project}     # everyone gets file tools in this folder; builders get run_command
+model: auto                     # smart model switching (auto:claude, mixed, or a model id)
 
-Team roles take skills too: `skills: [design-md, javascript-animation]` on a role lists them in its instructions
-and gives it `read_talent`, so it opens a guide in full only when a task needs it. In the software company the UX
-Designer writes the project's `DESIGN.md`, the Frontend Dev builds to it, developers debug systematically and prove
-work with real output before calling it done, the CTAO plans and reviews, and the Marketing Manager can make
-animated launch videos.
+roles:
+  cto:
+    name: CTAO
+    department: Engineering
+    manages: [backend_dev, frontend_dev, qa_engineer]
+    skills: [writing-plans, plan-review, codebase-design]
+    min_tier: complex
+    instructions: |
+      Read product/ files, save docs/architecture.md, then hand off to your team...
+  backend_dev:
+    name: Backend Dev
+    department: Engineering
+    skills: [test-driven-development, systematic-debugging, fastapi-patterns]
+    instructions: |
+      Write the backend exactly to the API spec...
+```
 
-Add your own: one Markdown file per agent or skill, with `name`, `role` (agents), `department` and `description`
-at the top. HR searches yours first. A run hires at most 8 people; set `max_hires:` in a team YAML to change that,
-or `hiring: false` to turn hiring off. Bundled third-party material is listed in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- `manages:` gives a role a team it can delegate to (`delegate`, `delegate_parallel`), at any depth.
+- `department:` groups roles. In the UI you can run some departments only, or **lite** mode, where heads do their
+  specialists' work.
+- `mcp:` turns on MCP servers and a role's `mcp: [...]` picks the ones it uses (see above).
+- `qa:`, `qa_fix_rounds:`, `max_hires:`, `hiring:`, `commands:` tune QA, hiring and the sandbox.
+- Add your own agent profiles and skills: one Markdown file each in `agentic_os/agents/` or
+  `agentic_os/skills/<name>/SKILL.md`, with `name` and `description` at the top. HR searches them first.
+- Tools are plain Python functions with type hints and a docstring, in a `tools.py` beside the YAML.
 
-## Library at a glance
-
-- `Agent`: role, goal, backstory, instructions, tools, memory
-- `Task`: description, expected output, context from other tasks
-- `Agents`: `sequential` or `hierarchical` (a manager delegates to each agent as a tool)
-- YAML teams (`roles -> tasks`, `{topic}`), custom tools from `tools.py`, built-in `web_search` / `web_fetch` (Claude)
-- CLI: `agentic-os agents.yaml` or `agentic-os "prompt"`
-
-## Use
+## Use it as a library
 
 ```python
-from agentic_os import Agent
+from agentic_os import Agent, from_yaml
 Agent(instructions="You are a helpful assistant", tools=["web_search"]).start("Latest on fusion power?")
+team = from_yaml("examples/software_company.yaml", topic="A shared to-do list for small teams")
+print(team.start())
 ```
 
 ```bash
 agentic-os examples/agents.yaml --topic "AI agents in healthcare"
 agentic-os "Explain RAG in 3 bullets" --web
-agentic-os ui examples/agents.yaml      # web UI on http://127.0.0.1:8000
-agentic-os ui examples/software_company.yaml   # 31-role company: CEAO -> 9 heads -> 21 specialists
+agentic-os ui examples/software_company.yaml   # web UI on http://127.0.0.1:8000
 ```
 
-### Company teams (`examples/software_company.yaml`)
+- `Agent`: role, goal, backstory, instructions, tools, memory (its last 10 tasks)
+- `Task`: description, expected output, context from other tasks
+- `Agents`: `sequential` or `hierarchical`; tasks whose inputs are ready run in parallel (up to 4 at once)
 
-- `manager: ceo` names the top role; `manages: [...]` gives a role a team it can delegate to (any depth).
-- `workspace: output/{project}` gives every role `write_file` / `read_file` / `list_files`, confined to that folder.
-  The people who do the work (not the heads) also get `run_command`, so they can run tests and builds and report
-  real output. It runs in a [bubblewrap](https://github.com/containers/bubblewrap) sandbox: only the project folder
-  is writable, your home folder (keys, `~/.ssh`) is hidden, there is no network, and each command stops after
-  5 minutes (at most 15). Set `AGENTIC_OS_COMMAND_NETWORK=1` to let commands install packages, or turn the tool off
-  with `commands: false` in the YAML or `AGENTIC_OS_COMMANDS=0`. Without `bwrap` installed the tool isn't offered.
-- `department:` groups roles. In the UI (or `from_yaml(..., only_departments=[...], lite=True,
-  specialist_model="claude-sonnet-5-5")`) you can run some departments only, drop specialists (lite), or put
-  specialists on a cheaper model.
-- `model: auto` turns on smart model switching (see above); `auto:claude` / `auto:openai` pick the provider.
-- The final result waits for your approval (UI, or `--approve` on the CLI); you can send it back with changes.
-- UI runs are checkpointed to `agentic-os.db` (SQLite, next to the YAML): every event, each agent's memory, task
-  outputs and a result waiting for approval. The **Runs** tab lists past runs; **Stop** halts a run after the
-  current model call returns; **Resume** continues a stopped, failed or interrupted run (a server restart marks
-  running runs as interrupted). On resume, agents get their memory back and each manager is told which reports
-  already finished; a task that was mid-way starts over. Saved files stay on disk.
-- Work runs in parallel where it can: a manager hands independent pieces to several team members at once
-  (`delegate_parallel`), and a task with `context:` waits only for the tasks it names, so tasks whose inputs are
-  ready run together (tasks without `context:` still wait for the one before). Up to 4 at once
-  (`agentic_os.MAX_PARALLEL`); each agent still works on one thing at a time.
-- **Files** tab: view, edit, download each generated file, or download the whole project as a zip.
-- Legal and finance outputs are drafts for a licensed professional to review. Code is reviewed by reading, not run.
+## Providers and keys
 
-### Providers: NVIDIA (default), Claude, OpenAI, ...
+- **Settings tab.** Paste each provider's key and save. Keys stay on this computer in
+  `~/.config/agentic-os/keys.env` (chmod 600) and are never shown again. Without a Claude key, Claude uses your
+  `ant auth login`.
+- **Several keys per provider.** Add up to 10 keys, name them and put them in order. When one hits its rate limit or
+  runs out of credit, the next takes over. Settings shows each key's requests this minute and tokens used.
+- **Model gateway.** Claude goes straight to Anthropic. Other providers go through LiteLLM, which the app starts on a
+  free localhost port from `providers.yaml`. To add a provider, add an entry with its key name and three models. To
+  run your own gateway instead, set `AGENTIC_OS_GATEWAY_URL` and `AGENTIC_OS_GATEWAY_TOKEN`.
+- **Local only.** The UI accepts requests only from pages on this computer. To reach it remotely, put an
+  authenticating proxy in front of it.
 
-Pick a **Provider** in the UI, then how to use it: **smart switching** (each task goes to that provider's
-simple / standard / complex model, so NVIDIA tasks only use NVIDIA models and Claude tasks only Claude
-models), heads on its complex model with specialists on standard, or one model for everyone.
-Plain `model: auto` / `mixed` use the **default provider**, NVIDIA unless you change it in Settings.
-In team YAML you can also name one: `model: auto:claude`, `model: mixed:openai`, a model id, or
-`llm: <model id>` on one role.
-
-**Several keys per provider.** Add up to 10 keys per provider in the Settings tab, name them and put them in
-order. Calls use the first key; when it hits its rate limit or runs out of credit, the next key takes over.
-Settings shows each key's requests in the last minute and tokens used. You can switch moving on off.
-
-**API keys: Settings tab.** Paste each provider's key and save; keys are stored only on this computer in
-`~/.config/agentic-os/keys.env` (chmod 600, override with `AGENTIC_OS_KEYS`) and never shown again. The
-Claude key is optional: without it Claude uses your `ant auth login`. Saving restarts the model gateway.
-
-**Model gateway.** Claude goes straight to Anthropic. Other providers go through LiteLLM, which
-`agentic-os ui` starts on a free localhost port with a config generated from `providers.yaml` (beside the
-team YAML; see `examples/providers.yaml`). The Quick start's `.[gateway]` install includes it. To add a
-provider, add an entry with its key name, LiteLLM model naming and three models. Running your own gateway
-instead: set `AGENTIC_OS_GATEWAY_URL` and `AGENTIC_OS_GATEWAY_TOKEN`, and keys stay yours to manage.
-
-Claude-only extras (`web_search` / `web_fetch`, effort, refusal fallback) are left out on other providers.
-The UI only accepts requests from pages on this computer.
-
-Tools are plain Python functions with type hints and a docstring (`Args:` section). See [examples/](examples/).
-
-Defaults: model `claude-opus-5-5`, server-side refusal fallback enabled (`fallbacks="default"`).
-
-Check: `python3 test_agentic_os.py` (offline, no API calls).
+Run the tests with `python3 test_agentic_os.py` (offline, no API calls).
 
 ## Contribute
 
-Contributions of every size are welcome: a new company model, a provider, a bug fix, better docs.
+Contributions of every size are welcome: a company model, a skill, a provider, a bug fix, better docs.
 See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
 
 - 💡 [Submit an idea](https://github.com/chithudas/agentic-c-suite/issues/new?template=idea.yml)
@@ -301,8 +358,8 @@ Everyone who helps is listed here. Thank you!
 
 ## Help it grow
 
-Agentic C-Suite is a one-person open-source project, and it grows by word of mouth. If it saved you time
-or sparked an idea, a few small things make a big difference:
+Agentic C-Suite is a one-person open-source project, and it grows by word of mouth. If it saved you time or sparked
+an idea:
 
 - ⭐ Star the repo, so others can find it
 - Share what you built with it: a post, a demo, a screenshot of your org chart
@@ -324,4 +381,4 @@ Questions, feedback or partnerships: [open an issue](https://github.com/chithuda
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Bundled third-party skills keep their own licences: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

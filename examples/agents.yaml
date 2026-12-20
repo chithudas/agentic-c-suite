@@ -2,10 +2,19 @@ framework: agentdas
 title: Research crew
 topic: the state of open-source AI agent frameworks
 process: sequential   # or: hierarchical
+# MCP servers (agentic_os/mcp_servers.py): tools from outside the app, run in the project sandbox with the network on.
+# Roles list the ones they use with `mcp: [...]`. github needs GITHUB_TOKEN; add your own with command: or url:.
+mcp:
+  context7: true          # live, version-specific library docs
+  fetch: true             # read web pages
+  playwright: true        # drive a browser: test the app like a user
+  chrome-devtools: true   # Lighthouse, performance traces, console and network
+
 roles:
   researcher:
     role: Senior Research Analyst
     skills: [research]
+    mcp: [fetch]
     goal: Find the key facts and recent developments about {topic}
     backstory: Meticulous analyst who cites sources.
     tools: [web_search, word_count]   # web_search is built in; word_count comes from tools.py

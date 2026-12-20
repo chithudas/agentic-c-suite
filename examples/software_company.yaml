@@ -10,6 +10,14 @@ workspace: output/{project}
 # Lite mode drops specialists; each head then does their team's work.
 # Default stack for code: Python FastAPI + SQLite backend, plain HTML/CSS/JS frontend, pytest.
 
+# MCP servers (agentic_os/mcp_servers.py): tools from outside the app, run in the project sandbox with the network on.
+# Roles list the ones they use with `mcp: [...]`. github needs GITHUB_TOKEN; add your own with command: or url:.
+mcp:
+  context7: true          # live, version-specific library docs
+  fetch: true             # read web pages
+  playwright: true        # drive a browser: test the app like a user
+  chrome-devtools: true   # Lighthouse, performance traces, console and network
+
 roles:
   ceo:
     name: CEAO
@@ -52,6 +60,7 @@ roles:
     department: Business
     role: Business Analyst
     skills: [research, competitor-profiling, customer-research, market-research]
+    mcp: [fetch]
     tools: [web_search]
     instructions: |
       Research the market with web search. Save business/market-analysis.md: market size with
@@ -87,6 +96,7 @@ roles:
     department: Product
     role: Product Manager
     skills: [domain-modeling, research, prototype, spec-driven-development, customer-research, onboarding, pricing]
+    mcp: [fetch]
     instructions: |
       Read business/market-analysis.md if present. Save product/requirements.md: one primary user
       persona, 5-8 user stories ("As a ... I can ... so that ..."), acceptance criteria for each
@@ -98,6 +108,7 @@ roles:
     department: Product
     role: UX Designer
     skills: [ui-ux-design, design-md, accessibility-audit, prototype, design-taste, interface-copywriting, ui-ux-intelligence, design-polish, signup, onboarding]
+    mcp: [playwright]
     instructions: |
       Read product/requirements.md. Save product/user-flows.md (step-by-step flows for each story)
       and product/wireframes.md (each screen drawn as a text box diagram, with every element,
@@ -110,6 +121,7 @@ roles:
     department: Engineering
     role: Chief Technology Agentic Officer
     skills: [writing-plans, codebase-design, ai-code-review-triage, receiving-code-review, plan-review, spec-driven-development, planning-and-task-breakdown, minimal-code-review, doubt-driven-development, context-engineering, change-impact, codebase-onboarding]
+    mcp: [context7, fetch]
     goal: Ship working, tested, documented code for version 1
     min_tier: complex
     tools: [web_search]
@@ -130,6 +142,7 @@ roles:
     department: Engineering
     role: Backend Developer
     skills: [test-driven-development, systematic-debugging, verification-before-completion, api-contract-testing, requesting-code-review, receiving-code-review, minimal-code, incremental-implementation, api-and-interface-design, security-and-hardening, performance-optimization, observability-and-instrumentation, code-simplification, source-driven-development, mcp-builder, deprecation-and-migration, fastapi-patterns, python-patterns, python-testing, postgres-patterns, database-migrations, error-handling, rust-patterns]
+    mcp: [context7, fetch]
     tools: [web_search]
     instructions: |
       Read docs/architecture.md. Write the backend exactly to the API spec: backend/app.py
@@ -144,6 +157,7 @@ roles:
     role: Frontend Developer
     tools: [web_search]
     skills: [design-md, javascript-animation, systematic-debugging, verification-before-completion, accessibility-audit, requesting-code-review, receiving-code-review, design-taste, frontend-design, frontend-ui-engineering, design-polish, ui-ux-intelligence, minimal-code, incremental-implementation, webapp-testing, performance-optimization, react-patterns, react-testing, react-performance, typescript-patterns, vite-patterns, nextjs-turbopack]
+    mcp: [context7, playwright]
     instructions: |
       Read docs/architecture.md, product/wireframes.md, DESIGN.md and product/requirements.md.
       Build to DESIGN.md: its tokens in one place, no stray colours or sizes. Write
@@ -156,6 +170,7 @@ roles:
     department: Engineering
     role: DevOps Engineer
     skills: [systematic-debugging, verification-before-completion, ci-cd-and-automation, shipping-and-launch, observability-and-instrumentation, git-workflow-and-versioning, docker-patterns, deployment-patterns]
+    mcp: [context7, fetch]
     instructions: |
       Read docs/architecture.md, backend/requirements.txt and it/network-design.md if present.
       Save Dockerfile (small Python base image, non-root user), .env.example, and docs/deploy.md
@@ -167,6 +182,7 @@ roles:
     department: Engineering
     role: QA Engineer
     skills: [verification-before-completion, api-contract-testing, test-strategy, webapp-testing, e2e-testing, python-testing, react-testing, rust-testing]
+    mcp: [playwright, chrome-devtools]
     instructions: |
       You run once, at the end of each round, before the client's approval. Run every check with
       run_command and keep qa/checks.md, the list of checks that must keep passing: never drop one,
@@ -212,6 +228,7 @@ roles:
     department: IT & Security
     role: Application Security Engineer
     skills: [security-review, systematic-debugging, security-audit, security-and-hardening]
+    mcp: [fetch]
     min_tier: standard
     instructions: |
       Read docs/architecture.md and all code. Save it/security-review.md: threat model (assets,
@@ -330,6 +347,7 @@ roles:
     department: Marketing & PR
     role: Chief Marketing Agentic Officer
     skills: [marketing-plan, product-marketing, launch, pricing, launch-film-studio]
+    mcp: [fetch]
     goal: Make the right customers hear about the product
     manages: [marketing_manager, pr_officer]
     instructions: |
@@ -341,6 +359,7 @@ roles:
     name: Marketing Manager
     department: Marketing & PR
     role: Marketing Manager
+    mcp: [fetch]
     skills: [javascript-animation, soundtrack, content-strategy, seo, interface-copywriting, copywriting, copy-editing, cro, seo-audit, ai-seo, emails, social, ads, ad-creative, ab-testing, analytics, lead-magnets, marketing-ideas, marketing-psychology, launch-film, theme-factory]   # animated launch videos and explainers, drawn in code
     instructions: |
       Read marketing/brand.md and product/requirements.md. Save marketing/launch-plan.md (8-week

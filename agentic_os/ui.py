@@ -22,7 +22,7 @@ from agentic_os.store import ACTIVE, Store
 PAGE = Path(__file__).parent / "ui.html"  # read per request, so edits show on reload
 # Installed dependencies and build output: tens of thousands of files nobody reads in the page.
 SKIP_DIRS = {"node_modules", ".git", ".venv", "venv", "__pycache__", ".next", ".pytest_cache", ".mypy_cache",
-             ".turbo", ".cache", "dist", "build", "coverage", "target"}
+             ".turbo", ".cache", "dist", "build", "coverage", "target", ".agent-home", ".playwright-mcp"}
 
 
 def project_files(root):
