@@ -1106,6 +1106,12 @@ assert _setup["qa"] == "QA Engineer" and _setup["top"] == "CEAO" and set(_setup[
 assert all(_setup["skills"][s] != "(not in the catalog)" for s in _setup["skills"])
 
 # --- super team: a designed team YAML is checked, normalized and saved beside the other teams
+# a value with a colon in it (common when the idea comes from a requirements document) is quoted, not refused
+from agentic_os.team_builder import repair_yaml as _repair
+_bad = "title: Groom: Flow\nroles:\n  ceo:\n    goal: Ship v1: booking \"fast\"\n    instructions: |\n      Phase 1: plan.\n"
+_ok = yaml.safe_load(_repair(_bad))
+assert _ok["title"] == "Groom: Flow" and _ok["roles"]["ceo"]["goal"] == 'Ship v1: booking "fast"'
+assert _ok["roles"]["ceo"]["instructions"] == "Phase 1: plan.\n"
 import base64
 from agentic_os import team_builder as _tb
 _good = yaml.safe_load(Path("examples/software_company.yaml").read_text())
