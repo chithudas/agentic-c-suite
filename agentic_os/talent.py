@@ -193,10 +193,10 @@ def read_guide(name_or_link, entries=None, fetch=None):
     """The guide behind a catalog entry (by name), a bundled file (skills/... or agents/...) or a GitHub link."""
     fetch = fetch or (lambda url: urllib.request.urlopen(url, timeout=20).read().decode("utf-8", "replace"))
     want = name_or_link.strip()
-    if re.match(r"(skills|agents)/[\w./-]+\.md$", want):  # a bundled file, e.g. a skill's reference notes
+    if re.match(r"(skills|agents)/[\w./-]+\.(md|html|js|mjs|css|json)$", want):  # a skill's notes, templates, scripts
         f = (HERE / want).resolve()
-        if f.is_relative_to(HERE) and f.is_file():
-            return _cut(f.read_text(), want)
+        if f.is_relative_to(HERE) and f.is_file():  # templates and scripts come whole: a cut one wouldn't run
+            return _cut(f.read_text(), want) if f.suffix == ".md" else f"[{want}]\n{f.read_text()}"
         return f"No bundled file {want!r}."
     entry = None
     if not want.startswith("http"):
@@ -207,10 +207,14 @@ def read_guide(name_or_link, entries=None, fetch=None):
             return f"Nothing called {want!r} in the catalog; use find_talent to look it up."
         if entry.get("path"):
             text = Path(entry["path"]).read_text()
-            refs = sorted((Path(entry["path"]).parent / "references").glob("*.md"))
-            if refs:  # listed first, so a long guide's cut doesn't hide them
-                text = "Reference notes (open with read_talent): " + ", ".join(
-                    r.relative_to(HERE).as_posix() for r in refs) + "\n\n" + text
+            home = Path(entry["path"]).parent
+            refs = sorted(home.glob("references/*.md"))
+            kit = sorted(f for d in ("templates", "scripts") for f in home.glob(f"{d}/*") if f.is_file())
+            if refs or kit:  # listed first, so a long guide's cut doesn't hide them
+                text = "".join(f"{label} (open with read_talent): " + ", ".join(
+                    r.relative_to(HERE).as_posix() for r in group) + "\n" for label, group in
+                    (("Reference notes", refs), ("Templates and scripts, to save into the project", kit)) if group) \
+                    + "\n" + text
             return _cut(text, entry["link"])
     for url in guide_urls(entry["link"] if entry else want):
         try:

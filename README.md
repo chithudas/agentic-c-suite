@@ -183,8 +183,19 @@ The Recruiter hires from Agentic C-Suite's own talent, shipped in the package:
   models (so the software company can borrow the health company's Medical Billing & Coding Specialist), plus
   roles none of them have, such as Data Engineer, Mobile Developer, Site Reliability Engineer, Cloud Architect,
   Accessibility Specialist, SEO Specialist, Growth Marketer, Prompt Engineer and UI Designer.
-- **19 skills** in [`agentic_os/skills/`](agentic_os/skills): step-by-step methods and checklists the new hires
-  work by. A hire whose instructions name a skill gets its full method with them.
+- **36 skills** in [`agentic_os/skills/`](agentic_os/skills), all in one place: step-by-step methods and checklists
+  the team works by. A hire whose instructions name a skill gets its full method with them. They cover engineering
+  discipline (systematic-debugging, test-driven-development, verification-before-completion, writing-plans,
+  code review, api-contract-testing, codebase-design, domain-modeling, prototype), design (ui-ux-design,
+  design-md with 134 proven design systems, accessibility-audit), animation (javascript-animation, soundtrack),
+  research, writing-for-agents and more. Some are adapted from open-source projects; their credits and licences are
+  in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Team roles take skills too: `skills: [design-md, javascript-animation]` on a role lists them in its instructions
+and gives it `read_talent`, so it opens a guide in full only when a task needs it. In the software company the UX
+Designer writes the project's `DESIGN.md`, the Frontend Dev builds to it, developers debug systematically and prove
+work with real output before calling it done, the CTAO plans and reviews, and the Marketing Manager can make
+animated launch videos.
 
 Add your own: one Markdown file per agent or skill, with `name`, `role` (agents), `department` and `description`
 at the top. HR searches yours first. A run hires at most 8 people; set `max_hires:` in a team YAML to change that,
