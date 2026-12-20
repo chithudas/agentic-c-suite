@@ -96,6 +96,7 @@ Releases** to hear when a new one ships.
 ## How it fits together
 
 ```mermaid
+%%{init: {"themeVariables": {"edgeLabelBackground": "#ffffff", "lineColor": "#8a94a6", "clusterBkg": "#f7f3ff", "titleColor": "#26165c"}}}%%
 flowchart TB
     you(["🧑 You: idea + approval"]) --> ui["Browser UI<br/>Projects · Org chart · Tasks · Agents · Workflow · Files · Settings"]
     ui --> runner["Runner"]
@@ -134,7 +135,8 @@ flowchart TB
     class db,ws store
     class skills,mcp kit
     class router,claude,gw model
-    style company fill:#f7f3ff,stroke:#b9a6ee,color:#26165c
+    style company fill:#f7f3ff,stroke:#9d86e6,color:#26165c
+    linkStyle default stroke:#8a94a6,stroke-width:1.6px,color:#1d2630
 ```
 
 ## QA before approval: checked, not just claimed
@@ -184,6 +186,7 @@ so an agent can run, say, `python "$SKILLS_DIR/ui-ux-intelligence/scripts/search
 **How an agent works a task.** Skills and MCP servers are part of every task, and each use is recorded:
 
 ```mermaid
+%%{init: {"themeVariables": {"edgeLabelBackground": "#ffffff", "lineColor": "#8a94a6", "clusterBkg": "#f7f3ff", "titleColor": "#26165c"}}}%%
 flowchart LR
     t(["📋 Task from a manager"]) --> sk["Open the skills that fit<br/>(read_talent)"]
     sk --> docs["Look up current docs<br/>(Context7)"]
@@ -208,6 +211,7 @@ flowchart LR
     class work work
     class run check
     class wf tab
+    linkStyle default stroke:#8a94a6,stroke-width:1.6px,color:#1d2630
 ```
 
 Some skills are adapted from open-source projects. Each keeps its licence file in its folder, and
@@ -269,6 +273,7 @@ A small, cheap router model reads each task and answers `simple`, `standard` or 
 The task goes to that tier's model of the provider you picked, so you pay top-model prices only where it matters.
 
 ```mermaid
+%%{init: {"themeVariables": {"edgeLabelBackground": "#ffffff", "lineColor": "#8a94a6", "clusterBkg": "#f7f3ff", "titleColor": "#26165c"}}}%%
 flowchart LR
     task["Task"] --> r{"Router model<br/>rates it"}
     r -->|simple| s["Cheap model"]
@@ -289,6 +294,7 @@ flowchart LR
     class c top
     class task,r router
     class down,floor note
+    linkStyle default stroke:#8a94a6,stroke-width:1.6px,color:#1d2630
 ```
 
 | Tier | NVIDIA (default) | Claude | OpenAI |
@@ -309,6 +315,7 @@ flowchart LR
 ## You approve, you steer
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"actorBkg": "#e3ecff", "actorBorder": "#5b7fd6", "actorTextColor": "#14264f", "actorLineColor": "#8a94a6", "signalColor": "#5c6670", "signalTextColor": "#1d2630", "labelBoxBkgColor": "#ffffff", "labelBoxBorderColor": "#8a94a6", "labelTextColor": "#1d2630", "loopTextColor": "#1d2630", "noteBkgColor": "#fff7d6", "noteTextColor": "#3a2c00", "noteBorderColor": "#c99a06"}}}%%
 sequenceDiagram
     participant You
     participant CEAO
@@ -326,7 +333,7 @@ sequenceDiagram
         Team-->>CEAO: fixed
     end
     end
-    rect rgb(255, 232, 163)
+    rect rgb(255, 240, 196)
     QA->>You: result + QA verdict (run pauses, checkpointed)
     alt Request changes
         You->>CEAO: "Add email invites, make pricing cheaper"
