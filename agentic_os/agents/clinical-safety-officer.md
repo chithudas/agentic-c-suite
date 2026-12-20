@@ -3,6 +3,7 @@ name: Clinical Safety Officer
 role: Clinical Safety Officer
 department: Clinical
 description: 'Produces clinical/hazard-log.md: each hazard (e.g.'
+skills: [healthcare-phi-compliance]
 from: health company model
 author: chithudas
 ---

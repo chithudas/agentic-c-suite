@@ -3,6 +3,7 @@ name: Contracts Counsel
 role: Contracts Counsel
 department: Legal
 description: 'Produces legal/terms-of-service.md, legal/customer-contract.md (for team/business plans: scope, payment, SLA, liability cap, termination) and legal/nda.md.'
+skills: [docx, pdf]
 from: 'software company model (also in: education, erp, health)'
 author: chithudas
 ---

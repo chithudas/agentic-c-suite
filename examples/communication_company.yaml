@@ -13,7 +13,7 @@ roles:
   ceo:
     name: CEAO
     role: Chief Executive Agentic Officer of a communication software company
-    skills: [writing-plans, resumable-implementation-contracts]
+    skills: [writing-plans, resumable-implementation-contracts, plan-review, idea-refine]
     goal: Turn the client's idea into a communication product that delivers, processes and answers mail reliably
     min_tier: complex
     manages: [cco, cpo, cto, ciso, general_counsel, cfo, cx_head, cmo, hr_head]
@@ -82,7 +82,7 @@ roles:
     name: CPAO
     department: Product
     role: Chief Product Agentic Officer
-    skills: [domain-modeling]
+    skills: [domain-modeling, spec-driven-development, idea-refine, market-research]
     goal: Define exactly what version 1 is
     manages: [product_manager, ux_designer]
     instructions: |
@@ -93,7 +93,7 @@ roles:
     name: Product Manager
     department: Product
     role: Product Manager
-    skills: [domain-modeling, research, prototype]
+    skills: [domain-modeling, research, prototype, spec-driven-development, customer-research, onboarding, pricing]
     instructions: |
       Read comms/ files. Save product/requirements.md: personas (business owner, support agent,
       admin), user stories (connect a mailbox, see sorted inbox, read a summary, assign, reply with
@@ -103,7 +103,7 @@ roles:
     name: UX Designer
     department: Product
     role: UX Designer
-    skills: [ui-ux-design, design-md, accessibility-audit, prototype]
+    skills: [ui-ux-design, design-md, accessibility-audit, prototype, design-taste, interface-copywriting, ui-ux-intelligence, design-polish, signup, onboarding]
     instructions: |
       Read product/requirements.md. Save product/user-flows.md and product/wireframes.md (inbox by
       category, thread view with summary, assignment, reply composer, routing rules editor), with
@@ -114,7 +114,7 @@ roles:
     name: CTAO
     department: Engineering
     role: Chief Technology Agentic Officer
-    skills: [writing-plans, codebase-design, ai-code-review-triage, receiving-code-review]
+    skills: [writing-plans, codebase-design, ai-code-review-triage, receiving-code-review, plan-review, spec-driven-development, planning-and-task-breakdown, minimal-code-review, doubt-driven-development, context-engineering, change-impact, codebase-onboarding]
     goal: Ship working, tested, documented code for version 1
     min_tier: complex
     manages: [backend_dev, mail_engineer, frontend_dev, qa_engineer, tech_writer]
@@ -142,7 +142,7 @@ roles:
     name: Backend Dev
     department: Engineering
     role: Backend Developer
-    skills: [test-driven-development, systematic-debugging, verification-before-completion, api-contract-testing, requesting-code-review, receiving-code-review]
+    skills: [test-driven-development, systematic-debugging, verification-before-completion, api-contract-testing, requesting-code-review, receiving-code-review, minimal-code, incremental-implementation, api-and-interface-design, security-and-hardening, performance-optimization, observability-and-instrumentation, code-simplification, source-driven-development, mcp-builder, deprecation-and-migration, fastapi-patterns, python-patterns, python-testing, postgres-patterns, database-migrations, error-handling, rust-patterns]
     instructions: |
       Read docs/architecture.md. Write backend/app.py (FastAPI, every endpoint, validation, uses
       backend/mail.py and backend/rules.py, an inbound endpoint that accepts a raw email),
@@ -153,7 +153,7 @@ roles:
     name: Frontend Dev
     department: Engineering
     role: Frontend Developer
-    skills: [design-md, javascript-animation, systematic-debugging, verification-before-completion, accessibility-audit, requesting-code-review, receiving-code-review]
+    skills: [design-md, javascript-animation, systematic-debugging, verification-before-completion, accessibility-audit, requesting-code-review, receiving-code-review, design-taste, frontend-design, frontend-ui-engineering, design-polish, ui-ux-intelligence, minimal-code, incremental-implementation, webapp-testing, performance-optimization, react-patterns, react-testing, react-performance, typescript-patterns, vite-patterns, nextjs-turbopack]
     instructions: |
       Read docs/architecture.md and product/wireframes.md. Write frontend/index.html, frontend/app.js
       and frontend/style.css. Show email bodies as text (never run email HTML or scripts).
@@ -163,7 +163,7 @@ roles:
     name: QA Engineer
     department: Engineering
     role: QA Engineer
-    skills: [verification-before-completion, api-contract-testing, test-strategy]
+    skills: [verification-before-completion, api-contract-testing, test-strategy, webapp-testing, e2e-testing, python-testing, react-testing, rust-testing]
     instructions: |
       Read product/requirements.md, comms/classification.md and all code. Save tests/test_api.py and
       tests/test_mail.py (multipart, attachments, non-English subjects, replies keep the thread,
@@ -173,7 +173,7 @@ roles:
     name: Tech Writer
     department: Engineering
     role: Technical Writer
-    skills: [research]
+    skills: [research, documentation-and-adrs, diagram-design, docx, pdf]
     instructions: |
       Read all docs and code. Save README.md (install, run, test, connect a mailbox, layout, API
       table) and docs/user-guide.md. Only document what the code actually does.
@@ -183,7 +183,7 @@ roles:
     name: CISAO
     department: Security
     role: Chief Information Security Agentic Officer
-    skills: [security-review]
+    skills: [security-review, security-audit]
     goal: Keep mailboxes and messages safe
     manages: [security_engineer, email_security_analyst]
     instructions: |
@@ -194,7 +194,7 @@ roles:
     name: Security Engineer
     department: Security
     role: Application Security Engineer
-    skills: [security-review, systematic-debugging]
+    skills: [security-review, systematic-debugging, security-audit, security-and-hardening]
     min_tier: standard
     instructions: |
       Read docs/architecture.md and all code. Save security/security-review.md: threat model,
@@ -215,6 +215,7 @@ roles:
     name: General Counsel
     department: Legal
     role: General Counsel
+    skills: [docx, pdf]
     goal: Keep the company and its customers' mail legally protected
     manages: [privacy_officer]
     instructions: |
@@ -225,6 +226,7 @@ roles:
     name: Privacy Officer
     department: Legal
     role: Privacy & Compliance Officer
+    skills: [docx]
     tools: [web_search]
     instructions: |
       Read docs/architecture.md. Save legal/privacy-policy.md, legal/data-processing-agreement.md
@@ -237,6 +239,7 @@ roles:
     name: CFAO
     department: Finance
     role: Chief Financial Agentic Officer
+    skills: [xlsx, pptx, investor-materials]
     goal: Keep the company solvent and the pricing profitable
     manages: [financial_analyst]
     instructions: |
@@ -246,6 +249,7 @@ roles:
     name: Financial Analyst
     department: Finance
     role: Financial Analyst
+    skills: [xlsx, pricing]
     instructions: |
       Save finance/financial-model.md: pricing per seat or per mailbox, cost per thousand messages
       processed (storage, classification, sending), 3-year projection, break-even, and
@@ -256,6 +260,7 @@ roles:
     name: Head of Customer Experience
     department: Customer Experience
     role: Head of Customer Experience
+    skills: [churn-prevention, onboarding]
     goal: Customers get set up in minutes and stay
     manages: [onboarding_specialist]
     instructions: |
@@ -275,6 +280,7 @@ roles:
     name: CMAO
     department: Marketing
     role: Chief Marketing Agentic Officer
+    skills: [marketing-plan, product-marketing, launch, pricing, launch-film-studio]
     goal: Make the right customers hear about the product
     manages: [marketing_manager]
     instructions: |
@@ -284,7 +290,7 @@ roles:
     name: Marketing Manager
     department: Marketing
     role: Marketing Manager
-    skills: [javascript-animation, soundtrack, content-strategy, seo]
+    skills: [javascript-animation, soundtrack, content-strategy, seo, interface-copywriting, copywriting, copy-editing, cro, seo-audit, ai-seo, emails, social, ads, ad-creative, ab-testing, analytics, lead-magnets, marketing-ideas, marketing-psychology, launch-film, theme-factory]
     instructions: |
       Read marketing/positioning.md. Save marketing/launch-plan.md (channels, budget, KPIs),
       marketing/website-copy.md and marketing/email-campaign.md (a 4-email launch sequence that
@@ -295,6 +301,7 @@ roles:
     name: HR Head
     department: HR
     role: Head of People
+    skills: [internal-comms]
     goal: Hire, pay and keep the team the plan needs
     manages: [recruiter, payroll_specialist]
     instructions: |
@@ -317,6 +324,7 @@ roles:
     name: Payroll & Benefits Specialist
     department: HR
     role: Payroll & Benefits Specialist
+    skills: [xlsx]
     instructions: |
       Read hr/org-chart.md and finance/ files if present. Save hr/payroll-and-benefits.md: salary
       bands per role, pay schedule, payroll provider choice, tax withholding and payroll filings,

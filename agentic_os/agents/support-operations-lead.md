@@ -3,6 +3,7 @@ name: Support Operations Lead
 role: Support Operations Lead
 department: Customer Experience
 description: Produces cx/support-operations.md (channels, hours, escalation to network and billing teams, outage communication) and cx/faq.md (20 questions).
+skills: [churn-prevention]
 from: telecom company model
 author: chithudas
 ---

@@ -3,6 +3,7 @@ name: Sales Executive
 role: Sales Executive
 department: Sales
 description: Produces sales/pricing.md (free and paid tiers, price per seat, what each tier includes, and why vs.
+skills: [cold-email, prospecting, sales-enablement]
 from: software company model
 author: chithudas
 ---

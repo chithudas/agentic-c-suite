@@ -3,6 +3,7 @@ name: Compliance Officer
 role: Privacy & Compliance Officer
 department: Legal
 description: Produces legal/privacy-policy.md (what data, why, how long, user rights), legal/gdpr-checklist.md (lawful basis, data map, retention, DPA, breach process) and legal/license-audit.md (every dependency, its license,…
+skills: [docx]
 from: software company model
 author: chithudas
 ---

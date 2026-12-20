@@ -42,11 +42,11 @@ What that means for two common briefs:
 ## Self-check (the agent does this; the client never sees it)
 
 ```bash
-node scripts/render.mjs piece.html sheet.jpg --sheet 1        # one frame per second, stepping off cuts
-node scripts/render.mjs piece.html shot --stills 90,300,610   # specific moments
-node scripts/render.mjs piece.html piece.mp4                  # full render (+ soundtrack if the page has one)
-node scripts/asset-audit.mjs piece.html                       # proves zero-asset: exit 1 if anything is loaded or embedded
-node scripts/layout-check.mjs piece.html                      # text colliding with text, or straddling a claimed object
+node "$SKILLS_DIR/javascript-animation/scripts/render.mjs" piece.html sheet.jpg --sheet 1        # one frame per second, stepping off cuts
+node "$SKILLS_DIR/javascript-animation/scripts/render.mjs" piece.html shot --stills 90,300,610   # specific moments
+node "$SKILLS_DIR/javascript-animation/scripts/render.mjs" piece.html piece.mp4                  # full render (+ soundtrack if the page has one)
+node "$SKILLS_DIR/javascript-animation/scripts/asset-audit.mjs" piece.html                       # proves zero-asset: exit 1 if anything is loaded or embedded
+node "$SKILLS_DIR/javascript-animation/scripts/layout-check.mjs" piece.html                      # text colliding with text, or straddling a claimed object
 node ../soundtrack/scripts/sync-check.mjs piece.mp4 --cues-file piece.cues.json   # cuts on the beat, no startle
 ```
 

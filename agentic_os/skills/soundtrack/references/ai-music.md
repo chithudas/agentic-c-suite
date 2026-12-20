@@ -27,4 +27,4 @@ ffmpeg -y -i piece.mp4 -i bgm.mp3 \
 
 ## Then align the picture to it
 
-Run `node scripts/sync-check.mjs piece_music.mp4`, read the offset for each cut, move the boundaries in the page's `SCENES` table by those amounts, re-render and re-check. The music can't move; the drawing can.
+Run `node "$SKILLS_DIR/soundtrack/scripts/sync-check.mjs" piece_music.mp4`, read the offset for each cut, move the boundaries in the page's `SCENES` table by those amounts, re-render and re-check. The music can't move; the drawing can.

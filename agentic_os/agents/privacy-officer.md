@@ -3,6 +3,7 @@ name: Privacy Officer
 role: Privacy & Compliance Officer
 department: Legal
 description: Produces legal/privacy-policy.md, legal/data-processing-agreement.md and legal/messaging-compliance.md (GDPR for third parties' emails, CAN-SPAM and similar rules for outbound mail, retention and deletion,…
+skills: [docx]
 from: 'communication company model (also in: telecom)'
 author: chithudas
 ---

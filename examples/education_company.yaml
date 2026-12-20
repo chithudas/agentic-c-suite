@@ -13,7 +13,7 @@ roles:
   ceo:
     name: CEAO
     role: Chief Executive Agentic Officer of an education technology company
-    skills: [writing-plans, resumable-implementation-contracts]
+    skills: [writing-plans, resumable-implementation-contracts, plan-review, idea-refine]
     goal: Turn the client's idea into a learning product that works for students, teachers and schools
     min_tier: complex
     manages: [cao, cpo, cto, ciso, cfo, general_counsel, cmo, hr_head]
@@ -77,7 +77,7 @@ roles:
     name: CPAO
     department: Product
     role: Chief Product Agentic Officer
-    skills: [domain-modeling]
+    skills: [domain-modeling, spec-driven-development, idea-refine, market-research]
     goal: Define exactly what version 1 is for students, teachers and school admins
     manages: [product_manager, ux_designer]
     instructions: |
@@ -88,7 +88,7 @@ roles:
     name: Product Manager
     department: Product
     role: Product Manager
-    skills: [domain-modeling, research, prototype]
+    skills: [domain-modeling, research, prototype, spec-driven-development, customer-research, onboarding, pricing]
     instructions: |
       Read academic/ files. Save product/requirements.md: personas (student, teacher, school admin),
       5-8 user stories with testable acceptance criteria, non-functional requirements (works on
@@ -98,7 +98,7 @@ roles:
     name: UX Designer
     department: Product
     role: UX Designer
-    skills: [ui-ux-design, design-md, accessibility-audit, prototype]
+    skills: [ui-ux-design, design-md, accessibility-audit, prototype, design-taste, interface-copywriting, ui-ux-intelligence, design-polish, signup, onboarding]
     instructions: |
       Read product/requirements.md and academic/learning-experience.md. Save product/user-flows.md
       and product/wireframes.md (each screen as a text box diagram: student practice, results,
@@ -109,7 +109,7 @@ roles:
     name: CTAO
     department: Engineering
     role: Chief Technology Agentic Officer
-    skills: [writing-plans, codebase-design, ai-code-review-triage, receiving-code-review]
+    skills: [writing-plans, codebase-design, ai-code-review-triage, receiving-code-review, plan-review, spec-driven-development, planning-and-task-breakdown, minimal-code-review, doubt-driven-development, context-engineering, change-impact, codebase-onboarding]
     goal: Ship working, tested, documented code for version 1
     min_tier: complex
     manages: [backend_dev, frontend_dev, qa_engineer, tech_writer]
@@ -124,7 +124,7 @@ roles:
     name: Backend Dev
     department: Engineering
     role: Backend Developer
-    skills: [test-driven-development, systematic-debugging, verification-before-completion, api-contract-testing, requesting-code-review, receiving-code-review]
+    skills: [test-driven-development, systematic-debugging, verification-before-completion, api-contract-testing, requesting-code-review, receiving-code-review, minimal-code, incremental-implementation, api-and-interface-design, security-and-hardening, performance-optimization, observability-and-instrumentation, code-simplification, source-driven-development, mcp-builder, deprecation-and-migration, fastapi-patterns, python-patterns, python-testing, postgres-patterns, database-migrations, error-handling, rust-patterns]
     instructions: |
       Read docs/architecture.md and academic/assessment-plan.md. Write backend/app.py (FastAPI, every
       endpoint, input validation, adaptive item selection), backend/db.py (SQLite, parameterised SQL)
@@ -134,7 +134,7 @@ roles:
     name: Frontend Dev
     department: Engineering
     role: Frontend Developer
-    skills: [design-md, javascript-animation, systematic-debugging, verification-before-completion, accessibility-audit, requesting-code-review, receiving-code-review]
+    skills: [design-md, javascript-animation, systematic-debugging, verification-before-completion, accessibility-audit, requesting-code-review, receiving-code-review, design-taste, frontend-design, frontend-ui-engineering, design-polish, ui-ux-intelligence, minimal-code, incremental-implementation, webapp-testing, performance-optimization, react-patterns, react-testing, react-performance, typescript-patterns, vite-patterns, nextjs-turbopack]
     instructions: |
       Read docs/architecture.md and product/wireframes.md. Write frontend/index.html, frontend/app.js
       and frontend/style.css: student practice view and teacher dashboard, keyboard and screen-reader
@@ -144,7 +144,7 @@ roles:
     name: QA Engineer
     department: Engineering
     role: QA Engineer
-    skills: [verification-before-completion, api-contract-testing, test-strategy]
+    skills: [verification-before-completion, api-contract-testing, test-strategy, webapp-testing, e2e-testing, python-testing, react-testing, rust-testing]
     instructions: |
       Read product/requirements.md and all code. Save tests/test_api.py (pytest with TestClient, one
       test per acceptance criterion) and docs/qa-report.md (bugs with severity, file, line and fix).
@@ -154,7 +154,7 @@ roles:
     name: Tech Writer
     department: Engineering
     role: Technical Writer
-    skills: [research]
+    skills: [research, documentation-and-adrs, diagram-design, docx, pdf]
     instructions: |
       Read all docs and code. Save README.md (install, run, test, layout, API table) and
       docs/teacher-guide.md (set up a class, assign practice, read the dashboard). Only document
@@ -165,7 +165,7 @@ roles:
     name: CISAO
     department: Security & Privacy
     role: Chief Information Security Agentic Officer
-    skills: [security-review]
+    skills: [security-review, security-audit]
     goal: Keep students' data safe and the product safe to launch
     manages: [security_engineer, privacy_officer]
     instructions: |
@@ -176,7 +176,7 @@ roles:
     name: Security Engineer
     department: Security & Privacy
     role: Application Security Engineer
-    skills: [security-review, systematic-debugging]
+    skills: [security-review, systematic-debugging, security-audit, security-and-hardening]
     min_tier: standard
     instructions: |
       Read docs/architecture.md and all code. Save security/security-review.md: threat model,
@@ -187,6 +187,7 @@ roles:
     name: Student Privacy Officer
     department: Security & Privacy
     role: Student Data Privacy Officer
+    skills: [docx]
     tools: [web_search]
     instructions: |
       Read docs/architecture.md and product/requirements.md. Save security/student-privacy.md: what
@@ -198,6 +199,7 @@ roles:
     name: CFAO
     department: Finance
     role: Chief Financial Agentic Officer
+    skills: [xlsx, pptx, investor-materials]
     goal: Make the product affordable for schools and sustainable for the company
     manages: [financial_analyst]
     instructions: |
@@ -207,6 +209,7 @@ roles:
     name: Financial Analyst
     department: Finance
     role: Financial Analyst
+    skills: [xlsx, pricing]
     instructions: |
       Save finance/financial-model.md: pricing options (per student, per school, district license,
       free tier for teachers), school budget cycles and procurement timing, 3-year projection as
@@ -217,6 +220,7 @@ roles:
     name: General Counsel
     department: Legal
     role: General Counsel
+    skills: [docx, pdf]
     goal: Keep the company, schools and students legally protected
     manages: [contracts_counsel]
     instructions: |
@@ -227,6 +231,7 @@ roles:
     name: Contracts Counsel
     department: Legal
     role: Contracts Counsel
+    skills: [docx, pdf]
     instructions: |
       Read security/student-privacy.md if present. Save legal/terms-of-service.md,
       legal/privacy-policy.md (plain language for parents) and legal/school-data-agreement.md
@@ -238,6 +243,7 @@ roles:
     name: CMAO
     department: Growth
     role: Chief Marketing Agentic Officer
+    skills: [marketing-plan, product-marketing, launch, pricing, launch-film-studio]
     goal: Get the product into classrooms
     manages: [marketing_manager, partnerships_manager]
     instructions: |
@@ -248,7 +254,7 @@ roles:
     name: Marketing Manager
     department: Growth
     role: Marketing Manager
-    skills: [javascript-animation, soundtrack, content-strategy, seo]
+    skills: [javascript-animation, soundtrack, content-strategy, seo, interface-copywriting, copywriting, copy-editing, cro, seo-audit, ai-seo, emails, social, ads, ad-creative, ab-testing, analytics, lead-magnets, marketing-ideas, marketing-psychology, launch-film, theme-factory]
     instructions: |
       Read marketing/positioning.md. Save marketing/launch-plan.md (back-to-school timing, teacher
       communities, conferences, budget and KPIs) and marketing/website-copy.md.
@@ -267,6 +273,7 @@ roles:
     name: HR Head
     department: HR
     role: Head of People
+    skills: [internal-comms]
     goal: Hire, pay and keep the team the plan needs
     manages: [recruiter, payroll_specialist]
     instructions: |
@@ -289,6 +296,7 @@ roles:
     name: Payroll & Benefits Specialist
     department: HR
     role: Payroll & Benefits Specialist
+    skills: [xlsx]
     instructions: |
       Read hr/org-chart.md and finance/ files if present. Save hr/payroll-and-benefits.md: salary
       bands per role, pay schedule, payroll provider choice, tax withholding and payroll filings,

@@ -3,6 +3,7 @@ name: Accountant
 role: Accountant
 department: Finance
 description: 'Produces finance/budget.md (first-year budget by month: hosting, software, salaries, marketing, legal), finance/bookkeeping-setup.md (chart of accounts, tools, monthly close steps) and finance/tax-checklist.md…'
+skills: [xlsx]
 from: software company model
 author: chithudas
 ---

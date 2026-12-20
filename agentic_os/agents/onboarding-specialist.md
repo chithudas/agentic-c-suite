@@ -3,6 +3,7 @@ name: Onboarding Specialist
 role: Onboarding Specialist
 department: Customer Experience
 description: Produces cx/onboarding.md (connect a mailbox, verify the domain, set first rules) and cx/faq.md (15 questions).
+skills: [onboarding]
 from: communication company model
 author: chithudas
 ---

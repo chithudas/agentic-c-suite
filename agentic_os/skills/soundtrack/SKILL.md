@@ -35,8 +35,8 @@ With music you don't control, reverse the direction: **the picture follows the m
 ## Always: check it
 
 ```bash
-node scripts/sync-check.mjs piece.mp4 --cues-file piece.cues.json   # check the declared CUES (preferred)
-node scripts/sync-check.mjs piece.mp4                       # fallback: detect cuts in the picture (fast camera moves can read as cuts)
+node "$SKILLS_DIR/soundtrack/scripts/sync-check.mjs" piece.mp4 --cues-file piece.cues.json   # check the declared CUES (preferred)
+node "$SKILLS_DIR/soundtrack/scripts/sync-check.mjs" piece.mp4                       # fallback: detect cuts in the picture (fast camera moves can read as cuts)
 ```
 
 For each event it prints the offset to the nearest strong audio onset and the loudness jump into it. It fails on OFF-BEAT (more than ±100 ms, ~3 frames) or STARTLE (more than +6 dB versus the second before). The opening second and the final fade are skipped (no "before" to compare against; a fade-out is not a cut). "Strong" means prominent among the onsets within ±2 s, so accents in quiet passages still count; a cut into silence counts as landing; music returning after a break is compared with the typical level of the last 4 s. A video with no audio stream is reported as such. Put in `window.CUES` every cut plus any in-scene hit you want checked (a hard cut inside a shot, a gag's impact). Fix and re-run until it passes, or until every remaining STARTLE is a deliberate stinger you can name (a comedy impact is meant to jump out; a lullaby cut is not).
