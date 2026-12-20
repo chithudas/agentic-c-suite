@@ -300,6 +300,8 @@ def make_handler(yaml_path, store=None, gateway=None):
             data = data.encode() if isinstance(data, str) else data
             self.send_response(code)
             self.send_header("Content-Type", ctype)
+            if ctype.startswith(("text/html", "application/json")):  # pages and live data: never a stale copy after an update
+                self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(data)))
             for k, v in headers:
                 self.send_header(k, v)
