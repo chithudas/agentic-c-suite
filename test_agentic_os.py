@@ -829,7 +829,15 @@ solo = from_yaml(hdir / "co.yaml", topic="T", verbose=False)
 cto = next(a for a in solo.agents if a.name == "CTAO")
 assert "Hired UI Designer" in tool(cto, "request_hire").call({"role": "UI designer", "skills": "css", "reason": "restyle"})
 assert "DESIGN.md" in next(a for a in solo.agents if a.name == "UI Designer").instructions
-assert "## Skill: ui-ux-design" in next(a for a in solo.agents if a.name == "UI Designer").instructions  # skill comes along
+_ui_hire = next(a for a in solo.agents if a.name == "UI Designer")
+assert "- ui-ux-design:" in _ui_hire.instructions and "## Skill:" not in _ui_hire.instructions  # listed, opened when needed
+assert any(hasattr(x, "to_dict") and x.to_dict()["name"] == "read_talent" for x in _ui_hire.tools)  # so its use is recorded
+_on = {"context7": True, "fetch": True, "playwright": True, "chrome-devtools": True}
+assert agentic_os.hire_mcp("QA Engineer Test Runner", _on) == ["playwright", "chrome-devtools"]
+assert agentic_os.hire_mcp("Senior Backend Engineer", _on) == ["context7", "fetch"]
+assert agentic_os.hire_mcp("Frontend Developer", {"context7": True}) == ["context7"]  # only servers the team turned on
+assert agentic_os.hire_mcp("Payroll Specialist", _on) == []
+assert "verification-before-completion" in agentic_os.hire_skills("Senior Backend Engineer") and agentic_os.hire_skills("Payroll Specialist") == []
 assert talent.skill_texts("nothing named here") == "" and "## Skill: data-pipelines" in talent.skill_texts("the data-pipelines skill")
 assert len(talent.local_entries()) > 90  # profiles from every company model, plus ours
 shutil.rmtree(hdir)

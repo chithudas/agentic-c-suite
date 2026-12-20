@@ -67,12 +67,26 @@ def local_entries(agents_dir=None, skills_dir=None):
     return out
 
 
+def names_skill(name, text):
+    """Does the text name this skill? Hyphenated names count as whole words; plain-word names (schema, launch,
+    pricing...) only as a skill reference, `schema` or "schema skill", so ordinary prose doesn't pull them in."""
+    n = re.escape(name)
+    if "-" in name:
+        return bool(re.search(rf"(?<![\w-]){n}(?![\w-])", text or ""))
+    return bool(re.search(rf"`{n}`|(?<![\w-]){n}\s+skill\b", text or "", re.I))
+
+
+def skills_named(instructions):
+    """The bundled skills the instructions name, in catalog order."""
+    return [e["name"] for e in local_entries() if e["kind"] == "skill" and names_skill(e["name"], instructions)]
+
+
 def skill_texts(instructions, limit=SKILL_CHARS):
     """The full method of every bundled skill the instructions name, to append to them: hired agents have no
     catalog tools, so the skills they are told to follow come with them."""
     out, used = [], 0
     for e in local_entries():
-        if e["kind"] == "skill" and re.search(rf"(?<![\w-]){re.escape(e['name'])}(?![\w-])", instructions):
+        if e["kind"] == "skill" and names_skill(e["name"], instructions):
             _, body = frontmatter(Path(e["path"]).read_text())
             body = body.strip()
             if used + len(body) > limit:
