@@ -139,6 +139,57 @@ flowchart TB
     linkStyle default stroke:#8a94a6,stroke-width:1.6px,color:#1d2630
 ```
 
+**A run, step by step.** How work is handed down, how HR hires a specialist mid-run, and how agents use skills and MCP servers before QA checks the result:
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"actorBkg": "#ece4ff", "actorBorder": "#7b5cd6", "actorTextColor": "#26165c", "actorLineColor": "#8a94a6", "signalColor": "#5c6670", "signalTextColor": "#1d2630", "labelBoxBkgColor": "#ffffff", "labelBoxBorderColor": "#8a94a6", "labelTextColor": "#1d2630", "loopTextColor": "#1d2630", "noteBkgColor": "#ffffff", "noteTextColor": "#1d2630", "noteBorderColor": "#8a94a6"}}}%%
+sequenceDiagram
+    autonumber
+    participant You
+    participant CEAO
+    participant CTAO
+    participant HR as HR Recruiter
+    participant Dev as Backend Dev ×2
+    participant Hire as New hire
+    participant Kit as Skills and MCP
+    participant QA
+    rect rgb(236, 228, 255)
+    Note over You,QA: Delegation
+    You->>CEAO: idea (and attached brief)
+    CEAO->>CTAO: build v1 (delegate_parallel to heads)
+    CTAO->>Dev: API and tests at once: Backend Dev and its copy
+    end
+    rect rgb(255, 227, 236)
+    Note over You,QA: Hiring, when nobody on the team fits
+    CTAO->>HR: request_hire: accessibility audit
+    HR->>Kit: find_talent / read_talent (79 profiles, 150 skills)
+    HR-->>Hire: designs the role, with skills and MCP servers to match
+    Hire-->>CTAO: joins the CTAO's team for the rest of the run
+    CTAO->>Hire: audit the frontend (WCAG 2.2 AA)
+    end
+    rect rgb(223, 246, 251)
+    Note over You,QA: Work, with skills and MCP servers
+    Dev->>Kit: read_talent: test-driven-development, fastapi-patterns
+    Dev->>Kit: Context7: current FastAPI docs
+    Dev->>Dev: write_file, run_command (tests in the sandbox)
+    Hire->>Kit: read_talent: accessibility-audit
+    Hire->>Kit: Playwright: open the app, check the screens
+    Dev-->>CTAO: done, with real test output
+    Hire-->>CTAO: 2 contrast issues fixed
+    CTAO-->>CEAO: v1 built and checked
+    end
+    rect rgb(217, 247, 230)
+    Note over You,QA: QA check before you see it
+    CEAO->>QA: the round's result
+    QA->>Kit: run every check in qa/checks.md, Playwright, Lighthouse
+    QA-->>CEAO: failures go back, up to 2 fix rounds
+    end
+    rect rgb(255, 240, 196)
+    QA->>You: result + QA verdict: approve or request changes
+    end
+    Note over You,QA: The Workflow tab records each hire, skill opened and MCP call, live while it runs
+```
+
 ## QA before approval: checked, not just claimed
 
 Agents are good at saying work is done. Agentic C-Suite makes them prove it.
