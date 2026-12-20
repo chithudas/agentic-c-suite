@@ -297,6 +297,30 @@ ceo_id = next(e for e in evs if e.get("agent") == "CEAO")["id"]
 assert next(e for e in evs if e["type"] == "model" and e["id"] == ceo_id)["model"] == "claude-opus-5-5"  # min_tier
 assert all("seq" in e and "ts" in e for e in evs)
 # checkpoints: status, memory per agent, replay after the fact
+from agentic_os import team_builder as _tb
+import yaml as _yaml
+_dn = _tb.normalize(_yaml.safe_load((tmp / "co.yaml").read_text()) | {"project": "Groomers"}, "an idea")
+# the design job: POST starts it in the background, GET reports progress, then the team with its page config
+_saved_design = _tb.design
+_tb.design = lambda idea, folder, model_mode=None, status=None: (status("Designing…"), (_tb.dump(_dn, idea), _dn))[1]
+try:
+    assert http_error(lambda: post("/design", {"idea": "short"})) == 400
+    _job = json.loads(post("/design", {"idea": "A booking app for dog groomers with SMS reminders"}).read())["job"]
+    for _ in range(50):
+        _st = get_json(f"/design?job={_job}")
+        if _st["status"] != "running": break
+        time.sleep(0.1)
+    assert _st["status"] == "done" and _st["file"].endswith("_team.yaml") and _st["config"]["setup"]["roles"], _st
+    assert any(t["file"] == _st["file"] for t in _st["config"]["teams"])  # joins the company switcher
+    _page = urllib.request.urlopen(base + "/super").read().decode()
+    assert "Design the team" in _page and "__CONFIG__" not in _page  # its own page
+    assert any(x["file"] == _st["file"] for x in get_json("/supers"))  # listed for review again
+    _rev = get_json(f"/team?file={_st['file']}")
+    assert _rev["yaml"] and all("instructions" in r for r in _rev["config"]["setup"]["roles"])  # the cards show them
+    assert http_error(lambda: urllib.request.urlopen(base + "/team?file=../etc/passwd")) == 404
+    (tmp / _st["file"]).unlink()
+finally:
+    _tb.design = _saved_design
 assert get_json(f"/setup?run={run1}")["roles"] and http_error(lambda: urllib.request.urlopen(base + "/setup?run=nope")) == 404
 runs = get_json("/runs")
 assert runs["active"] is None and runs["runs"][0]["id"] == run1 and runs["runs"][0]["status"] == "approved"
@@ -1063,5 +1087,27 @@ _be = next(r for r in _setup["roles"] if r["key"] == "backend_dev")
 assert _be["boss"] == "CTAO" and "context7" in _be["mcp"] and "test-driven-development" in _be["skills"]
 assert _setup["qa"] == "QA Engineer" and _setup["top"] == "CEAO" and set(_setup["mcp"]) >= {"context7", "playwright"}
 assert all(_setup["skills"][s] != "(not in the catalog)" for s in _setup["skills"])
+
+# --- super team: a designed team YAML is checked, normalized and saved beside the other teams
+from agentic_os import team_builder as _tb
+_good = yaml.safe_load(Path("examples/software_company.yaml").read_text())
+assert _tb.check(_good) == []
+_bad = {"manager": "ceo", "roles": {"ceo": {"name": "CEAO", "role": "x", "instructions": "y", "manages": ["ghost", "a"]},
+        "a": {"name": "A", "role": "r", "instructions": "i", "department": "D", "manages": ["ceo"]},
+        "lost": {"name": "A", "role": "r", "instructions": "i"}}}
+_errs = " | ".join(_tb.check(_bad))
+for _want in ("ghost, which is not defined", "top role ceo must not have a manager", "no department", "not reachable", "unique"):
+    assert _want in _errs, (_want, _errs)
+assert _tb.extract_yaml("Here you go:\n```yaml\ntitle: X\nroles: {}\n```\nthanks").startswith("title: X")
+assert _tb.extract_yaml("Sure.\ntitle: X\nroles: {}").startswith("title: X")
+_norm = _tb.normalize(yaml.safe_load(Path("examples/software_company.yaml").read_text()) | {"project": "My Idea!"}, "an idea")
+_norm["roles"]["backend_dev"]["skills"].append("not-a-skill"); _norm["roles"]["backend_dev"]["mcp"].append("not-a-server")
+_norm = _tb.normalize(_norm, "an idea")
+assert "not-a-skill" not in _norm["roles"]["backend_dev"]["skills"] and "not-a-server" not in _norm["roles"]["backend_dev"]["mcp"]
+assert _norm["workspace"] == "output/{project}" and _norm["project"] == "my-idea" and set(_norm["mcp"]) <= set(_mcp.CATALOG)
+_sdir = Path(tempfile.mkdtemp())
+_p1 = _tb.save(_tb.dump(_norm, "an idea"), _norm, _sdir); _p2 = _tb.save(_tb.dump(_norm, "an idea"), _norm, _sdir)
+assert _p1.name == "my-idea_team.yaml" and _p2.name == "my-idea_team_2.yaml"  # never over an existing team
+assert from_yaml(_p1, verbose=False).agents  # the saved team runs
 
 print("ok")

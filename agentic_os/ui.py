@@ -20,6 +20,7 @@ from agentic_os import attachments
 from agentic_os.store import ACTIVE, Store
 
 PAGE = Path(__file__).parent / "ui.html"  # read per request, so edits show on reload
+SUPER_PAGE = Path(__file__).parent / "super.html"  # the super-team designer: design, review as cards, then run
 # Installed dependencies and build output: tens of thousands of files nobody reads in the page.
 SKIP_DIRS = {"node_modules", ".git", ".venv", "venv", "__pycache__", ".next", ".pytest_cache", ".mypy_cache",
              ".turbo", ".cache", "dist", "build", "coverage", "target", ".agent-home", ".playwright-mcp"}
@@ -52,7 +53,8 @@ def config(yaml_path, text):
             "providers": {k: {"label": agentic_os.LABELS.get(k, k), "models": [v[t][0] for t in agentic_os.LADDER]}
                           for k, v in agentic_os.load_providers(yaml_path.parent).items()},
             "default_provider": agentic_os.tier_set("auto"),
-            "topic": cfg.get("topic", ""), "project": cfg.get("project", ""), "setup": setup(cfg)}
+            "topic": cfg.get("topic", ""), "project": cfg.get("project", ""), "title": cfg.get("title", ""),
+            "setup": setup(cfg)}
 
 
 def setup(cfg):
@@ -67,7 +69,8 @@ def setup(cfg):
     out_roles = [{"key": k, "name": r.get("name", k), "role": r.get("role", k), "department": r.get("department"),
                   "boss": roles.get(boss.get(k), {}).get("name", boss.get(k)) if boss.get(k) else None,
                   "manages": [roles[m].get("name", m) for m in r.get("manages", []) if m in roles],
-                  "skills": list(r.get("skills") or []), "mcp": list(r.get("mcp") or [])} for k, r in roles.items()]
+                  "skills": list(r.get("skills") or []), "mcp": list(r.get("mcp") or []),
+                  "instructions": str(r.get("instructions") or "").strip()} for k, r in roles.items()]
     used_skills = sorted({s for r in out_roles for s in r["skills"]})
     servers = {}
     for name, c in mcp_cfg.items():
@@ -82,6 +85,7 @@ def setup(cfg):
             "roles": out_roles, "skills": {s: about.get(s, "(not in the catalog)") for s in used_skills},
             "catalog_skills": len(about), "profiles": sum(1 for e in entries if e["kind"] == "agent"),
             "mcp": servers, "qa": roles.get(qa_key, {}).get("name") if qa_key and qa_key in roles else None,
+            "qa_key": qa_key if qa_key and qa_key in roles else None,
             "qa_fix_rounds": int(cfg.get("qa_fix_rounds", 2)), "hiring": cfg.get("hiring", True),
             "max_hires": cfg.get("max_hires"), "mcp_off": os.environ.get("AGENTIC_OS_MCP", "1") in ("0", "false", "no")}
 
@@ -202,6 +206,21 @@ def make_handler(yaml_path, store=None, gateway=None):
     store = store or Store(db)
     store.mark_interrupted()
     runner = Runner(yaml_path, store)
+    designs = {}  # super-team design jobs: id -> {status, text, file, yaml, config, error}
+
+    def design_job(job, idea, model_mode):
+        """Designing takes a minute or more (longer than a proxy waits for one request), so it runs in the background
+        and the page polls it."""
+        from agentic_os import team_builder
+        state = designs[job]
+        try:
+            text, cfg = team_builder.design(idea, yaml_path.parent, model_mode,
+                                            status=lambda s: state.update(text=s))
+            path = team_builder.save(text, cfg, yaml_path.parent)
+            state.update(status="done", file=path.name, yaml=text, text=f"Your super team is ready: {path.name}",
+                         config=config(path, text) | {"file": path.name, "teams": teams()})
+        except Exception as e:
+            state.update(status="failed", error=agentic_os.friendly_error(e) or f"{type(e).__name__}: {e}")
 
     def teams():
         """Team files beside the starting one (a YAML with `roles:`), for the company switcher."""
@@ -301,6 +320,34 @@ def make_handler(yaml_path, store=None, gateway=None):
                 cfg = config(path, text) | {"yaml": text, "file": path.name, "teams": teams()}
                 return self._send(200, PAGE.read_text().replace("__CONFIG__", json.dumps(cfg).replace("</", "<\\/")),
                                   "text/html; charset=utf-8")
+            if url.path == "/super":
+                cfg = config(yaml_path, yaml_path.read_text())
+                page_cfg = {"providers": cfg["providers"], "default_provider": cfg["default_provider"]}
+                return self._send(200, SUPER_PAGE.read_text().replace("__CONFIG__", json.dumps(page_cfg).replace("</", "<\\/")),
+                                  "text/html; charset=utf-8")
+            if url.path == "/supers":  # super teams designed so far, newest first
+                out = []
+                for f in sorted(yaml_path.parent.glob("*_team*.yaml"), key=lambda f: -f.stat().st_mtime):
+                    try:
+                        c = yaml.safe_load(f.read_text()) or {}
+                    except yaml.YAMLError:
+                        continue
+                    if isinstance(c, dict) and c.get("roles"):
+                        out.append({"file": f.name, "label": c.get("title") or f.stem, "topic": c.get("topic", ""),
+                                    "roles": len(c["roles"])})
+                return self._json(out)
+            if url.path == "/team":  # one team file, for review: its text and the page config built from it
+                name = q.get("file", "")
+                if name not in {t["file"] for t in teams()}:
+                    return self._send(404, "unknown team file")
+                path = yaml_path.parent / name
+                text = path.read_text()
+                return self._json({"file": name, "yaml": text, "config": config(path, text) | {"file": name}})
+            if url.path == "/design":
+                state = designs.get(q.get("job", ""))
+                if not state:
+                    return self._send(404, "unknown design job")
+                return self._json(state)
             if url.path == "/setup":  # the team a run actually uses: its own saved copy of the team file
                 row = store.get(q.get("run", ""))
                 if not row:
@@ -393,6 +440,14 @@ def make_handler(yaml_path, store=None, gateway=None):
                 except ValueError as e:
                     return self._send(400, str(e))
                 return self._json(gateway.state())
+            if self.path == "/design":
+                idea = (d.get("idea") or "").strip()
+                if len(idea) < 10:
+                    return self._send(400, "Describe the idea first (a sentence or two), then design a team for it.")
+                job = f"d{int(time.time() * 1000)}"
+                designs[job] = {"status": "running", "text": "Starting the team designer…"}
+                threading.Thread(target=design_job, args=(job, idea[:4000], d.get("model_mode")), daemon=True).start()
+                return self._json({"job": job})
             if self.path == "/projects":
                 name = (d.get("name") or "").strip()
                 if not name or len(name) > 80:

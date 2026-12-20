@@ -73,6 +73,27 @@ OpenAI key), type your idea and press **Run**. Next time, activate the environme
 On Linux, install [bubblewrap](https://github.com/containers/bubblewrap) (`sudo apt install bubblewrap`) so agents
 can run tests and builds in a sandbox. Without it everything else still works, but work is reviewed by reading.
 
+## Super team: a company designed for your idea
+
+Don't see a company model that fits? Open **✨ Super team** at the top of the app: a page of its own for designing a
+company for one idea. Type the idea and press **Design the team**. A designer agent on your provider's strongest model
+writes a team YAML for it: the departments it needs (5 to 9), a head for each, 20 to 40 specialists with concrete
+instructions and the files they save, skills from the catalog, MCP servers where they help, QA and HR. The app checks
+the design (one top role, every team member exists, no loops, everyone reachable, a department and instructions for
+each role) and sends any problems back to be fixed. Skills or servers that don't exist are dropped.
+
+**You review it before anything runs.** The page shows the structure as cards: the company and its counts, the CEAO with
+the phases of the work, and one card per department with its head and specialists, their skills and MCP servers. Click
+anyone to read their full instructions. Then **Run this team**, **Redesign**, or **Open in main page** to adjust it with
+**Edit team YAML**. The team is saved as `examples/<project>_team.yaml`, joins the company switcher, and is listed under
+*Your super teams* to review again.
+
+For "a mobile and web app for independent dog groomers: booking, SMS reminders, payments, pet history" it designed
+*GroomerFlow*: 28 roles across product, engineering (backend, mobile, web, QA), DevOps, security, legal and privacy,
+marketing, finance (with a billing-ops specialist) and HR.
+
+From the terminal: `agentic-os design "your idea"` saves the team; add `--run` to run it.
+
 ## Company models
 
 Six ready-made companies in `examples/`, each led by a **CEAO** (Chief Executive Agentic Officer) and a C-suite of
