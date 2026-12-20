@@ -1120,6 +1120,36 @@ _bad = "title: Groom: Flow\nroles:\n  ceo:\n    goal: Ship v1: booking \"fast\"\
 _ok = yaml.safe_load(_repair(_bad))
 assert _ok["title"] == "Groom: Flow" and _ok["roles"]["ceo"]["goal"] == 'Ship v1: booking "fast"'
 assert _ok["roles"]["ceo"]["instructions"] == "Phase 1: plan.\n"
+# designed in steps (structure, then each department's briefs), so no reply has to hold the whole team
+_depts = {"Engineering": ("cto", ["backend_dev", "qa_engineer", "tech_writer"]), "Product": ("cpo", ["ux_designer", "pm"]),
+          "HR": ("hr_head", ["recruiter", "onboarder"]), "Legal": ("legal_head", ["counsel", "privacy"]),
+          "Growth": ("cmo", ["writer", "seo"]), "Security": ("ciso", ["appsec", "auditor"])}
+_outline = ("Let me plan: title: draft\n```yaml\ntitle: Draft\n```\nNow the final one:\n```yaml\ntitle: Acme: Agents\n"
+            "topic: An agent platform\nproject: acme\nqa: qa_engineer\nceo_goal: Ship it\nceo_instructions: |\n  Phase 1: plan.\n"
+            "departments:\n" + "".join(f"  - department: {d}\n    head: {{key: {h}, name: Head of {d}, role: lead}}\n    team:\n" +
+            "".join(f"      - {{key: {k}, name: {k.title()}, role: does {k}}}\n" for k in team) for d, (h, team) in _depts.items()) + "```")
+_asked = []
+class _FakeDesigner:
+    def __init__(self, *a, **k): pass
+    def start(self, prompt):
+        _asked.append(prompt)
+        if "Design the structure" in prompt: return _outline
+        keys = prompt.split("each of these role keys: ")[1].split(".\n")[0].split(", ")
+        if "Engineering" in prompt and not any("Your last reply" in x and "Engineering" in x for x in _asked):
+            keys = keys[:-1]  # forgets one the first time: asked again, told which
+        return "```yaml\n" + "".join(f"{k}:\n  skills: [ui-ux-design, nope]\n  instructions: |\n    Do {k}: save {k}/x.md\n" for k in keys) + "```"
+_saved_agent = agentic_os.Agent
+agentic_os.Agent = _FakeDesigner
+try:
+    _txt, _cfg = _tb.design("an agent platform", "examples", brief="## Attached material\nNeeds SSO: yes")
+finally:
+    agentic_os.Agent = _saved_agent
+assert _cfg["title"] == "Acme: Agents" and _cfg["qa"] == "qa_engineer" and len(_cfg["roles"]) == 1 + 6 + 13
+assert _cfg["roles"]["ceo"]["manages"] == [h for h, _ in _depts.values()] and "Phase 1" in _cfg["roles"]["ceo"]["instructions"]
+assert _cfg["roles"]["tech_writer"]["instructions"].startswith("Do tech_writer") and _cfg["roles"]["appsec"]["department"] == "Security"
+assert _cfg["roles"]["pm"]["skills"] == ["ui-ux-design"]  # unknown skills dropped
+assert yaml.safe_load(_txt)["roles"]["cto"]["manages"] == ["backend_dev", "qa_engineer", "tech_writer"]
+assert len(_asked) == 1 + 6 + 1 and all("Needs SSO" in x for x in _asked)  # the requirements reach every step
 import base64
 from agentic_os import team_builder as _tb
 _good = yaml.safe_load(Path("examples/software_company.yaml").read_text())
