@@ -225,6 +225,24 @@ def status():
              "tools": len(s.tools)} for (name, ws), s in items]
 
 
+USE = {  # when to reach for each built-in server: said in the role's instructions, so agents use them, not just have them
+    "context7": "before you write or fix code that calls a library or framework, look up its current docs with "
+                "resolve-library-id and query-docs instead of relying on memory",
+    "fetch": "when a task needs anything from the web (a spec, a changelog, an error message, a competitor page), fetch it",
+    "playwright": "before you report UI work done, open the running app in the browser, click through the change and "
+                  "check what you see",
+    "chrome-devtools": "for performance, accessibility or console and network questions, run a Lighthouse audit or a trace",
+    "github": "for repository, issue, pull request and Actions questions",
+    "serena": "to find symbols and references across the project before editing",
+}
+
+
+def guidance(names, mcp_cfg):
+    """The line a role's instructions get about its MCP servers: what each is and when to use it."""
+    return "Your MCP tools (they run in the project sandbox, with network). Use them: " + "; ".join(
+        f"{n} ({spec(n, mcp_cfg[n]).get('about', n)}): {USE.get(n, 'use it when the task calls for it')}" for n in names) + "."
+
+
 def stop_all():
     with _lock:
         servers = list(_servers.values()); _servers.clear()

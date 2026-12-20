@@ -1217,9 +1217,10 @@ def skills_note(names):
     found = [by_name[n] for n in dict.fromkeys(names) if n in by_name]
     if not found:
         return None, None
-    return ("Your skills. Before work one of them covers, open its full guide with read_talent (by name) and follow "
-            "its method; its reference notes, templates and scripts open the same way. In run_command a skill's files "
-            "are at \"$SKILLS_DIR/<skill name>/\" (read-only; keep the quotes), so its scripts run in place:\n" +
+    return ("Your skills. Start every task by opening the one or two skills below that fit it best, with read_talent "
+            "(by name), and work by their method; skip this only when none fits. Their reference notes, templates and "
+            "scripts open the same way. In run_command a skill's files are at \"$SKILLS_DIR/<skill name>/\" (read-only; "
+            "keep the quotes), so its scripts run in place:\n" +
             "\n".join(f"- {e['name']}: {e['about'][:160]}" for e in found)), read_talent_tool()
 
 
@@ -1291,8 +1292,7 @@ def from_yaml(path, topic=None, verbose=True, text=None, project=None,
                                         report=lambda text: _emit({"type": "status", "text": text}))
             if got:
                 tools += got
-                instructions += "\n\nYour MCP tools (they run in the project sandbox, with network): " + "; ".join(
-                    f"{n}: {mcp_servers.spec(n, mcp_cfg[n]).get('about', n)}" for n in servers) + "."
+                instructions += "\n\n" + mcp_servers.guidance(servers, mcp_cfg)
         if workspace:
             tools += lead_file_tools if key in leads else file_tools
             instructions += "\n\n" + WORKSPACE_NOTE
@@ -1346,8 +1346,7 @@ def from_yaml(path, topic=None, verbose=True, text=None, project=None,
                                         report=lambda text: _emit({"type": "status", "text": text}))
             if got:
                 tools += got
-                instructions += "\n\nYour MCP tools (they run in the project sandbox, with network): " + "; ".join(
-                    f"{n}: {mcp_servers.spec(n, cfg['mcp'][n]).get('about', n)}" for n in servers) + "."
+                instructions += "\n\n" + mcp_servers.guidance(servers, cfg["mcp"])
         if mode.split(":")[0] == "mixed":
             model = TIER_SETS[tier_set(mode)]["standard"][0]
         else:
