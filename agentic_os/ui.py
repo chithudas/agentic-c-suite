@@ -52,7 +52,38 @@ def config(yaml_path, text):
             "providers": {k: {"label": agentic_os.LABELS.get(k, k), "models": [v[t][0] for t in agentic_os.LADDER]}
                           for k, v in agentic_os.load_providers(yaml_path.parent).items()},
             "default_provider": agentic_os.tier_set("auto"),
-            "topic": cfg.get("topic", ""), "project": cfg.get("project", "")}
+            "topic": cfg.get("topic", ""), "project": cfg.get("project", ""), "setup": setup(cfg)}
+
+
+def setup(cfg):
+    """What the Workflow tab shows as configured: each role's place, skills and MCP servers, what those are, and how
+    the work flows (process, QA, hiring)."""
+    from agentic_os import mcp_servers, talent
+    roles = cfg.get("roles") or {}
+    boss = {m: k for k, r in roles.items() for m in r.get("manages", [])}
+    entries = talent.local_entries()
+    about = {e["name"]: e["about"] for e in entries if e["kind"] == "skill"}
+    mcp_cfg = cfg.get("mcp") or {}
+    out_roles = [{"key": k, "name": r.get("name", k), "role": r.get("role", k), "department": r.get("department"),
+                  "boss": roles.get(boss.get(k), {}).get("name", boss.get(k)) if boss.get(k) else None,
+                  "manages": [roles[m].get("name", m) for m in r.get("manages", []) if m in roles],
+                  "skills": list(r.get("skills") or []), "mcp": list(r.get("mcp") or [])} for k, r in roles.items()]
+    used_skills = sorted({s for r in out_roles for s in r["skills"]})
+    servers = {}
+    for name, c in mcp_cfg.items():
+        try:
+            sp = mcp_servers.spec(name, c)
+            servers[name] = {"about": sp.get("about", ""), "kind": "remote" if sp.get("url") else "local",
+                             "needs": [k for k in sp.get("env", []) if not os.environ.get(k)] if sp.get("url") else []}
+        except ValueError as e:
+            servers[name] = {"about": str(e), "kind": "invalid", "needs": []}
+    qa_key = cfg.get("qa", "qa_engineer")
+    return {"process": cfg.get("process", "sequential"), "top": roles.get(cfg.get("manager"), {}).get("name"),
+            "roles": out_roles, "skills": {s: about.get(s, "(not in the catalog)") for s in used_skills},
+            "catalog_skills": len(about), "profiles": sum(1 for e in entries if e["kind"] == "agent"),
+            "mcp": servers, "qa": roles.get(qa_key, {}).get("name") if qa_key and qa_key in roles else None,
+            "qa_fix_rounds": int(cfg.get("qa_fix_rounds", 2)), "hiring": cfg.get("hiring", True),
+            "max_hires": cfg.get("max_hires"), "mcp_off": os.environ.get("AGENTIC_OS_MCP", "1") in ("0", "false", "no")}
 
 
 class Runner:
@@ -119,6 +150,7 @@ class Runner:
             return d["approved"], d["feedback"]
 
         agentic_os.on_event = record
+        record({"type": "tracking"})  # from here on, skills opened and MCP calls are recorded (the Workflow tab says so)
         try:
             row = store.get(run_id)
             opts = json.loads(row["options"])
@@ -269,6 +301,9 @@ def make_handler(yaml_path, store=None, gateway=None):
                 cfg = config(path, text) | {"yaml": text, "file": path.name, "teams": teams()}
                 return self._send(200, PAGE.read_text().replace("__CONFIG__", json.dumps(cfg).replace("</", "<\\/")),
                                   "text/html; charset=utf-8")
+            if url.path == "/mcp":
+                from agentic_os import mcp_servers
+                return self._json(mcp_servers.status())
             if url.path == "/settings":
                 return self._json(gateway.state() if gateway else {"keys": {}, "providers": {}, "gateway": "external"})
             if url.path == "/runs":

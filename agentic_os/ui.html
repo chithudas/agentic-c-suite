@@ -228,6 +228,21 @@ input[type=password] { background: var(--panel); border: 1px solid var(--line); 
 .trow .by { font-size: 12px; color: var(--faint); white-space: nowrap }
 .tempty { color: var(--faint); font-size: 13px; padding: 4px 2px 8px }
 .card.flash { box-shadow: 0 0 0 2px var(--accent), var(--shadow) }
+.wf-stages { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 14px }
+.wf-stage { font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--faint); background: var(--panel) }
+.wf-stage.past { color: var(--mute) } .wf-stage.now { color: #fff; background: var(--accent, #6d5efc); border-color: transparent }
+.wf-arrow { color: var(--faint); font-size: 12px }
+.wf-sec { margin: 22px 0 8px; display: flex; align-items: baseline; gap: 10px } .wf-sec h3 { margin: 0; font-size: 14px }
+.wf-flow { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; font-size: 13px; line-height: 1.7 }
+.wf-flow b { font-weight: 600 } .wf-flow .hint { margin-top: 6px }
+.tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 1px 7px; margin: 1px 2px; border-radius: 6px; border: 1px solid var(--line); color: var(--mute); background: var(--panel2); white-space: nowrap }
+.tag.used { color: var(--ink); border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); background: color-mix(in srgb, var(--ok) 10%, var(--panel)) }
+.tag.now { color: var(--ink); border-color: color-mix(in srgb, #21a6c9 60%, var(--line)); background: color-mix(in srgb, #21a6c9 14%, var(--panel)) }
+.wf-tags { max-width: 520px }
+.wf-notice { margin-bottom: 12px } .wf-notice.warn { border-color: color-mix(in srgb, #e0a100 55%, var(--line)); background: color-mix(in srgb, #e0a100 8%, var(--panel)) }
+.wf-notice.info { color: var(--mute) }
+.atable td.wf-desc { color: var(--mute); font-size: 12px; max-width: 420px }
+.wf-more { margin-top: 8px }
 .mbadge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; white-space: nowrap; border: 1px solid var(--line); color: var(--mute); background: var(--panel2) }
 .mbadge.haiku { color: #34d399; border-color: color-mix(in srgb, #34d399 40%, var(--line)) }
 .mbadge.sonnet { color: #60a5fa; border-color: color-mix(in srgb, #60a5fa 40%, var(--line)) }
@@ -431,6 +446,7 @@ dialog::backdrop { background: rgba(5,7,12,.6); backdrop-filter: blur(3px) }
       <button class="tab" role="tab" aria-selected="true" data-view="orgView">Org chart</button>
       <button class="tab" role="tab" aria-selected="false" data-view="tasksView">Tasks <span id="tPending">0</span></button>
       <button class="tab" role="tab" aria-selected="false" data-view="agentsView">Agents <span id="tAgents">0</span></button>
+      <button class="tab" role="tab" aria-selected="false" data-view="workflowView">Workflow</button>
       <button class="tab" role="tab" aria-selected="false" data-view="activity">Activity</button>
       <button class="tab" role="tab" aria-selected="false" data-view="filesView">Files <span id="tFiles">0</span></button>
       <button class="tab" role="tab" aria-selected="false" data-view="summary">Summary</button>
@@ -460,6 +476,9 @@ dialog::backdrop { background: rgba(5,7,12,.6); backdrop-filter: blur(3px) }
     </section>
     <section class="view" id="agentsView" role="tabpanel" hidden>
       <div class="tasks" id="agents"></div>
+    </section>
+    <section class="view" id="workflowView" role="tabpanel" hidden>
+      <div class="tasks" id="workflow"></div>
     </section>
     <section class="view" id="activity" role="tabpanel" hidden>
       <div class="empty" id="emptyState">
@@ -590,11 +609,12 @@ function showTab(id) {
   document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== id);
   if (id === "tasksView") renderTasks();
   if (id === "agentsView") renderAgents();
+  if (id === "workflowView") { renderWorkflow(); refreshMcpStatus(); }
   if (id === "settingsView") loadSettings();
   if (id === "projectsView") refreshProjects();
 }
 function applyConfig(c) {
-  depts = c.departments || []; CFG.team = c.team || {}; selected = new Set(depts); org = c.org || { top: null, nodes: [] };
+  depts = c.departments || []; CFG.team = c.team || {}; if (c.setup) CFG.setup = c.setup; selected = new Set(depts); org = c.org || { top: null, nodes: [] };
   document.querySelectorAll(".company").forEach(e => e.hidden = !depts.length);
   $("projectField").hidden = !c.has_workspace;
   renderDepts();
@@ -887,9 +907,194 @@ function renderCounts() {
   $("tPending").textContent = working + (runStarted ? queued : 0) + (awaiting ? 1 : 0);
   $("tAgents").textContent = new Set(tasks.map(t => t.agent)).size;
 }
-function renderNow() { renderOrg(); if (!$("tasksView").hidden || running) renderTasks(); if (!$("agentsView").hidden) renderAgents(); renderCounts(); }
+function renderNow() { renderOrg(); if (!$("tasksView").hidden || running) renderTasks(); if (!$("agentsView").hidden) renderAgents(); if (!$("workflowView").hidden) renderWorkflow(); renderCounts(); }
 // A saved run replays thousands of events: draw once per frame, not once per event, or the page freezes.
 let renderQueued = false;
+// ---------- workflow: agents, skills and MCP servers, configured, used and in use now ----------
+let trackingTs = null;  // when the server started recording skill and MCP use for this run
+let skillUse = [], mcpCalls = new Map(), runFinal = false, revisions = 0, mcpStatus = [], wfAll = { skills: false };
+const QA_TASK = /^The team says this round's work is finished/;
+async function refreshMcpStatus() {
+  try { mcpStatus = await (await fetch("/mcp")).json(); } catch { mcpStatus = []; }
+  if (!$("workflowView").hidden) renderWorkflow();
+}
+const tagEl = (text, cls = "", title = "") => { const t = el("span", "tag " + cls, esc(text)); if (title) t.title = title; return t; };
+function wfStage() {  // -1 no run, 0 starting, 1 team at work, 2 QA check, 3 waiting for you, 4 done
+  if (!currentRun) return -1;
+  if (runFinal) return 4;
+  if (awaiting) return 3;
+  if (tasks.some(t => t.status === "working" && QA_TASK.test(t.text || ""))) return 2;
+  return tasks.length ? 1 : 0;
+}
+function wfNotice(box, html, kind = "") {
+  const n = el("div", "wf-flow wf-notice " + kind, html); box.append(n); return n;
+}
+function renderWorkflow() {
+  const box = $("workflow"); box.replaceChildren();
+  if (!CFG.setup) {  // the page is newer than the server process: say so instead of showing empty tables
+    wfNotice(box, "<b>The server hasn't loaded this tab's data yet.</b> The page updates on reload, but the server is still " +
+      "running an older version that doesn't send the team's skills and MCP servers or record their use. Restart the " +
+      "Agentic C-Suite service (after the current run finishes or pauses for your approval), then reload this page.", "warn");
+    return;
+  }
+  const S = CFG.setup;
+  const working = new Set(tasks.filter(t => t.status === "working").map(t => t.id));
+  const agentOf = id => taskById(id)?.agent;
+  // usage, by skill / server / agent
+  const skillUsed = {}, skillNow = {};
+  for (const u of skillUse) {
+    const a = agentOf(u.id) || "?";
+    (skillUsed[u.skill] ||= new Set()).add(a);
+    if (working.has(u.id)) (skillNow[u.skill] ||= new Set()).add(a);
+  }
+  const mcpUse = {};
+  for (const c of mcpCalls.values()) {
+    const m = mcpUse[c.server] ||= { calls: 0, failed: 0, now: new Set(), agents: new Set(), last: "" };
+    m.calls++; if (c.ok === false) m.failed++; m.agents.add(agentOf(c.id) || "?"); m.last = c.tool;
+    if (c.end == null) m.now.add(agentOf(c.id) || "?");
+  }
+  const agentSkills = {}, agentMcp = {};
+  for (const u of skillUse) { const a = agentOf(u.id); if (a) (agentSkills[a] ||= new Set()).add(u.skill); }
+  for (const c of mcpCalls.values()) { const a = agentOf(c.id); if (a) (agentMcp[a] ||= {})[c.server] = ((agentMcp[a] || {})[c.server] || 0) + 1; }
+
+  // stages
+  const stage = wfStage();
+  const names = ["Team at work", "QA check", "Waiting for you", "Done"];
+  const st = el("div", "wf-stages");
+  st.append(el("span", "wf-stage" + (stage === 0 ? " now" : stage > 0 ? " past" : ""), "Starting"));
+  names.forEach((n, i) => {
+    st.append(el("span", "wf-arrow", "→"));
+    const label = i === 0 && revisions ? `${n} · change round ${revisions + 1}` : n;
+    st.append(el("span", "wf-stage" + (stage === i + 1 ? " now" : stage > i + 1 ? " past" : ""), esc(label)));
+  });
+  box.append(st);
+  if (currentRun) {
+    if (!trackingTs) wfNotice(box, "<b>No usage recorded for this run.</b> It hasn't been run by a server that records which skills " +
+      "agents open and which MCP tools they call, so <i>used</i> and <i>in use now</i> are empty here, not zero. " +
+      "<i>Assigned</i> (from the team file) is accurate. Resume or start a run to record use.", "warn");
+    else if (firstTs && firstTs < trackingTs - 1000) wfNotice(box, `<b>Use is recorded from ${esc(new Date(trackingTs).toLocaleString())}.</b> ` +
+      "This run started earlier; skills opened and MCP calls made before then aren't shown.", "info");
+  } else {
+    wfNotice(box, "No run open: this shows the team as configured. Open a run (Runs or Projects tab) to see what it used.", "info");
+  }
+
+  // tiles: configured / used / in use now
+  const ranAgents = new Set(tasks.map(t => t.agent));
+  const skillsNowN = Object.keys(skillNow).length, mcpNowN = Object.values(mcpUse).filter(m => m.now.size).length;
+  const tiles = [
+    [S.roles.length, "agents in the team"], [working.size, "working now"], [ranAgents.size, "agents used this run"],
+    [Object.keys(S.skills).length, "skills assigned"], [skillsNowN, "skills in use now"], [Object.keys(skillUsed).length, "skills used this run"],
+    [Object.keys(S.mcp).length, "MCP servers on"], [mcpNowN, "MCP in use now"], [[...mcpCalls.values()].length, "MCP calls this run"],
+  ];
+  const sg = el("div", "astats"); tiles.forEach(([v, l]) => sg.append(el("div", "astat", `<b>${esc(String(v))}</b><span>${l}</span>`))); box.append(sg);
+
+  // how the work flows
+  const sec = (title, note) => { const h = el("div", "wf-sec"); h.append(el("h3", "", esc(title))); if (note) h.append(el("span", "hint", esc(note))); box.append(h); };
+  sec("How the work flows", S.process === "hierarchical" ? "managers delegate down, results come back up" : "tasks run in order; ready ones run together");
+  const flow = el("div", "wf-flow");
+  const heads = S.roles.filter(r => r.boss === S.top);
+  if (S.process === "hierarchical" && S.top) {
+    flow.innerHTML = `<b>You</b> give the idea → <b>${esc(S.top)}</b> plans and hands work to ${heads.length} heads → ` +
+      heads.map(h => `<b>${esc(h.name)}</b>${h.manages.length ? ` (${h.manages.length})` : ""}`).join(", ") +
+      ` → their specialists do the work and run their own checks` +
+      (S.qa ? ` → <b>${esc(S.qa)}</b> runs every check once per round (failures go back, up to ${S.qa_fix_rounds} fix rounds)` : "") +
+      ` → <b>you</b> approve or request changes.`;
+  } else {
+    flow.innerHTML = S.roles.map(r => `<b>${esc(r.name)}</b>`).join(" → ") + " → <b>you</b>.";
+  }
+  flow.append(el("div", "hint", esc(`Hiring: ${S.hiring === false ? "off" : `on, from ${S.profiles} profiles` + (S.max_hires ? `, at most ${S.max_hires}` : ", at most 8")}` +
+    ` · ${hires.length} hired this run · skills in the catalog: ${S.catalog_skills}` + (S.mcp_off ? " · MCP servers are turned off (AGENTIC_OS_MCP=0)" : ""))));
+  box.append(flow);
+
+  // agents
+  sec("Agents", "configured roles, then copies and hires from this run");
+  const roleByName = Object.fromEntries(S.roles.map(r => [r.name, r]));
+  const rows = S.roles.map(r => ({ ...r, kind: "team" }));
+  for (const a of ranAgents) if (!roleByName[a]) {
+    const base = a.replace(/ #\d+$/, ""), h = hires.find(x => x.name === a), b = roleByName[base];
+    rows.push({ name: a, role: h ? h.role : (b ? b.role : ""), boss: h ? h.manager : (b ? b.boss : ""), skills: b ? b.skills : [], mcp: b ? b.mcp : [], kind: h ? "hired" : "copy" });
+  }
+  const at = el("table", "atable"), ah = el("tr");
+  ["Agent", "Reports to", "Status", "Skills (used / assigned)", "MCP servers (calls)"].forEach(c => ah.append(el("th", "", c)));
+  const ath = el("thead"); ath.append(ah); at.append(ath);
+  const ab = el("tbody");
+  const order = r => (tasks.some(t => t.agent === r.name && t.status === "working") ? 0 : ranAgents.has(r.name) ? 1 : 2);
+  rows.sort((a, b) => order(a) - order(b));
+  for (const r of rows) {
+    const tr = el("tr"); tr.style.setProperty("--c", color(r.department));
+    const name = el("td"); name.innerHTML = `<div class="ag"><i></i><div>${esc(r.name)}<div class="sub">${esc(r.role || "")}${r.kind !== "team" ? " · " + r.kind : ""}</div></div></div>`;
+    const stt = el("td"); stt.append(chip({ ...state(r.name), n: 0 }));
+    const sk = el("td", "wf-tags"), used = agentSkills[r.name] || new Set();
+    const nowSk = new Set(skillUse.filter(u => working.has(u.id) && agentOf(u.id) === r.name).map(u => u.skill));
+    [...used].forEach(x => sk.append(tagEl(x, nowSk.has(x) ? "now" : "used", nowSk.has(x) ? "in use now" : "used this run")));
+    const rest = (r.skills || []).filter(x => !used.has(x));
+    if (rest.length) sk.append(tagEl(`+${rest.length} assigned`, "", rest.join(", ")));
+    if (!used.size && !rest.length) sk.append(el("span", "sub", "–"));
+    const mc = el("td");
+    (r.mcp || []).forEach(x => { const n = (agentMcp[r.name] || {})[x] || 0; const live = (mcpUse[x]?.now || new Set()).has(r.name);
+      mc.append(tagEl(n ? `${x} ×${n}` : x, live ? "now" : n ? "used" : "", live ? "in use now" : n ? "used this run" : "assigned")); });
+    if (!(r.mcp || []).length) mc.append(el("span", "sub", "–"));
+    tr.append(name, el("td", "sub", esc(r.boss || "You")), stt, sk, mc);
+    tr.onclick = () => jumpTo(r.name); ab.append(tr);
+  }
+  at.append(ab); const aw = el("div", "awrap"); aw.append(at); box.append(aw);
+
+  // skills
+  const allSkills = Object.keys(S.skills);
+  const holders = {}; S.roles.forEach(r => (r.skills || []).forEach(x => (holders[x] ||= []).push(r.name)));
+  for (const x of Object.keys(skillUsed)) if (!S.skills[x]) allSkills.push(x);  // opened by a hire or copy
+  const rank = x => (skillNow[x] ? 0 : skillUsed[x] ? 1 : 2);
+  allSkills.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  const shownSkills = wfAll.skills ? allSkills : allSkills.filter(x => rank(x) < 2).concat(allSkills.filter(x => rank(x) === 2).slice(0, Math.max(0, 12 - allSkills.filter(x => rank(x) < 2).length)));
+  sec("Skills", `${Object.keys(skillUsed).length} used this run, ${skillsNowN} in use now, ${Object.keys(S.skills).length} assigned to this team`);
+  const stb = el("table", "atable"), sh = el("tr");
+  ["Skill", "What it's for", "Status", "Used by", "Assigned to"].forEach(c => sh.append(el("th", "", c)));
+  const sth = el("thead"); sth.append(sh); stb.append(sth);
+  const sb = el("tbody");
+  for (const x of shownSkills) {
+    const tr = el("tr");
+    const status = skillNow[x] ? chip({ s: "working", label: "in use now", n: 0 }) : skillUsed[x] ? chip({ s: "done", label: `used ×${skillUse.filter(u => u.skill === x).length}`, n: 0 }) : chip({ s: "queued", label: "not used yet", n: 0 });
+    const td = el("td"); td.append(status);
+    const h = holders[x] || [];
+    tr.append(el("td", "", `<b>${esc(x)}</b>`), el("td", "wf-desc", esc((S.skills[x] || "").slice(0, 160))), td,
+              el("td", "sub", esc([...(skillUsed[x] || [])].join(", ") || "–")),
+              el("td", "sub", esc(h.slice(0, 3).join(", ") + (h.length > 3 ? ` +${h.length - 3}` : "") || "hired or copy")));
+    sb.append(tr);
+  }
+  stb.append(sb); const sw = el("div", "awrap"); sw.append(stb); box.append(sw);
+  if (allSkills.length > shownSkills.length || wfAll.skills) {
+    const more = el("button", "ghost wf-more", wfAll.skills ? "Show used skills first, fewer rows" : `Show all ${allSkills.length} skills`);
+    more.onclick = () => { wfAll.skills = !wfAll.skills; renderWorkflow(); }; box.append(more);
+  }
+
+  // MCP servers
+  sec("MCP servers", "tools from outside the app, run in the project sandbox with network");
+  const mt = el("table", "atable"), mh = el("tr");
+  ["Server", "What it's for", "Server status", "Use this run", "Assigned to"].forEach(c => mh.append(el("th", "", c)));
+  const mth = el("thead"); mth.append(mh); mt.append(mth);
+  const mb = el("tbody");
+  const names2 = Object.keys(S.mcp);
+  if (!names2.length) { const tr = el("tr"); tr.append(el("td", "sub", "This team turns on no MCP servers (add an mcp: section to its YAML).")); tr.firstChild.colSpan = 5; mb.append(tr); }
+  for (const x of names2) {
+    const info = S.mcp[x], u = mcpUse[x], live = mcpStatus.filter(m => m.server === x);
+    const proc = el("td");
+    if (S.mcp_off) proc.append(chip({ s: "queued", label: "turned off", n: 0 }));
+    else if (info.needs && info.needs.length) proc.append(chip({ s: "failed", label: `needs ${info.needs.join(", ")}`, n: 0 }));
+    else if (live.some(m => m.running)) proc.append(chip({ s: "done", label: `running · ${live.find(m => m.running).tools} tools`, n: 0 }));
+    else if (live.some(m => m.error)) { const c = chip({ s: "failed", label: "couldn't start", n: 0 }); c.title = live.find(m => m.error).error; proc.append(c); }
+    else proc.append(chip({ s: "queued", label: "starts with a run", n: 0 }));
+    const use = el("td");
+    if (u && u.now.size) use.append(chip({ s: "working", label: `in use now by ${[...u.now].join(", ")}`, n: 0 }));
+    else if (u) use.append(chip({ s: "done", label: `${u.calls} call${u.calls === 1 ? "" : "s"}${u.failed ? `, ${u.failed} failed` : ""} · last ${u.last}`, n: 0 }));
+    else use.append(chip({ s: "queued", label: "not used yet", n: 0 }));
+    const who = S.roles.filter(r => (r.mcp || []).includes(x)).map(r => r.name);
+    const tr = el("tr");
+    tr.append(el("td", "", `<b>${esc(x)}</b><div class="sub">${esc(info.kind)}</div>`), el("td", "wf-desc", esc(info.about || "")), proc, use,
+              el("td", "sub", esc(who.join(", ") || "–")));
+    mb.append(tr);
+  }
+  mt.append(mb); const mw = el("div", "awrap"); mw.append(mt); box.append(mw);
+}
 function renderAll() { if (renderQueued) return; renderQueued = true; requestAnimationFrame(() => { renderQueued = false; renderNow(); }); }
 function jumpTo(name, id) {
   const t = id ? taskById(id) : tasks.filter(x => x.agent === name).pop();
@@ -1024,7 +1229,7 @@ const tsMs = ev => ev && ev.ts ? ev.ts * 1000 : Date.now();
 function resetView() {
   $("tree").replaceChildren(); for (const k in cards) delete cards[k];
   $("summaryBody").replaceChildren(); $("summaryEmpty").hidden = false; $("emptyState").hidden = false;
-  tasks = []; pay = {}; hires = []; awaiting = null; runStarted = true; $("approvalBar").hidden = true; document.title = "Agentic C-Suite";
+  tasks = []; pay = {}; hires = []; awaiting = null; runStarted = true; skillUse = []; mcpCalls = new Map(); runFinal = false; revisions = 0; trackingTs = null; $("approvalBar").hidden = true; document.title = "Agentic C-Suite";
   firstTs = lastTs = null;
 }
 function setRunning(on) {
@@ -1047,10 +1252,19 @@ function handle(ev) {
   else if (ev.type === "done") onDone(ev);
   else if (ev.type === "file") onFile(ev);
   else if (ev.type === "model") onModel(ev);
+  else if (ev.type === "tracking") { trackingTs = trackingTs || tsMs(ev); renderAll(); }
+  else if (ev.type === "skill") { skillUse.push({ skill: ev.skill, id: ev.agent_id, t: tsMs(ev) }); renderAll(); }
+  else if (ev.type === "mcp") {
+    const c = mcpCalls.get(ev.call) || { server: ev.server, tool: ev.tool, id: ev.agent_id, start: tsMs(ev), end: null, ok: null };
+    if (ev.phase === "done") { c.end = tsMs(ev); c.ok = ev.ok; }
+    mcpCalls.set(ev.call, c); renderAll();
+  }
   else if (ev.type === "tokens") { const t = taskById(ev.id); if (t) { pay[t.agent] = (pay[t.agent] || 0) + ev.input + ev.output; renderAll(); } }
   else if (ev.type === "approval") onApproval(ev);
   else if (ev.type === "decision") onDecision(ev);
-  else if (ev.type === "final") { showSummary(ev.text, "final", "Approved by you"); setStatus("Done · approved", "ok"); showTab("summary"); }
+  else if (ev.type === "final") { runFinal = true; }
+  if (ev.type === "decision" && !ev.approved) revisions++;
+  if (ev.type === "final") { showSummary(ev.text, "final", "Approved by you"); setStatus("Done · approved", "ok"); showTab("summary"); }
   else if (ev.type === "status") setStatus(ev.text, "run");
   else if (ev.type === "hired") {
     if (!hires.some(h => h.name === ev.name)) hires.push({ name: ev.name, role: ev.role, manager: ev.manager, t: tsMs(ev) });

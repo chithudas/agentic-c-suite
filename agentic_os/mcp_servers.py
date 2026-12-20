@@ -196,9 +196,31 @@ def tools_for(names, mcp_cfg, workspace, taken=(), report=None):
             schema = _field(t, "input_schema", "inputSchema") or {"type": "object"}
 
             def call(_s=s, _t=t.name, **kwargs):
-                return _s.call(_t, kwargs)
+                return _traced(_s, _t, kwargs)
             out.append(beta_tool(call, name=tool_name, description=(t.description or t.name)[:1024], input_schema=schema))
     return out
+
+
+_calls = iter(range(1, 1 << 62))
+
+
+def _traced(s, tool, args):
+    """Call the tool and tell the UI it started and ended (the Workflow tab shows MCP servers in use)."""
+    import agentic_os
+    stack, cid = agentic_os._stack(), next(_calls)
+    base = {"type": "mcp", "call": cid, "agent_id": stack[-1] if stack else None, "server": s.name, "tool": tool}
+    agentic_os._emit({**base, "phase": "start"})
+    out = s.call(tool, args)
+    agentic_os._emit({**base, "phase": "done", "ok": not out.startswith("error:")})
+    return out
+
+
+def status():
+    """Servers started in this process: name, project folder, running or why not, tool count."""
+    with _lock:
+        items = list(_servers.items())
+    return [{"server": name, "project": Path(ws).name, "running": bool(s.session), "error": s.error,
+             "tools": len(s.tools)} for (name, ws), s in items]
 
 
 def stop_all():

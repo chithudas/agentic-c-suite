@@ -1,6 +1,6 @@
 ---
 name: competitors
-description: When the client wants to create or audit comparison and alternative pages ('X vs Y', 'X alternative', 'best X alternatives'), or asks what a public page may say about a competitor: page formats, fair claims, and outdated pages. For researching competitors, see competitor-profiling. For internal battle cards, see sales-enablement.
+description: 'When the client wants to create or audit comparison and alternative pages (''X vs Y'', ''X alternative'', ''best X alternatives''), or asks what a public page may say about a competitor: page formats, fair claims, and outdated pages. For researching competitors, see competitor-profiling. For internal battle cards, see sales-enablement.'
 ---
 
 # Competitor & Alternative Pages

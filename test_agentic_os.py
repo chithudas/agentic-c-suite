@@ -986,6 +986,7 @@ assert "awesome-design-md/blob/" in _cat and "`stripe`" in Path("agentic_os/skil
 import glob as _glob
 _E = _tal.local_entries(); _S = {e["name"] for e in _E if e["kind"] == "skill"}
 assert all(e["name"] and e["about"] for e in _E if e["kind"] == "agent"), "an agent profile header doesn't parse"
+assert all(e["about"] for e in _E if e["kind"] == "skill"), [e["name"] for e in _E if e["kind"] == "skill" and not e["about"]]
 _named = {s for e in _E if e["kind"] == "agent" for s in e["skills"]}
 for _f in _glob.glob("examples/*.yaml"):
     _named |= {s for r in ((yaml.safe_load(open(_f)) or {}).get("roles") or {}).values() for s in r.get("skills") or []}
@@ -1009,7 +1010,7 @@ for _bad in [("nothing", True), ("context7", "yes")]:
     except ValueError:
         pass
 class _FakeServer:
-    error, session = None, True
+    error, session, name = None, True, "context7"
     tools = [NS(name="query-docs", description="Docs", input_schema={"type": "object", "properties": {"q": {"type": "string"}}}),
              NS(name="read_file", description="clashes with ours", input_schema={"type": "object"})]
     def call(self, tool, args): return f"{tool}:{args}"
@@ -1018,7 +1019,11 @@ try:
     _mcp.server = lambda name, cfg, ws: _FakeServer()
     _t = _mcp.tools_for(["context7"], {"context7": True}, Path(tempfile.mkdtemp()), taken={"read_file"})
     assert [x.to_dict()["name"] for x in _t] == ["query-docs", "context7_read_file"]  # a clash gets the server's name
+    _evs = []; agentic_os.on_event = _evs.append
     assert _t[0].call({"q": "fastapi"}) == "query-docs:{'q': 'fastapi'}"
+    agentic_os.on_event = None
+    assert [(e["phase"], e["server"], e["tool"]) for e in _evs] == [("start", "context7", "query-docs"), ("done", "context7", "query-docs")]
+    assert _evs[1]["ok"] and _evs[0]["call"] == _evs[1]["call"]  # the Workflow tab pairs them: in use now, then used
     _down = _FakeServer(); _down.error, _down.session = "no network", None
     _mcp.server = lambda name, cfg, ws: _down
     _said = []
@@ -1035,5 +1040,19 @@ assert all(set(r.get("mcp") or []) <= set(_sw["mcp"]) for r in _sw["roles"].valu
 assert "--unshare-net" not in agentic_os.sandbox_argv(Path(tempfile.mkdtemp()), "true", network=True)
 _rel = agentic_os.sandbox_argv("examples/output/x", "true")  # team workspaces are relative; bwrap needs absolute
 assert all(not a.startswith("examples/") for a in _rel) and str(Path("examples/output/x").resolve()) in _rel
+
+# --- the Workflow tab: opening a skill is recorded; the page gets each role's skills and MCP servers
+_evs = []; agentic_os.on_event = _evs.append
+_tal.read_talent_tool().call({"name_or_link": "systematic-debugging"})
+_tal.read_talent_tool().call({"name_or_link": "skills/docx/scripts/office/soffice.py"})
+_tal.read_talent_tool().call({"name_or_link": "no-such-thing"})
+agentic_os.on_event = None
+assert [e["skill"] for e in _evs if e["type"] == "skill"] == ["systematic-debugging", "docx"]
+from agentic_os import ui as _ui
+_setup = _ui.config(Path("examples/software_company.yaml").resolve(), Path("examples/software_company.yaml").read_text())["setup"]
+_be = next(r for r in _setup["roles"] if r["key"] == "backend_dev")
+assert _be["boss"] == "CTAO" and "context7" in _be["mcp"] and "test-driven-development" in _be["skills"]
+assert _setup["qa"] == "QA Engineer" and _setup["top"] == "CEAO" and set(_setup["mcp"]) >= {"context7", "playwright"}
+assert all(_setup["skills"][s] != "(not in the catalog)" for s in _setup["skills"])
 
 print("ok")

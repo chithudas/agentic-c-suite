@@ -16,7 +16,7 @@ Works with NVIDIA (free tier), Claude, OpenAI or any model you plug in.
 ![Skills](https://img.shields.io/badge/skills-150-8a63d2)
 [![Watch for new company models](https://img.shields.io/github/watchers/chithudas/agentic-c-suite?style=social&label=Watch%20for%20new%20models)](https://github.com/chithudas/agentic-c-suite/subscription)
 
-![UI tour: a software company builds TeamTodo. The org chart fills in as work is handed down, the CEAO runs parallel CTAO copies with their own developers, a specialist is hired, QA runs every check, and the result waits for approval with QA's verdict](docs/ui-tour.gif)
+![UI tour: a software company builds TeamTodo. The org chart fills in as work is handed down, the CEAO runs parallel CTAO copies with their own developers, a specialist is hired, QA runs every check, the Workflow tab shows the skills and MCP servers in use, and the result waits for approval with QA's verdict](docs/ui-tour.gif)
 
 </div>
 
@@ -97,7 +97,7 @@ Releases** to hear when a new one ships.
 
 ```mermaid
 flowchart TB
-    you(["You: idea + approval"]) --> ui["Browser UI<br/>Projects · Org chart · Tasks · Agents · Files · Settings"]
+    you(["You: idea + approval"]) --> ui["Browser UI<br/>Projects · Org chart · Tasks · Agents · Workflow · Files · Settings"]
     ui --> runner["Runner"]
     runner <--> db[("SQLite checkpoints<br/>events · memory · task outputs")]
     runner --> ceo["CEAO agent"]
@@ -263,6 +263,9 @@ sequenceDiagram
 - **Request changes** as many rounds as you like. The CEAO splits the changes by owner and hands each one to the
   team that does the work, hiring through HR when a change needs new skills.
 - **Safe to walk away.** A result waiting for approval survives restarts; **Resume** brings it back.
+- **See what's at work.** The **Workflow** tab shows how the work flows (CEAO → heads → specialists → QA → you) with
+  the current stage lit, and every agent, skill and MCP server: what's assigned, what's been used this run, and what's
+  in use right now.
 - **Edit the team.** **Edit team YAML** in the sidebar opens every role's goal, instructions, skills, who manages
   whom and models. Save, and the next run uses it.
 - **Edit the output.** The **Files** tab lets you read, edit and download every file, or the whole project as a zip.

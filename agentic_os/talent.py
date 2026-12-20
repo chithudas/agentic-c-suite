@@ -264,5 +264,22 @@ def read_talent_tool(entries=None):
             name_or_link: The entry's name as find_talent showed it, a skills/... or agents/... path, or a
                 https://github.com/... link.
         """
-        return read_guide(name_or_link, entries)
+        text = read_guide(name_or_link, entries)
+        skill = skill_of(name_or_link)
+        if skill and not text.startswith(("Nothing called", "No bundled file", "Couldn't open")):
+            import agentic_os  # the UI's Workflow tab shows which skills are used, by whom
+            stack = agentic_os._stack()
+            agentic_os._emit({"type": "skill", "agent_id": stack[-1] if stack else None, "skill": skill,
+                              "file": name_or_link if "/" in name_or_link else None})
+        return text
     return beta_tool(read_talent)
+
+
+def skill_of(name_or_link):
+    """The bundled skill a read_talent request opens (by name, or a file inside its folder), else None."""
+    want = (name_or_link or "").strip()
+    m = re.match(r"skills/([\w-]+)/", want)
+    if m:
+        return m.group(1)
+    names = {e["name"] for e in local_entries() if e["kind"] == "skill"}
+    return want if want in names else next((n for n in names if n.lower() == want.lower()), None)
