@@ -16,7 +16,7 @@ Works with NVIDIA (free tier), Claude, OpenAI or any model you plug in.
 ![Skills](https://img.shields.io/badge/skills-150-8a63d2)
 [![Watch for new company models](https://img.shields.io/github/watchers/chithudas/agentic-c-suite?style=social&label=Watch%20for%20new%20models)](https://github.com/chithudas/agentic-c-suite/subscription)
 
-![UI tour: a software company builds TeamTodo. The org chart fills in as work is handed down, the CEAO runs parallel CTAO copies with their own developers, a specialist is hired, QA runs every check, the Workflow tab shows the skills and MCP servers in use, and the result waits for approval with QA's verdict](docs/ui-tour.gif)
+![UI tour: a software company builds TeamTodo. The org chart fills in as work is handed down, the CEAO runs parallel CTAO copies with their own developers, a specialist is hired, QA runs every check, the Workflow tab shows the skills and MCP servers in use, and the result waits for approval with QA's verdict](docs/ui-tour-v2.gif)
 
 </div>
 
