@@ -66,7 +66,9 @@ Rules:
   generic list.
 - Heads plan, delegate and review; specialists do the work and save files under folders named after their area.
 - Use only skill names and MCP server names from the lists below; leave them out rather than invent one.
-- Instructions are concrete: inputs, outputs with file paths, and how to check them. No placeholders."""
+- Instructions are concrete: inputs, outputs with file paths, and how to check them. No placeholders.
+- A one-line value that contains ": " (title, topic, goal, role, name) must be in double quotes; anything longer
+  goes in a `|` block like the instructions."""
 
 
 def _catalog_text():
@@ -98,6 +100,42 @@ def extract_yaml(text):
         return m.group(1)
     m = re.search(r"^(title|process|manager|roles):", text or "", re.M)
     return text[m.start():] if m else (text or "")
+
+
+_PLAIN = re.compile(r"^(\s*(?:- )?[A-Za-z_][\w-]*:)[ \t]+(.+?)\s*$")
+
+
+def repair_yaml(text):
+    """Quote one-line values that contain ": " (e.g. `goal: Ship v1: booking`), the mistake models make most; YAML
+    reads the second colon as a new key and refuses the document. Lines inside `|` / `>` blocks are left alone."""
+    out, block = [], None  # block: indent of the key that opened a block scalar
+    for line in text.splitlines():
+        indent = len(line) - len(line.lstrip())
+        if block is not None:
+            if not line.strip() or indent > block:
+                out.append(line)
+                continue
+            block = None
+        m = _PLAIN.match(line)
+        if m:
+            key, val = m.groups()
+            if re.match(r"[|>][-+0-9]*$", val):
+                block = indent
+            elif ": " in val and val[0] not in "\"'[{&*!|>":
+                line = f'{key} "' + val.replace("\\", "\\\\").replace('"', '\\"') + '"'
+        out.append(line)
+    return "\n".join(out) + "\n"
+
+
+def parse_error(e, text):
+    """A YAML error as the model can act on it: the message, the line number and the line."""
+    msg, mark = str(e).splitlines()[0], getattr(e, "problem_mark", None)
+    if mark is None:
+        return f"the YAML doesn't parse: {msg}"
+    lines = text.splitlines()
+    bad = lines[mark.line].strip() if mark.line < len(lines) else ""
+    return (f"the YAML doesn't parse: {msg} at line {mark.line + 1}: `{bad[:160]}` (put a value that contains "
+            f"': ' in double quotes, or in a `|` block)")
 
 
 def check(cfg):
@@ -219,8 +257,13 @@ def design(idea, folder, model_mode=None, status=None, brief=""):
         try:
             cfg = yaml.safe_load(text)
         except yaml.YAMLError as e:
-            errs = [f"the YAML doesn't parse: {str(e).splitlines()[0]}"]
-            continue
+            try:  # most often a value with a colon in it: quote those and try again before asking the model
+                fixed = repair_yaml(text)
+                cfg = yaml.safe_load(fixed)
+                text = fixed
+            except yaml.YAMLError:
+                errs = [parse_error(e, text)]
+                continue
         errs = check(cfg)
         if not errs:
             say("Checking the design…")
