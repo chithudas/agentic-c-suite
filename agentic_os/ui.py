@@ -208,13 +208,18 @@ def make_handler(yaml_path, store=None, gateway=None):
     runner = Runner(yaml_path, store)
     designs = {}  # super-team design jobs: id -> {status, text, file, yaml, config, error}
 
-    def design_job(job, idea, model_mode):
+    def design_job(job, idea, model_mode, files=()):
         """Designing takes a minute or more (longer than a proxy waits for one request), so it runs in the background
-        and the page polls it."""
+        and the page polls it. files: requirement documents attached to the idea, read into a brief first."""
         from agentic_os import team_builder
         state = designs[job]
         try:
-            text, cfg = team_builder.design(idea, yaml_path.parent, model_mode,
+            brief = ""
+            if files:
+                state.update(text=f"Reading {len(files)} requirement document(s)…")
+                brief = attachments.build_brief(files, Path(files[0]).parent, agentic_os.vision_model(model_mode),
+                                                status=lambda s: state.update(text=s))
+            text, cfg = team_builder.design(idea, yaml_path.parent, model_mode, brief=brief,
                                             status=lambda s: state.update(text=s))
             path = team_builder.save(text, cfg, yaml_path.parent)
             state.update(status="done", file=path.name, yaml=text, text=f"Your super team is ready: {path.name}",
@@ -444,11 +449,21 @@ def make_handler(yaml_path, store=None, gateway=None):
                 return self._json(gateway.state())
             if self.path == "/design":
                 idea = (d.get("idea") or "").strip()
-                if len(idea) < 10:
-                    return self._send(400, "Describe the idea first (a sentence or two), then design a team for it.")
+                try:  # requirement documents go to uploads/super-<time>/ beside the team files
+                    files = self._save_uploads(d, {"project": "super"})
+                except ValueError as e:
+                    return self._send(400, str(e))
+                if len(idea) < 10 and not files:
+                    return self._send(400, "Describe the idea (a sentence or two) or attach a requirements document, "
+                                           "then design a team for it.")
+                if files:
+                    names = ", ".join(Path(f).name for f in files)
+                    idea = (idea + "\n\n" if idea else "Build what the attached requirements describe.\n\n") + \
+                        f"Requirements attached: {names}"
                 job = f"d{int(time.time() * 1000)}"
                 designs[job] = {"status": "running", "text": "Starting the team designer…"}
-                threading.Thread(target=design_job, args=(job, idea[:4000], d.get("model_mode")), daemon=True).start()
+                threading.Thread(target=design_job, args=(job, idea[:4000], d.get("model_mode"), files),
+                                 daemon=True).start()
                 return self._json({"job": job})
             if self.path == "/projects":
                 name = (d.get("name") or "").strip()

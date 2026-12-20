@@ -188,8 +188,12 @@ def dump(cfg, idea):
     return head + yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True, width=110)
 
 
-def design(idea, folder, model_mode=None, status=None):
-    """Design a team for the idea; returns (yaml_text, cfg). status(text) hears progress."""
+BRIEF_CHARS = 40_000  # of the attached requirements shown to the designer; the run's team gets the files whole
+
+
+def design(idea, folder, model_mode=None, status=None, brief=""):
+    """Design a team for the idea; returns (yaml_text, cfg). status(text) hears progress.
+    brief: the text of requirement documents attached to the idea (attachments.build_brief), if any."""
     import agentic_os
     say = status or (lambda t: None)
     agentic_os.load_providers(Path(folder))
@@ -200,7 +204,10 @@ def design(idea, folder, model_mode=None, status=None):
         instructions="You design companies of AI agents as YAML team files. You reply with the YAML only.", memory=False)
     prompt = (f"{SCHEMA}\n\nWorked example (an excerpt of a software company):\n```yaml\n{_example(folder)}```\n\n"
               f"Skills you may assign (name: what it's for):\n{skills}\n\nMCP servers you may assign:\n{servers}\n\n"
-              f"The client's idea:\n{idea}\n\nWrite the YAML now.")
+              f"The client's idea:\n{idea}\n\n" +
+              (f"The client's requirement documents (design the team for everything they ask for):\n"
+               f"{brief[:BRIEF_CHARS]}{' […cut]' if len(brief) > BRIEF_CHARS else ''}\n\n" if brief else "") +
+              "Write the YAML now.")
     errs, text = [], ""
     for attempt in range(1, ATTEMPTS + 1):
         say("Designing the team for your idea…" if attempt == 1 else
