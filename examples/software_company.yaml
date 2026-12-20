@@ -14,6 +14,7 @@ roles:
   ceo:
     name: CEAO
     role: Chief Executive Agentic Officer of a small software company
+    skills: [writing-plans, resumable-implementation-contracts]
     goal: Turn the client's idea into a built, secured, legally reviewed product that is ready to launch
     min_tier: complex   # runs the whole company: always the strongest model
     manages: [coo, cpo, cto, ciso, cfo, general_counsel, vp_sales, cmo, hr_head]
@@ -49,6 +50,7 @@ roles:
     name: Business Analyst
     department: Business
     role: Business Analyst
+    skills: [research]
     tools: [web_search]
     instructions: |
       Research the market with web search. Save business/market-analysis.md: market size with
@@ -81,6 +83,7 @@ roles:
     name: Product Manager
     department: Product
     role: Product Manager
+    skills: [domain-modeling, research]
     instructions: |
       Read business/market-analysis.md if present. Save product/requirements.md: one primary user
       persona, 5-8 user stories ("As a ... I can ... so that ..."), acceptance criteria for each
@@ -91,16 +94,19 @@ roles:
     name: UX Designer
     department: Product
     role: UX Designer
+    skills: [ui-ux-design, design-md]
     instructions: |
       Read product/requirements.md. Save product/user-flows.md (step-by-step flows for each story)
       and product/wireframes.md (each screen drawn as a text box diagram, with every element,
-      empty states, error states, and keyboard/accessibility notes).
+      empty states, error states, and keyboard/accessibility notes). Then save DESIGN.md in the
+      project root with the design-md skill: the visual system every screen is built to.
 
   # ---------------- Engineering ----------------
   cto:
     name: CTAO
     department: Engineering
     role: Chief Technology Agentic Officer
+    skills: [writing-plans, codebase-design, ai-code-review-triage, receiving-code-review]
     goal: Ship working, tested, documented code for version 1
     min_tier: complex
     tools: [web_search]
@@ -120,6 +126,7 @@ roles:
     name: Backend Dev
     department: Engineering
     role: Backend Developer
+    skills: [test-driven-development, systematic-debugging, verification-before-completion, api-contract-testing]
     tools: [web_search]
     instructions: |
       Read docs/architecture.md. Write the backend exactly to the API spec: backend/app.py
@@ -133,8 +140,10 @@ roles:
     department: Engineering
     role: Frontend Developer
     tools: [web_search]
+    skills: [design-md, javascript-animation, systematic-debugging, verification-before-completion]
     instructions: |
-      Read docs/architecture.md, product/wireframes.md and product/requirements.md. Write
+      Read docs/architecture.md, product/wireframes.md, DESIGN.md and product/requirements.md.
+      Build to DESIGN.md: its tokens in one place, no stray colours or sizes. Write
       frontend/index.html, frontend/app.js and frontend/style.css: one responsive page that covers
       every user story by calling the API with fetch, shows loading, empty and error states, and is
       keyboard accessible. No build step, no frameworks.
@@ -143,6 +152,7 @@ roles:
     name: DevOps
     department: Engineering
     role: DevOps Engineer
+    skills: [systematic-debugging, verification-before-completion]
     instructions: |
       Read docs/architecture.md, backend/requirements.txt and it/network-design.md if present.
       Save Dockerfile (small Python base image, non-root user), .env.example, and docs/deploy.md
@@ -153,6 +163,7 @@ roles:
     name: QA Engineer
     department: Engineering
     role: QA Engineer
+    skills: [verification-before-completion, api-contract-testing, test-strategy]
     instructions: |
       You run once, at the end of each round, before the client's approval. Run every check with
       run_command and keep qa/checks.md, the list of checks that must keep passing: never drop one,
@@ -194,6 +205,7 @@ roles:
     name: Security Engineer
     department: IT & Security
     role: Application Security Engineer
+    skills: [security-review, systematic-debugging]
     min_tier: standard
     instructions: |
       Read docs/architecture.md and all code. Save it/security-review.md: threat model (assets,
@@ -313,6 +325,7 @@ roles:
     name: Marketing Manager
     department: Marketing & PR
     role: Marketing Manager
+    skills: [javascript-animation, soundtrack]   # animated launch videos and explainers, drawn in code
     instructions: |
       Read marketing/brand.md and product/requirements.md. Save marketing/launch-plan.md (8-week
       plan by channel with budget and KPIs), marketing/website-copy.md (landing page: hero, features,
@@ -346,6 +359,7 @@ roles:
     name: Recruiter
     department: HR
     role: Technical Recruiter
+    skills: [writing-for-agents]
     instructions: |
       Read business/roadmap.md and hr/org-chart.md. Save hr/hiring-plan.md (roles, timing, salary
       ranges, where to source) and hr/job-descriptions.md (one per role, with must-haves and an

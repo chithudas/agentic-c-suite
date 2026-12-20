@@ -793,8 +793,8 @@ assert {"UI Designer", "Product Analyst", "Workflow Engineer"} <= {e["name"] for
 ui = next(e for e in loc if e["name"] == "UI Designer")
 assert ui["source"] == "ours" and ui["skills"] == ["ui-ux-design"] and "design/system.md" in ui["instructions"]
 rea = next(e for e in loc if e["name"] == "reverse-engineer-anything")
-assert rea["source"] == "rea" and rea["link"] == "skills/rea/reverse-engineer-anything/SKILL.md"
-assert all(e["source"] in ("ours", "rea") for e in loc)
+assert rea["source"] == "ours" and rea["link"] == "skills/reverse-engineer-anything/SKILL.md"
+assert all(e["source"] == "ours" for e in loc)  # every skill and agent lives in this repo, as ours
 agents_md = "intro\n## [CodeBot](https://github.com/x/codebot)\nWrites code for you\n<details>\n### Category\nCoding\n### Description\n- Fixes bugs\n### Links\n- x\n</details>\n"
 skills_md = "## Contents\n- [Skills](#skills)\n## Skills\n### Design\n- [ui-kit](https://github.com/a/b/tree/main/skills/ui-kit) - Builds accessible UI. *By [@a](https://github.com/a)*\n## Getting Started\n- [nope](https://x) - not a skill\n"
 pages = {talent.SOURCES["agent"]: agents_md, talent.SOURCES["skill"]: skills_md}
@@ -811,8 +811,8 @@ assert talent.guide_urls("https://github.com/a/b/tree/main/skills/ui-kit") == [
     "https://raw.githubusercontent.com/a/b/main/skills/ui-kit/SKILL.md", "https://raw.githubusercontent.com/a/b/main/skills/ui-kit/README.md"]
 assert talent.guide_urls("https://github.com/a/b")[0] == "https://raw.githubusercontent.com/a/b/HEAD/SKILL.md"
 guide = talent.read_guide("reverse-engineer-anything", cat)
-assert guide.startswith("[skills/rea/") and "references/runtime-observation.md" in guide[:2000]  # notes listed first
-assert "# " in talent.read_guide("skills/rea/reverse-engineer-anything/references/environments.md")
+assert guide.startswith("[skills/reverse-engineer-anything/") and "references/runtime-observation.md" in guide[:2000]  # notes listed first
+assert "# " in talent.read_guide("skills/reverse-engineer-anything/references/environments.md")
 assert talent.read_guide("skills/../../README.md").startswith("No bundled file")  # nothing outside the package
 assert "workflow-automation" in talent.read_guide("Workflow Engineer", cat)
 assert "SKILL body" in talent.read_guide("ui-kit", cat, fetch=lambda url: "SKILL body" if url.endswith("SKILL.md") else 1 / 0)
@@ -963,5 +963,22 @@ try:
         assert len(_used) == 3  # every tier refused it: the request is the problem, and the run says so
 finally:
     agentic_os.route = _saved_route; agentic_os._down.clear()
+
+# --- skills on team roles: a short list plus read_talent; templates open whole; the bundled design and animation skills
+from agentic_os import talent as _tal
+_sw = from_yaml("examples/software_company.yaml", verbose=False)
+_fe = next(a for a in _sw.agents if a.name == "Frontend Dev")
+assert "- design-md:" in _fe.instructions and "- javascript-animation:" in _fe.instructions
+assert "## Skill:" not in _fe.instructions  # guides open on demand, not pasted into every prompt
+assert any(hasattr(t, "to_dict") and t.to_dict()["name"] == "read_talent" for t in _fe.tools)
+assert agentic_os.skills_note(["no-such-skill"]) == (None, None)
+_lite = from_yaml("examples/software_company.yaml", verbose=False, lite=True)
+assert "- design-md:" in next(a for a in _lite.agents if a.name == "CPAO").instructions  # the UX Designer's skills
+_starter = _tal.read_guide("skills/javascript-animation/templates/starter.html")
+assert len(_starter) > _tal.SKILL_CHARS and _starter.rstrip().endswith("</html>")
+assert "templates/starter.html" in _tal.read_guide("javascript-animation")
+assert _tal.read_guide("skills/../../etc/passwd.md").startswith("No bundled file")
+_cat = _tal.read_guide("skills/design-md/references/catalog.md")
+assert "awesome-design-md/blob/" in _cat and "`stripe`" in Path("agentic_os/skills/design-md/references/catalog.md").read_text()
 
 print("ok")

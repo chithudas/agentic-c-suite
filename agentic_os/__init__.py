@@ -1147,6 +1147,20 @@ def org_chart(cfg):
         for k, r in roles.items()]}
 
 
+def skills_note(names):
+    """A role's `skills:` (bundled skills, by name): a short list for its instructions and the read_talent tool to
+    open each guide in full when a task needs it, so long guides stay out of every prompt. (None, None) if no name
+    matches a bundled skill."""
+    from agentic_os.talent import local_entries, read_talent_tool
+    by_name = {e["name"]: e for e in local_entries() if e["kind"] == "skill"}
+    found = [by_name[n] for n in dict.fromkeys(names) if n in by_name]
+    if not found:
+        return None, None
+    return ("Your skills. Before work one of them covers, open its full guide with read_talent (by name) and follow "
+            "its method; its reference notes, templates and scripts open the same way:\n" +
+            "\n".join(f"- {e['name']}: {e['about'][:240]}" for e in found)), read_talent_tool()
+
+
 def from_yaml(path, topic=None, verbose=True, text=None, project=None,
               only_departments=None, lite=False, specialist_model=None, approve=None, model_mode=None,
               attachments=""):
@@ -1194,6 +1208,14 @@ def from_yaml(path, topic=None, verbose=True, text=None, project=None,
         if lite and team and key != top:
             instructions += "\n\nIn this run you have no team. Do your team's work yourself:\n" + "\n".join(
                 f"- {roles[m].get('name', m)}: {fmt(roles[m].get('instructions'))}" for m in team)
+        skills = list(r.get("skills") or [])
+        if lite and team and key != top:  # the head does the team's work, with the team's skills
+            skills += [x for m in team for x in roles[m].get("skills") or []]
+        if skills:
+            note, tool = skills_note(skills)
+            if note:
+                instructions += "\n\n" + note
+                tools.append(tool)
         if workspace:
             tools += lead_file_tools if key in leads else file_tools
             instructions += "\n\n" + WORKSPACE_NOTE
