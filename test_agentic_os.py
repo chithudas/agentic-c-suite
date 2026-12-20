@@ -1012,6 +1012,14 @@ try:
         _ceo.start("bad request"); raise AssertionError("should fail")
     except anthropic.BadRequestError:
         assert len(_used) == 3  # every tier refused it: the request is the problem, and the run says so
+    # complex refused, standard's reply cut off: return what there is, not escalate back to the refused model forever
+    agentic_os._down.clear(); _used.clear()
+    def _cut(model, effort, prompt):
+        _used.append(model)
+        if model == _top: raise _refuse(400)
+        return NS(stop_reason="max_tokens", stop_details=None, content=[NS(type="text", text="partial")])
+    _ceo._call = _cut
+    assert _ceo.start("long plan") == "partial" and _used == [_top, _mid]
 finally:
     agentic_os.route = _saved_route; agentic_os._down.clear()
 
