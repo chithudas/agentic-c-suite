@@ -27,6 +27,9 @@ button, input, textarea, select { font: inherit; color: inherit }
 /* Top bar */
 header { display: flex; align-items: center; gap: 14px; padding: 0 20px; border-bottom: 1px solid var(--line);
          background: color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter: blur(12px); }
+.super-link { font-size: 13px; font-weight: 600; padding: 4px 12px; border-radius: 999px; text-decoration: none; color: var(--ink);
+              border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--line)); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); white-space: nowrap }
+.super-link:hover { background: color-mix(in srgb, var(--accent) 22%, var(--panel)) }
 .team-pick { width: auto; flex: none; max-width: 220px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: inherit }
 .logo { width: 32px; height: 32px; object-fit: contain }
 .brand { font-weight: 700; letter-spacing: -.01em; white-space: nowrap }
@@ -87,10 +90,6 @@ input[type=password] { background: var(--panel); border: 1px solid var(--line); 
 .chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); opacity: .35 }
 .chip[aria-pressed=true] { color: var(--ink); border-color: color-mix(in srgb, var(--c) 55%, var(--line)); background: color-mix(in srgb, var(--c) 10%, var(--panel)) }
 .chip[aria-pressed=true] i { opacity: 1 }
-.super { display: flex; flex-direction: column; gap: 6px; margin-top: 2px }
-.super-btn { font-weight: 600; border-color: color-mix(in srgb, #7b5cd6 45%, var(--line)); background: color-mix(in srgb, #7b5cd6 8%, var(--panel)) }
-.super-btn:disabled { opacity: .7; cursor: progress }
-.super-run { font-size: 12px; color: var(--mute); display: flex; gap: 6px; align-items: center }
 .run-btn { border: 0; border-radius: 12px; padding: 13px; font-weight: 700; cursor: pointer; color: #fff;
            background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 60%, var(--accent2))); box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 35%, transparent) }
 .run-btn:disabled { opacity: .55; cursor: progress }
@@ -374,6 +373,7 @@ dialog::backdrop { background: rgba(5,7,12,.6); backdrop-filter: blur(3px) }
   <div class="brand">Agentic C-Suite</div>
   <select class="team-pick" id="teamPick" aria-label="Company model" title="Company model: which team runs your idea"></select>
   <div class="file" id="fileName"></div>
+  <a class="super-link" href="/super" title="Design a company of agents for one idea, review it, then run it">✨ Super team</a>
   <div class="spacer"></div>
   <div class="stat"><span class="dot" style="background:var(--accent2)"></span>Working <b id="sWorking">0</b></div>
   <div class="stat"><span class="dot" style="background:var(--warn)"></span>Not started <b id="sQueued">0</b></div>
@@ -425,11 +425,6 @@ dialog::backdrop { background: rgba(5,7,12,.6); backdrop-filter: blur(3px) }
     </div>
     <div class="est" id="estimate"></div>
     <button class="run-btn" id="run">Run</button>
-    <div class="super">
-      <button class="ghost super-btn" id="designBtn" type="button" title="Design a team for this idea: the departments, heads and specialists it needs, with skills and MCP servers, saved as a team YAML">✨ Design a super team for this idea</button>
-      <label class="super-run"><input type="checkbox" id="designRun" checked> Run it as soon as it's ready</label>
-      <div class="hint" id="designNote" hidden></div>
-    </div>
     <button class="ghost stop-btn" id="stop" hidden>Stop run</button>
     <button class="ghost" id="editYaml">Edit team YAML</button>
   </aside>
@@ -1482,61 +1477,6 @@ $("run").onclick = async () => {
   attached = []; renderAttached();  // saved in the project's brief/ folder now
   const { run } = await r.json();
   await refreshRuns(); attach(run);
-};
-
-// ---------- super team: design a team YAML for the idea, switch to it, optionally run ----------
-function useTeam(res) {  // switch to the new team in place, so the idea and any attached files stay
-  const oldDefault = CFG.project;
-  CFG.file = res.file; CFG.teams = res.config.teams; CFG.project = res.config.project;
-  $("yaml").value = res.yaml;
-  const pick = $("teamPick"); pick.replaceChildren();
-  for (const t of CFG.teams || []) pick.append(new Option(t.label, t.file, false, t.file === CFG.file));
-  pick.hidden = (CFG.teams || []).length < 2;
-  if ($("fileName")) $("fileName").textContent = res.file;
-  applyConfig(res.config);
-  const typed = $("project").value.trim();  // keep a project name you typed; replace the old team's default
-  if (res.config.project && (!typed || typed === oldDefault)) $("project").value = res.config.project;
-  history.replaceState(null, "", "/?team=" + encodeURIComponent(res.file));
-  renderAll();
-}
-$("designBtn").onclick = async () => {  // designing doesn't need the run slot, so it works while a run is going
-  const idea = $("topic").value.trim(), note = $("designNote"), btn = $("designBtn");
-  if (idea.length < 10) { setStatus("Describe the idea first (a sentence or two), then design a team for it.", "bad"); $("topic").focus(); return; }
-  btn.disabled = true; note.hidden = false; note.textContent = "Starting the team designer…";
-  try {
-    const r = await fetch("/design", { method: "POST", body: JSON.stringify({ idea, model_mode: $("modelMode").value }) });
-    if (r.status === 404) throw new Error("the server is running an older version without the team designer. Restart the " +
-      "Agentic C-Suite service, reload this page, and try again.");
-    if (!r.ok) throw new Error(await r.text());
-    const { job } = await r.json();
-    for (;;) {
-      await new Promise(ok => setTimeout(ok, 2500));
-      const st = await (await fetch(`/design?job=${encodeURIComponent(job)}`)).json();
-      note.textContent = st.text || st.error || ""; setStatus(st.text || "Designing…", "run");
-      if (st.status === "failed") throw new Error(st.error);
-      if (st.status === "done") {
-        const S = st.config.setup || { roles: [] };
-        const size = `${S.roles.length} roles in ${(st.config.departments || []).length} departments`;
-        if (runActive) {  // don't redraw the live run on the new team's chart: offer the team in the switcher instead
-          const pick = $("teamPick");
-          if (![...pick.options].some(o => o.value === st.file)) pick.append(new Option(st.config.title || st.file, st.file));
-          pick.hidden = false;
-          note.textContent = `Saved ${st.file} (${size}). A run is going, so the page stays on it: when it finishes, ` +
-            `pick "${st.config.title || st.file}" in the company switcher at the top and press Run.`;
-          setStatus(`Super team ready: ${S.roles.length} roles`, "ok");
-          break;
-        }
-        useTeam(st);
-        note.textContent = `${st.file}: ${size}. See the Org chart and Workflow tabs, or Edit team YAML to adjust it.`;
-        setStatus(`Super team ready: ${S.roles.length} roles`, "ok");
-        showTab("workflowView");
-        if ($("designRun").checked) $("run").click();
-        break;
-      }
-    }
-  } catch (e) {
-    note.textContent = "Couldn't design a team: " + (e.message || e); setStatus("Team design failed", "bad");
-  } finally { btn.disabled = false; }
 };
 
 // ---------- mobile setup drawer ----------

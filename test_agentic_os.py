@@ -312,6 +312,12 @@ try:
         time.sleep(0.1)
     assert _st["status"] == "done" and _st["file"].endswith("_team.yaml") and _st["config"]["setup"]["roles"], _st
     assert any(t["file"] == _st["file"] for t in _st["config"]["teams"])  # joins the company switcher
+    _page = urllib.request.urlopen(base + "/super").read().decode()
+    assert "Design the team" in _page and "__CONFIG__" not in _page  # its own page
+    assert any(x["file"] == _st["file"] for x in get_json("/supers"))  # listed for review again
+    _rev = get_json(f"/team?file={_st['file']}")
+    assert _rev["yaml"] and all("instructions" in r for r in _rev["config"]["setup"]["roles"])  # the cards show them
+    assert http_error(lambda: urllib.request.urlopen(base + "/team?file=../etc/passwd")) == 404
     (tmp / _st["file"]).unlink()
 finally:
     _tb.design = _saved_design
