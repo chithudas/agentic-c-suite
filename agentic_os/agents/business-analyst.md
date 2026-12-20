@@ -3,7 +3,7 @@ name: Business Analyst
 role: Business Analyst
 department: Business
 description: Research the market with web search.
-skills: [research]
+skills: [research, competitor-profiling, customer-research, market-research]
 from: software company model
 author: chithudas
 ---

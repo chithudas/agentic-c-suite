@@ -3,6 +3,7 @@ name: Customer Success
 role: Customer Success Manager
 department: Sales
 description: Produces support/onboarding.md (first-day checklist and welcome emails), support/faq.md (15 questions) and support/support-process.md (channels, response times, escalation).
+skills: [churn-prevention, onboarding, referrals]
 from: software company model
 author: chithudas
 ---

@@ -3,6 +3,7 @@ name: Medical Records Officer
 role: Health Information Management Officer
 department: Administration
 description: 'Save admin/medical-records.md: record retention periods, release of information to patients and third parties, amendment requests, record audits, and downtime procedures when systems are unavailable.'
+skills: [healthcare-emr-patterns, healthcare-phi-compliance]
 from: health company model
 author: chithudas
 ---

@@ -991,4 +991,11 @@ for _f in _glob.glob("examples/*.yaml"):
 assert _named <= _S, _named - _S
 assert _S <= _named, _S - _named  # every skill is used by some role or profile
 
+# --- skills' own scripts and data run in place: the skills folder is visible, read-only, in the sandbox
+if shutil.which("bwrap"):
+    _box = Path(tempfile.mkdtemp())
+    _out = agentic_os.command_tool(_box, network=False).call(
+        {"command": 'test -r "$SKILLS_DIR/docx/SKILL.md" && echo readable; touch "$SKILLS_DIR/x" 2>/dev/null || echo read-only'})
+    assert "readable" in _out and "read-only" in _out, _out
+
 print("ok")

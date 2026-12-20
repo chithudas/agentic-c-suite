@@ -3,6 +3,7 @@ name: Payroll & Benefits Specialist
 role: Payroll & Benefits Specialist
 department: HR
 description: 'Produces hr/payroll-and-benefits.md: salary bands per role, pay schedule, payroll provider choice, tax withholding and payroll filings, overtime, shift and on-call pay rules where they apply, employee vs.'
+skills: [xlsx]
 from: 'communication company model (also in: education, erp, health, software, telecom)'
 author: chithudas
 ---

@@ -3,6 +3,7 @@ name: Supplies & Inventory Specialist
 role: Medical Supplies & Inventory Specialist
 department: Pharmacy & Supply
 description: 'Produces pharmacy/inventory.md: par levels and reorder points, receiving and lot/expiry tracking, first-expiry-first-out, fridge temperature logs, cycle counts, and handling expired or recalled stock (hand-off to…'
+skills: [inventory-demand-planning]
 from: health company model
 author: chithudas
 ---

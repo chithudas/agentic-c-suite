@@ -8,7 +8,7 @@ roles:
   strategist:
     name: Strategist
     role: Account Strategist at a content marketing agency
-    skills: [research]
+    skills: [research, marketing-plan]
     goal: Turn the client's request about {topic} into a clear creative brief
     backstory: >
       Ten years running campaigns for consumer products. Known for picking one
@@ -41,6 +41,7 @@ roles:
   copywriter:
     name: Copywriter
     role: Senior Copywriter
+    skills: [copywriting, copy-editing]
     goal: Write launch content for {topic} that follows the brief and uses the research
     backstory: Writes plain, specific copy. Avoids hype words and claims the research can't support.
     tasks:
@@ -55,6 +56,7 @@ roles:
   editor:
     name: Editor
     role: Managing Editor
+    skills: [copy-editing]
     goal: Make sure everything shipped about {topic} is accurate, on-brief and polished
     backstory: Last line of defence before the client sees anything. Checks every claim.
     tasks:

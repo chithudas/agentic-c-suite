@@ -183,13 +183,14 @@ The Recruiter hires from Agentic C-Suite's own talent, shipped in the package:
   models (so the software company can borrow the health company's Medical Billing & Coding Specialist), plus
   roles none of them have, such as Data Engineer, Mobile Developer, Site Reliability Engineer, Cloud Architect,
   Accessibility Specialist, SEO Specialist, Growth Marketer, Prompt Engineer and UI Designer.
-- **36 skills** in [`agentic_os/skills/`](agentic_os/skills), all in one place: step-by-step methods and checklists
-  the team works by. A hire whose instructions name a skill gets its full method with them. They cover engineering
-  discipline (systematic-debugging, test-driven-development, verification-before-completion, writing-plans,
-  code review, api-contract-testing, codebase-design, domain-modeling, prototype), design (ui-ux-design,
-  design-md with 134 proven design systems, accessibility-audit), animation (javascript-animation, soundtrack),
-  research, writing-for-agents and more. Some are adapted from open-source projects; their credits and licences are
-  in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- **150 skills** in [`agentic_os/skills/`](agentic_os/skills), all in one place: step-by-step methods, checklists,
+  scripts and data the team works by. They cover engineering discipline (debugging, TDD, verification, planning,
+  plan and code review, minimal code, specs, incremental delivery), stacks (FastAPI, Python, React, TypeScript, Rust,
+  Postgres, Docker, CI/CD), design (DESIGN.md systems, art direction, UI/UX data, polish, diagrams, accessibility),
+  documents (Word, Excel, PowerPoint, PDF), animation and launch films, security audits, 48 marketing and sales
+  skills, and industry know-how (HIPAA and patient records, inventory and scheduling, telecom billing). A skill's
+  scripts run in place: inside `run_command` the skills folder is mounted read-only at `$SKILLS_DIR`. Some skills are
+  adapted from open-source projects; credits and licences are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Team roles take skills too: `skills: [design-md, javascript-animation]` on a role lists them in its instructions
 and gives it `read_talent`, so it opens a guide in full only when a task needs it. In the software company the UX

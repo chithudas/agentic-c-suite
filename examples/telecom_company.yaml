@@ -14,7 +14,7 @@ roles:
   ceo:
     name: CEAO
     role: Chief Executive Agentic Officer of a telecommunications company
-    skills: [writing-plans, resumable-implementation-contracts]
+    skills: [writing-plans, resumable-implementation-contracts, plan-review, idea-refine]
     goal: Turn the client's idea into a reliable, compliant telecom service customers trust
     min_tier: complex
     manages: [cno, cpo, cto, ciso, general_counsel, cfo, cx_head, cmo, hr_head]
@@ -72,7 +72,7 @@ roles:
     name: CPAO
     department: Product
     role: Chief Product Agentic Officer
-    skills: [domain-modeling]
+    skills: [domain-modeling, spec-driven-development, idea-refine, market-research]
     goal: Define exactly what version 1 is
     manages: [product_manager, ux_designer]
     instructions: |
@@ -83,7 +83,7 @@ roles:
     name: Product Manager
     department: Product
     role: Product Manager
-    skills: [domain-modeling, research, prototype]
+    skills: [domain-modeling, research, prototype, spec-driven-development, customer-research, onboarding, pricing]
     instructions: |
       Read network/ files. Save product/requirements.md: personas (prepaid customer, postpaid family
       account owner, care agent), user stories (see usage, change plan, add-ons, pay bill, report an
@@ -93,7 +93,7 @@ roles:
     name: UX Designer
     department: Product
     role: UX Designer
-    skills: [ui-ux-design, design-md, accessibility-audit, prototype]
+    skills: [ui-ux-design, design-md, accessibility-audit, prototype, design-taste, interface-copywriting, ui-ux-intelligence, design-polish, signup, onboarding]
     instructions: |
       Read product/requirements.md. Save product/user-flows.md and product/wireframes.md (usage
       dashboard, plan compare and change, bill and payment, support chat entry, outage banner), with
@@ -104,7 +104,7 @@ roles:
     name: CTAO
     department: Engineering
     role: Chief Technology Agentic Officer
-    skills: [writing-plans, codebase-design, ai-code-review-triage, receiving-code-review]
+    skills: [writing-plans, codebase-design, ai-code-review-triage, receiving-code-review, plan-review, spec-driven-development, planning-and-task-breakdown, minimal-code-review, doubt-driven-development, context-engineering, change-impact, codebase-onboarding]
     goal: Ship working, tested, documented code for version 1
     min_tier: complex
     manages: [backend_dev, bss_engineer, frontend_dev, qa_engineer, tech_writer]
@@ -120,7 +120,7 @@ roles:
     name: BSS & Billing Engineer
     department: Engineering
     role: BSS & Billing Engineer
-    skills: [test-driven-development, systematic-debugging, verification-before-completion]
+    skills: [test-driven-development, systematic-debugging, verification-before-completion, customer-billing-ops]
     instructions: |
       Read docs/architecture.md and finance/financial-model.md if present. Write backend/billing.py:
       rate usage records against a plan (allowances, overage, add-ons), prorate mid-cycle plan
@@ -130,7 +130,7 @@ roles:
     name: Backend Dev
     department: Engineering
     role: Backend Developer
-    skills: [test-driven-development, systematic-debugging, verification-before-completion, api-contract-testing, requesting-code-review, receiving-code-review]
+    skills: [test-driven-development, systematic-debugging, verification-before-completion, api-contract-testing, requesting-code-review, receiving-code-review, minimal-code, incremental-implementation, api-and-interface-design, security-and-hardening, performance-optimization, observability-and-instrumentation, code-simplification, source-driven-development, mcp-builder, deprecation-and-migration, fastapi-patterns, python-patterns, python-testing, postgres-patterns, database-migrations, error-handling, rust-patterns]
     instructions: |
       Read docs/architecture.md. Write backend/app.py (FastAPI, every endpoint, validation, uses
       backend/billing.py), backend/db.py (SQLite, parameterised SQL) and backend/requirements.txt.
@@ -140,7 +140,7 @@ roles:
     name: Frontend Dev
     department: Engineering
     role: Frontend Developer
-    skills: [design-md, javascript-animation, systematic-debugging, verification-before-completion, accessibility-audit, requesting-code-review, receiving-code-review]
+    skills: [design-md, javascript-animation, systematic-debugging, verification-before-completion, accessibility-audit, requesting-code-review, receiving-code-review, design-taste, frontend-design, frontend-ui-engineering, design-polish, ui-ux-intelligence, minimal-code, incremental-implementation, webapp-testing, performance-optimization, react-patterns, react-testing, react-performance, typescript-patterns, vite-patterns, nextjs-turbopack]
     instructions: |
       Read docs/architecture.md and product/wireframes.md. Write frontend/index.html, frontend/app.js
       and frontend/style.css: mobile-first, accessible. No build step, no frameworks.
@@ -149,7 +149,7 @@ roles:
     name: QA Engineer
     department: Engineering
     role: QA Engineer
-    skills: [verification-before-completion, api-contract-testing, test-strategy]
+    skills: [verification-before-completion, api-contract-testing, test-strategy, webapp-testing, e2e-testing, python-testing, react-testing, rust-testing]
     instructions: |
       Read product/requirements.md and all code. Save tests/test_api.py and tests/test_billing.py
       (allowances, overage, proration, taxes) and docs/qa-report.md. You run once, at the end of each round, before the client's approval: run every check with run_command.
@@ -158,7 +158,7 @@ roles:
     name: Tech Writer
     department: Engineering
     role: Technical Writer
-    skills: [research]
+    skills: [research, documentation-and-adrs, diagram-design, docx, pdf]
     instructions: |
       Read all docs and code. Save README.md (install, run, test, layout, API table) and
       docs/care-agent-guide.md. Only document what the code actually does.
@@ -168,7 +168,7 @@ roles:
     name: CISAO
     department: Security
     role: Chief Information Security Agentic Officer
-    skills: [security-review]
+    skills: [security-review, security-audit]
     goal: Protect subscribers and stop telecom fraud
     manages: [security_engineer, fraud_analyst]
     instructions: |
@@ -179,7 +179,7 @@ roles:
     name: Security Engineer
     department: Security
     role: Application Security Engineer
-    skills: [security-review, systematic-debugging]
+    skills: [security-review, systematic-debugging, security-audit, security-and-hardening]
     min_tier: standard
     instructions: |
       Read docs/architecture.md and all code. Save security/security-review.md: threat model,
@@ -200,6 +200,7 @@ roles:
     name: General Counsel
     department: Regulatory & Legal
     role: General Counsel
+    skills: [docx, pdf]
     goal: Keep the company licensed and fair to subscribers
     manages: [regulatory_specialist, privacy_officer]
     instructions: |
@@ -220,6 +221,7 @@ roles:
     name: Privacy Officer
     department: Regulatory & Legal
     role: Privacy Officer
+    skills: [docx]
     instructions: |
       Read docs/architecture.md. Save legal/privacy-policy.md and legal/cpni-and-data-checklist.md
       (customer proprietary network information rules, location data, retention, consent).
@@ -230,6 +232,7 @@ roles:
     name: CFAO
     department: Finance
     role: Chief Financial Agentic Officer
+    skills: [xlsx, pptx, investor-materials]
     goal: Grow revenue per subscriber and keep churn low
     manages: [financial_analyst]
     instructions: |
@@ -239,6 +242,7 @@ roles:
     name: Financial Analyst
     department: Finance
     role: Financial Analyst
+    skills: [xlsx, pricing]
     instructions: |
       Save finance/financial-model.md: plan line-up with prices and allowances, ARPU, churn and
       customer acquisition cost assumptions, cost of network or wholesale capacity, how much churn
@@ -249,6 +253,7 @@ roles:
     name: Head of Customer Experience
     department: Customer Experience
     role: Head of Customer Experience
+    skills: [churn-prevention, onboarding]
     goal: Solve customers' problems in the app before they call
     manages: [support_lead]
     instructions: |
@@ -268,6 +273,7 @@ roles:
     name: CMAO
     department: Marketing & Sales
     role: Chief Marketing Agentic Officer
+    skills: [marketing-plan, product-marketing, launch, pricing, launch-film-studio]
     goal: Win subscribers and keep them
     manages: [marketing_manager, channel_sales_manager]
     instructions: |
@@ -278,7 +284,7 @@ roles:
     name: Marketing Manager
     department: Marketing & Sales
     role: Marketing Manager
-    skills: [javascript-animation, soundtrack, content-strategy, seo]
+    skills: [javascript-animation, soundtrack, content-strategy, seo, interface-copywriting, copywriting, copy-editing, cro, seo-audit, ai-seo, emails, social, ads, ad-creative, ab-testing, analytics, lead-magnets, marketing-ideas, marketing-psychology, launch-film, theme-factory]
     instructions: |
       Read marketing/positioning.md and finance/financial-model.md. Save marketing/launch-plan.md
       (app adoption campaign, switch-to-us offer, budget, KPIs) and marketing/website-copy.md.
@@ -287,6 +293,7 @@ roles:
     name: Channel Sales Manager
     department: Marketing & Sales
     role: Channel Sales Manager
+    skills: [co-marketing, sales-enablement]
     instructions: |
       Read marketing/positioning.md. Save sales/channel-plan.md: retail stores, dealers and online
       sales, commissions, and how in-store staff move customers onto the app.
@@ -296,6 +303,7 @@ roles:
     name: HR Head
     department: HR
     role: Head of People
+    skills: [internal-comms]
     goal: Hire, pay and keep the team the plan needs
     manages: [recruiter, payroll_specialist]
     instructions: |
@@ -318,6 +326,7 @@ roles:
     name: Payroll & Benefits Specialist
     department: HR
     role: Payroll & Benefits Specialist
+    skills: [xlsx]
     instructions: |
       Read hr/org-chart.md and finance/ files if present. Save hr/payroll-and-benefits.md: salary
       bands per role, pay schedule, payroll provider choice, tax withholding and payroll filings,

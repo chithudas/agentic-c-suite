@@ -474,6 +474,8 @@ def sandbox_argv(root, cmd, network=None):
     venvs = [str(b) for pat in (".venv/bin", "*/.venv/bin", "*/*/.venv/bin") for b in sorted(root.glob(pat))]
     argv = ["bwrap", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp",
             "--tmpfs", "/run", "--tmpfs", str(home)]
+    skills = Path(__file__).resolve().parent / "skills"  # read-only, so skills' own scripts and data run in place
+    argv += ["--ro-bind", str(skills), str(skills)]
     for tool in (".nvm", ".cargo", ".rustup", ".local/bin", ".local/share/uv/python", ".pyenv", ".bun", ".deno",
                  "go"):  # compilers and interpreters stay usable, read-only
         if (home / tool).exists():
@@ -481,7 +483,7 @@ def sandbox_argv(root, cmd, network=None):
     argv += ["--bind", str(root), str(root), "--chdir", str(root), "--unshare-pid", "--unshare-ipc",
              "--die-with-parent", "--new-session", "--clearenv",
              "--setenv", "PATH", ":".join(venvs + [os.environ.get("PATH", "/usr/bin:/bin")]),
-             "--setenv", "HOME", str(root / ".agent-home"),
+             "--setenv", "HOME", str(root / ".agent-home"), "--setenv", "SKILLS_DIR", str(skills),
              "--setenv", "LANG", "C.UTF-8", "--setenv", "CI", "1", "--setenv", "TERM", "dumb"]
     if not (COMMAND_NETWORK if network is None else network):
         argv.append("--unshare-net")
@@ -1157,8 +1159,9 @@ def skills_note(names):
     if not found:
         return None, None
     return ("Your skills. Before work one of them covers, open its full guide with read_talent (by name) and follow "
-            "its method; its reference notes, templates and scripts open the same way:\n" +
-            "\n".join(f"- {e['name']}: {e['about'][:240]}" for e in found)), read_talent_tool()
+            "its method; its reference notes, templates and scripts open the same way. In run_command a skill's files "
+            "are at \"$SKILLS_DIR/<skill name>/\" (read-only; keep the quotes), so its scripts run in place:\n" +
+            "\n".join(f"- {e['name']}: {e['about'][:160]}" for e in found)), read_talent_tool()
 
 
 def from_yaml(path, topic=None, verbose=True, text=None, project=None,

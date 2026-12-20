@@ -3,7 +3,7 @@ name: Product Manager
 role: Product Manager
 department: Product
 description: 'Produces product/requirements.md: personas (patient, nurse, front desk, billing specialist, pharmacy buyer), user stories for follow-up, insurance eligibility, claims and patient balances, and medicine stock, with…'
-skills: [domain-modeling, research, prototype]
+skills: [domain-modeling, research, prototype, spec-driven-development, customer-research, onboarding, pricing]
 from: 'health company model (also in: communication, education, erp, software, telecom)'
 author: chithudas
 ---
