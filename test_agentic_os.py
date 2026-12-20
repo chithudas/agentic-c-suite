@@ -297,6 +297,7 @@ ceo_id = next(e for e in evs if e.get("agent") == "CEAO")["id"]
 assert next(e for e in evs if e["type"] == "model" and e["id"] == ceo_id)["model"] == "claude-opus-5-5"  # min_tier
 assert all("seq" in e and "ts" in e for e in evs)
 # checkpoints: status, memory per agent, replay after the fact
+assert get_json(f"/setup?run={run1}")["roles"] and http_error(lambda: urllib.request.urlopen(base + "/setup?run=nope")) == 404
 runs = get_json("/runs")
 assert runs["active"] is None and runs["runs"][0]["id"] == run1 and runs["runs"][0]["status"] == "approved"
 assert len(H.store.memory(run1)["CEAO"]) == 4  # two CEAO turns saved

@@ -911,7 +911,7 @@ function renderNow() { renderOrg(); if (!$("tasksView").hidden || running) rende
 // A saved run replays thousands of events: draw once per frame, not once per event, or the page freezes.
 let renderQueued = false;
 // ---------- workflow: agents, skills and MCP servers, configured, used and in use now ----------
-let trackingTs = null;  // when the server started recording skill and MCP use for this run
+let trackingTs = null, runSetup = null, runSetupMissing = false;  // runSetup: the team the open run uses (its saved copy of the team file)  // when the server started recording skill and MCP use for this run
 let skillUse = [], mcpCalls = new Map(), runFinal = false, revisions = 0, mcpStatus = [], wfAll = { skills: false };
 const QA_TASK = /^The team says this round's work is finished/;
 async function refreshMcpStatus() {
@@ -937,7 +937,7 @@ function renderWorkflow() {
       "Agentic C-Suite service (after the current run finishes or pauses for your approval), then reload this page.", "warn");
     return;
   }
-  const S = CFG.setup;
+  const S = (currentRun && runSetup) || CFG.setup;
   const working = new Set(tasks.filter(t => t.status === "working").map(t => t.id));
   const agentOf = id => taskById(id)?.agent;
   // usage, by skill / server / agent
@@ -964,11 +964,17 @@ function renderWorkflow() {
   st.append(el("span", "wf-stage" + (stage === 0 ? " now" : stage > 0 ? " past" : ""), "Starting"));
   names.forEach((n, i) => {
     st.append(el("span", "wf-arrow", "→"));
-    const label = i === 0 && revisions ? `${n} · change round ${revisions + 1}` : n;
+    const label = i === 0 && revisions ? `${n} · after ${revisions} change request${revisions === 1 ? "" : "s"}` : n;
     st.append(el("span", "wf-stage" + (stage === i + 1 ? " now" : stage > i + 1 ? " past" : ""), esc(label)));
   });
   box.append(st);
   if (currentRun) {
+    if (runSetupMissing) wfNotice(box, "<b>Assigned is from today's team file, not this run's own copy.</b> Each run keeps the team " +
+      "file it started with; the server needs a restart before this tab can show that copy. Until then, <i>assigned</i> may " +
+      "list skills and MCP servers this run's agents don't have.", "warn");
+    if (runSetup && !Object.keys(runSetup.skills).length && !Object.keys(runSetup.mcp).length && Object.keys(CFG.setup.skills).length)
+      wfNotice(box, "<b>This run uses an older copy of the team</b>, saved when it started, with no skills or MCP servers assigned. " +
+        "Its agents work without them. A new run uses the current team file.", "warn");
     if (!trackingTs) wfNotice(box, "<b>No usage recorded for this run.</b> It hasn't been run by a server that records which skills " +
       "agents open and which MCP tools they call, so <i>used</i> and <i>in use now</i> are empty here, not zero. " +
       "<i>Assigned</i> (from the team file) is accurate. Resume or start a run to record use.", "warn");
@@ -1229,7 +1235,7 @@ const tsMs = ev => ev && ev.ts ? ev.ts * 1000 : Date.now();
 function resetView() {
   $("tree").replaceChildren(); for (const k in cards) delete cards[k];
   $("summaryBody").replaceChildren(); $("summaryEmpty").hidden = false; $("emptyState").hidden = false;
-  tasks = []; pay = {}; hires = []; awaiting = null; runStarted = true; skillUse = []; mcpCalls = new Map(); runFinal = false; revisions = 0; trackingTs = null; $("approvalBar").hidden = true; document.title = "Agentic C-Suite";
+  tasks = []; pay = {}; hires = []; awaiting = null; runStarted = true; skillUse = []; mcpCalls = new Map(); runFinal = false; revisions = 0; trackingTs = null; runSetup = null; runSetupMissing = false; $("approvalBar").hidden = true; document.title = "Agentic C-Suite";
   firstTs = lastTs = null;
 }
 function setRunning(on) {
@@ -1288,6 +1294,8 @@ function handle(ev) {
 }
 async function attach(runId) {
   resetView(); currentRun = runId;
+  fetch(`/setup?run=${encodeURIComponent(runId)}`).then(r => r.ok ? r.json() : (runSetupMissing = true, null))
+    .then(s => { runSetup = s; renderAll(); }).catch(() => { runSetupMissing = true; renderAll(); });
   const meta = runsList.find(r => r.id === runId);
   if (meta?.options?.project && CFG.has_workspace) { $("project").value = meta.options.project; }
   const live = ["running", "awaiting_approval"].includes(meta?.status);

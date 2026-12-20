@@ -301,6 +301,14 @@ def make_handler(yaml_path, store=None, gateway=None):
                 cfg = config(path, text) | {"yaml": text, "file": path.name, "teams": teams()}
                 return self._send(200, PAGE.read_text().replace("__CONFIG__", json.dumps(cfg).replace("</", "<\\/")),
                                   "text/html; charset=utf-8")
+            if url.path == "/setup":  # the team a run actually uses: its own saved copy of the team file
+                row = store.get(q.get("run", ""))
+                if not row:
+                    return self._send(404, "unknown run")
+                try:
+                    return self._json(setup(yaml.safe_load(row["yaml"]) or {}))
+                except yaml.YAMLError:
+                    return self._send(400, "the run's team file doesn't parse")
             if url.path == "/mcp":
                 from agentic_os import mcp_servers
                 return self._json(mcp_servers.status())
