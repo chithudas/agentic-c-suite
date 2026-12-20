@@ -3,6 +3,7 @@ name: Message Classification Specialist
 role: Message Classification & Summarization Specialist
 department: Communications
 description: 'Produces comms/classification.md: categories (e.g.'
+skills: [prompt-engineering, verification-before-completion]
 from: communication company model
 author: chithudas
 ---

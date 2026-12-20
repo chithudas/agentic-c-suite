@@ -3,6 +3,7 @@ name: Network Architect
 role: Mobile Network Architect
 department: Network
 description: 'Save network/network-design.md: how the app gets usage and plan data (from the core network, OCS/charging and HLR/HSS or 5G core functions via mediation, or from an MVNO host''s API), data flows, capacity assumptions, and'
+skills: [cloud-architecture]
 from: telecom company model
 author: chithudas
 ---

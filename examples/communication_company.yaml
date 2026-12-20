@@ -13,6 +13,7 @@ roles:
   ceo:
     name: CEAO
     role: Chief Executive Agentic Officer of a communication software company
+    skills: [writing-plans, resumable-implementation-contracts]
     goal: Turn the client's idea into a communication product that delivers, processes and answers mail reliably
     min_tier: complex
     manages: [cco, cpo, cto, ciso, general_counsel, cfo, cx_head, cmo, hr_head]
@@ -58,6 +59,7 @@ roles:
     name: Deliverability Engineer
     department: Communications
     role: Email Deliverability Engineer
+    skills: [systematic-debugging, verification-before-completion]
     tools: [web_search]
     instructions: |
       Read comms/mail-flow.md. Save comms/deliverability.md: SPF, DKIM and DMARC setup for customer
@@ -68,6 +70,7 @@ roles:
     name: Message Classification Specialist
     department: Communications
     role: Message Classification & Summarization Specialist
+    skills: [prompt-engineering, verification-before-completion]
     instructions: |
       Read comms/mail-flow.md. Save comms/classification.md: categories (e.g. order question,
       complaint, invoice, spam, urgent), the signals used for each, how summaries and suggested
@@ -79,6 +82,7 @@ roles:
     name: CPAO
     department: Product
     role: Chief Product Agentic Officer
+    skills: [domain-modeling]
     goal: Define exactly what version 1 is
     manages: [product_manager, ux_designer]
     instructions: |
@@ -89,6 +93,7 @@ roles:
     name: Product Manager
     department: Product
     role: Product Manager
+    skills: [domain-modeling, research, prototype]
     instructions: |
       Read comms/ files. Save product/requirements.md: personas (business owner, support agent,
       admin), user stories (connect a mailbox, see sorted inbox, read a summary, assign, reply with
@@ -98,6 +103,7 @@ roles:
     name: UX Designer
     department: Product
     role: UX Designer
+    skills: [ui-ux-design, design-md, accessibility-audit, prototype]
     instructions: |
       Read product/requirements.md. Save product/user-flows.md and product/wireframes.md (inbox by
       category, thread view with summary, assignment, reply composer, routing rules editor), with
@@ -108,6 +114,7 @@ roles:
     name: CTAO
     department: Engineering
     role: Chief Technology Agentic Officer
+    skills: [writing-plans, codebase-design, ai-code-review-triage, receiving-code-review]
     goal: Ship working, tested, documented code for version 1
     min_tier: complex
     manages: [backend_dev, mail_engineer, frontend_dev, qa_engineer, tech_writer]
@@ -123,6 +130,7 @@ roles:
     name: Mail Processing Engineer
     department: Engineering
     role: Mail Processing Engineer
+    skills: [test-driven-development, systematic-debugging, verification-before-completion]
     instructions: |
       Read comms/mail-flow.md and comms/classification.md. Write backend/mail.py using only the
       Python standard library (email, imaplib, smtplib): parse a raw message into sender,
@@ -134,6 +142,7 @@ roles:
     name: Backend Dev
     department: Engineering
     role: Backend Developer
+    skills: [test-driven-development, systematic-debugging, verification-before-completion, api-contract-testing, requesting-code-review, receiving-code-review]
     instructions: |
       Read docs/architecture.md. Write backend/app.py (FastAPI, every endpoint, validation, uses
       backend/mail.py and backend/rules.py, an inbound endpoint that accepts a raw email),
@@ -144,6 +153,7 @@ roles:
     name: Frontend Dev
     department: Engineering
     role: Frontend Developer
+    skills: [design-md, javascript-animation, systematic-debugging, verification-before-completion, accessibility-audit, requesting-code-review, receiving-code-review]
     instructions: |
       Read docs/architecture.md and product/wireframes.md. Write frontend/index.html, frontend/app.js
       and frontend/style.css. Show email bodies as text (never run email HTML or scripts).
@@ -153,6 +163,7 @@ roles:
     name: QA Engineer
     department: Engineering
     role: QA Engineer
+    skills: [verification-before-completion, api-contract-testing, test-strategy]
     instructions: |
       Read product/requirements.md, comms/classification.md and all code. Save tests/test_api.py and
       tests/test_mail.py (multipart, attachments, non-English subjects, replies keep the thread,
@@ -162,6 +173,7 @@ roles:
     name: Tech Writer
     department: Engineering
     role: Technical Writer
+    skills: [research]
     instructions: |
       Read all docs and code. Save README.md (install, run, test, connect a mailbox, layout, API
       table) and docs/user-guide.md. Only document what the code actually does.
@@ -171,6 +183,7 @@ roles:
     name: CISAO
     department: Security
     role: Chief Information Security Agentic Officer
+    skills: [security-review]
     goal: Keep mailboxes and messages safe
     manages: [security_engineer, email_security_analyst]
     instructions: |
@@ -181,6 +194,7 @@ roles:
     name: Security Engineer
     department: Security
     role: Application Security Engineer
+    skills: [security-review, systematic-debugging]
     min_tier: standard
     instructions: |
       Read docs/architecture.md and all code. Save security/security-review.md: threat model,
@@ -270,6 +284,7 @@ roles:
     name: Marketing Manager
     department: Marketing
     role: Marketing Manager
+    skills: [javascript-animation, soundtrack, content-strategy, seo]
     instructions: |
       Read marketing/positioning.md. Save marketing/launch-plan.md (channels, budget, KPIs),
       marketing/website-copy.md and marketing/email-campaign.md (a 4-email launch sequence that
@@ -292,6 +307,7 @@ roles:
     name: Recruiter
     department: HR
     role: Recruiter
+    skills: [writing-for-agents]
     instructions: |
       Read hr/org-chart.md. Save hr/hiring-plan.md (roles, timing, salary ranges, where to source,
       licences or certifications to verify) and hr/job-descriptions.md (one per role, with

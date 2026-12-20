@@ -3,6 +3,7 @@ name: Network Engineer
 role: Network & Infrastructure Engineer
 department: IT & Security
 description: 'Produces it/network-design.md: hosting choice, domain and DNS records, HTTPS/TLS setup, firewall rules (ports open/closed), reverse proxy, backups and restore test, monitoring and uptime alerts, and an estimated…'
+skills: [systematic-debugging]
 from: software company model
 author: chithudas
 ---

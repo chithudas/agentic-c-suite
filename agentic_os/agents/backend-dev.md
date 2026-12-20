@@ -3,6 +3,7 @@ name: Backend Dev
 role: Backend Developer
 department: Engineering
 description: 'Write the backend exactly to the API spec: backend/app.py (FastAPI app, every endpoint, input validation, proper status codes), backend/db.py (SQLite schema and queries, parameterised SQL only),…'
+skills: [test-driven-development, systematic-debugging, verification-before-completion, api-contract-testing, requesting-code-review, receiving-code-review]
 from: 'software company model (also in: communication, education, erp, health, telecom)'
 author: chithudas
 ---

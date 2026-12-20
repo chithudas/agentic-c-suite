@@ -3,6 +3,7 @@ name: Health Integration Engineer
 role: Health Integration Engineer (HL7 FHIR)
 department: Engineering
 description: 'Produces docs/fhir-mapping.md (which FHIR resources map to our data: Patient, Appointment, MedicationRequest, Communication) and backend/fhir.py (functions that convert our records to and from FHIR JSON).'
+skills: [api-contract-testing, systematic-debugging, verification-before-completion]
 from: health company model
 author: chithudas
 ---

@@ -3,6 +3,7 @@ name: Integration Engineer
 role: Integration Engineer
 department: Engineering
 description: 'Produces docs/integrations.md (how to connect an online store, a payment provider and a shipping carrier: webhooks, retries, idempotency) and backend/integrations.py (a webhook endpoint that turns an online-store…'
+skills: [api-contract-testing, systematic-debugging, verification-before-completion]
 from: erp company model
 author: chithudas
 ---

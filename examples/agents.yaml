@@ -5,6 +5,7 @@ process: sequential   # or: hierarchical
 roles:
   researcher:
     role: Senior Research Analyst
+    skills: [research]
     goal: Find the key facts and recent developments about {topic}
     backstory: Meticulous analyst who cites sources.
     tools: [web_search, word_count]   # web_search is built in; word_count comes from tools.py
@@ -14,6 +15,7 @@ roles:
         expected_output: Bullet list of findings with URLs.
   writer:
     role: Technical Writer
+    skills: [content-strategy]
     goal: Turn research into a clear brief about {topic}
     backstory: Writes short, plain, accurate prose.
     tasks:
