@@ -1,0 +1,209 @@
+"""MCP servers as agent tools. A team YAML turns servers on under `mcp:` and a role lists the ones it uses
+(`mcp: [context7, fetch]`). Each server starts once per project folder, in the background, and its tools join the
+role's tools like any other, for every provider (the app calls them itself; nothing depends on Claude's MCP support).
+
+Local servers run inside the same bubblewrap sandbox as run_command, with the network on: your home folder is
+hidden and only the project folder is writable, so a browser server can't open file:///home/... or your keys.
+Without bwrap, local servers aren't started. Remote servers (`url:`) are called over HTTP.
+
+A server that fails to start is reported once and skipped: the run carries on without it."""
+import asyncio
+import json
+import os
+import shlex
+import threading
+from pathlib import Path
+
+# Built-in servers: start them by name with `mcp: {context7: true}`. `tools` keeps the schema list short (every tool's
+# schema goes with every request); `exclude` drops tools that reach outside the project or run arbitrary code.
+CATALOG = {
+    "context7": {
+        "about": "Live, version-specific library docs and code examples (Upstash Context7)",
+        "command": "npx -y @upstash/context7-mcp", "env": ["CONTEXT7_API_KEY"]},
+    "fetch": {
+        "about": "Read any web page as Markdown (MCP reference Fetch server)",
+        "command": "uvx mcp-server-fetch"},
+    "playwright": {
+        "about": "Drive a real browser through accessibility snapshots: open pages, click, type, fill forms (Microsoft Playwright MCP)",
+        "command": "npx -y @playwright/mcp@latest --headless --isolated --browser chrome --no-sandbox",
+        "tools": ["browser_navigate", "browser_navigate_back", "browser_snapshot", "browser_click", "browser_type",
+                  "browser_fill_form", "browser_press_key", "browser_select_option", "browser_hover", "browser_wait_for",
+                  "browser_console_messages", "browser_network_requests", "browser_resize", "browser_evaluate",
+                  "browser_handle_dialog", "browser_close"]},
+    "chrome-devtools": {
+        "about": "Chrome DevTools: Lighthouse audits, performance traces, console and network (Chrome DevTools MCP)",
+        "command": "npx -y chrome-devtools-mcp@latest --headless --isolated --no-usage-statistics --no-performance-crux --chrome-arg=--no-sandbox",
+        "tools": ["new_page", "navigate_page", "list_pages", "select_page", "take_snapshot", "list_console_messages",
+                  "get_console_message", "list_network_requests", "get_network_request", "lighthouse_audit",
+                  "performance_start_trace", "performance_stop_trace", "performance_analyze_insight", "emulate",
+                  "resize_page", "evaluate_script", "close_page"]},
+    "github": {
+        "about": "GitHub: repositories, issues, pull requests and Actions (GitHub's official remote server)",
+        "url": "https://api.githubcopilot.com/mcp/", "headers": {"Authorization": "Bearer ${GITHUB_TOKEN}"},
+        "env": ["GITHUB_TOKEN"]},
+    "serena": {
+        "about": "Semantic code search and symbol-level editing for the project (Serena)",
+        "command": "uvx --from git+https://github.com/oraios/serena serena start-mcp-server --context ide-assistant --project {workspace}"},
+}
+RESULT_CHARS = 20_000   # a tool result keeps at most this much text (page snapshots can be huge)
+START_TIMEOUT = 180     # first start downloads the server
+CALL_TIMEOUT = 120
+
+_loop = None
+_servers = {}           # (name, workspace) -> _Server
+_lock = threading.Lock()
+
+
+def _event_loop():
+    global _loop
+    with _lock:
+        if _loop is None:
+            _loop = asyncio.new_event_loop()
+            threading.Thread(target=_loop.run_forever, daemon=True, name="mcp").start()
+        return _loop
+
+
+def spec(name, cfg):
+    """The server's settings: the catalog entry, overridden by the YAML's (`true` means the catalog as is)."""
+    base = dict(CATALOG.get(name, {}))
+    if isinstance(cfg, dict):
+        base.update(cfg)
+    elif cfg is not True:
+        raise ValueError(f"mcp: {name}: use `true` for a built-in server, or give command: or url:")
+    if not base.get("command") and not base.get("url"):
+        raise ValueError(f"mcp: {name} isn't built in: give it a command: (local) or url: (remote)")
+    return base
+
+
+def _expand(text, env):
+    for k, v in env.items():
+        text = text.replace("${" + k + "}", v)
+    return text
+
+
+class _Server:
+    def __init__(self, name, cfg, workspace):
+        self.name, self.cfg, self.workspace = name, cfg, workspace
+        self.session, self.tools, self.error = None, [], None
+        self._stop = None
+
+    async def _run(self, ready):
+        from mcp import ClientSession, StdioServerParameters
+        from mcp.client.stdio import stdio_client
+        env = {k: os.environ[k] for k in self.cfg.get("env", []) if os.environ.get(k)}
+        try:
+            if self.cfg.get("url"):
+                from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
+                missing = [k for k in self.cfg.get("env", []) if k not in env]
+                if missing:
+                    raise RuntimeError(f"set {', '.join(missing)} to use it")
+                headers = {k: _expand(v, env) for k, v in (self.cfg.get("headers") or {}).items()}
+                transport = streamable_http_client(self.cfg["url"], http_client=create_mcp_http_client(headers=headers))
+            else:
+                from agentic_os import sandbox_argv
+                import shutil
+                if not shutil.which("bwrap"):
+                    raise RuntimeError("needs bubblewrap (bwrap) to run sandboxed")
+                cmd = self.cfg["command"].replace("{workspace}", shlex.quote(str(self.workspace)))
+                argv = sandbox_argv(self.workspace, cmd, network=True, env=env, caches=True)
+                transport = stdio_client(StdioServerParameters(command=argv[0], args=argv[1:]))
+            async with transport as streams:
+                async with ClientSession(streams[0], streams[1]) as session:
+                    await session.initialize()
+                    listed = (await session.list_tools()).tools
+                    keep, drop = self.cfg.get("tools"), set(self.cfg.get("exclude") or [])
+                    self.tools = [t for t in listed if (keep is None or t.name in keep) and t.name not in drop]
+                    self.session, self._stop = session, asyncio.Event()
+                    ready.set()
+                    await self._stop.wait()
+        except BaseException as e:  # a broken server never takes the run down with it
+            self.error = f"{type(e).__name__}: {e}"[:300] if not isinstance(e, asyncio.CancelledError) else "stopped"
+        finally:
+            self.session = None
+            ready.set()
+
+    def start(self):
+        self.workspace.mkdir(parents=True, exist_ok=True)
+        (self.workspace / ".agent-home").mkdir(exist_ok=True)
+        loop = _event_loop()
+        ready = threading.Event()
+        loop.call_soon_threadsafe(lambda: loop.create_task(self._run(ready)))
+        if not ready.wait(START_TIMEOUT):
+            self.error = f"didn't start within {START_TIMEOUT} s"
+        return self
+
+    def call(self, tool, args):
+        if not self.session:
+            return f"error: the {self.name} server isn't running ({self.error or 'stopped'})"
+        fut = asyncio.run_coroutine_threadsafe(self.session.call_tool(tool, args), _event_loop())
+        try:
+            result = fut.result(CALL_TIMEOUT)
+        except Exception as e:
+            return f"error: {self.name}.{tool} failed: {type(e).__name__}: {e}"[:1000]
+        parts = []
+        for c in result.content or []:
+            if getattr(c, "type", "") == "text":
+                parts.append(c.text)
+            elif getattr(c, "type", "") == "resource" and hasattr(c.resource, "text"):
+                parts.append(c.resource.text)
+            else:
+                parts.append(f"[{getattr(c, 'type', 'content')} omitted]")
+        structured = _field(result, "structured_content", "structuredContent")
+        if not parts and structured is not None:
+            parts.append(json.dumps(structured))
+        text = "\n".join(parts) or "(no output)"
+        if len(text) > RESULT_CHARS:
+            text = text[:RESULT_CHARS] + f"\n[... cut: {len(text):,} characters in all]"
+        return ("error: " if _field(result, "is_error", "isError") else "") + text
+
+
+def _field(obj, *names):  # mcp v2 names fields in snake_case, v1 in camelCase
+    for n in names:
+        if hasattr(type(obj), "model_fields") and n in type(obj).model_fields or n in getattr(obj, "__dict__", {}):
+            return getattr(obj, n)
+    return None
+
+
+def server(name, cfg, workspace):
+    """The running server for this project folder, started on first use."""
+    workspace = Path(workspace).resolve()
+    key = (name, str(workspace))
+    with _lock:
+        s = _servers.get(key)
+    if s is None or (s.error and not s.session):
+        s = _Server(name, cfg, Path(workspace)).start()
+        with _lock:
+            _servers[key] = s
+    return s
+
+
+def tools_for(names, mcp_cfg, workspace, taken=(), report=None):
+    """Tools for a role's `mcp: [...]`. Names that clash with tools the role has get the server's name in front.
+    report(text) hears about servers that couldn't start."""
+    from anthropic import beta_tool
+    out, taken = [], set(taken)
+    for name in names:
+        if name not in (mcp_cfg or {}):
+            raise ValueError(f"role uses mcp server {name!r}, but the team's mcp: section doesn't turn it on")
+        s = server(name, spec(name, mcp_cfg[name]), workspace)
+        if s.error and not s.session:
+            if report:
+                report(f"MCP server {name} isn't available ({s.error}); agents carry on without it")
+            continue
+        for t in s.tools:
+            tool_name = t.name if t.name not in taken else f"{name}_{t.name}"[:64]
+            taken.add(tool_name)
+            schema = _field(t, "input_schema", "inputSchema") or {"type": "object"}
+
+            def call(_s=s, _t=t.name, **kwargs):
+                return _s.call(_t, kwargs)
+            out.append(beta_tool(call, name=tool_name, description=(t.description or t.name)[:1024], input_schema=schema))
+    return out
+
+
+def stop_all():
+    with _lock:
+        servers = list(_servers.values()); _servers.clear()
+    for s in servers:
+        if s._stop:
+            _event_loop().call_soon_threadsafe(s._stop.set)

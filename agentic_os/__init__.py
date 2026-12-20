@@ -466,10 +466,12 @@ COMMAND_CHARS = 20_000  # output kept from one command: its start and its end
 COMMAND_NETWORK = os.environ.get("AGENTIC_OS_COMMAND_NETWORK", "") not in ("", "0", "false", "no")
 
 
-def sandbox_argv(root, cmd, network=None):
+def sandbox_argv(root, cmd, network=None, env=None, caches=False):
     """bwrap: the system read-only, home (keys, ~/.ssh, ~/.config) and /run (docker, dbus, systemd) hidden,
-    only the project folder writable, its own /tmp and processes, offline unless network."""
-    home = Path.home()
+    only the project folder writable, its own /tmp and processes, offline unless network.
+    env: extra variables to set inside. caches: share the npm and uv download caches (writable), so MCP servers
+    started with npx or uvx aren't downloaded again into every project folder."""
+    home, root = Path.home(), Path(root).resolve()
     # the project's own virtualenvs first, so python, pytest and alembic are the project's
     venvs = [str(b) for pat in (".venv/bin", "*/.venv/bin", "*/*/.venv/bin") for b in sorted(root.glob(pat))]
     argv = ["bwrap", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp",
@@ -480,13 +482,25 @@ def sandbox_argv(root, cmd, network=None):
                  "go"):  # compilers and interpreters stay usable, read-only
         if (home / tool).exists():
             argv += ["--ro-bind", str(home / tool), str(home / tool)]
+    extra = []
+    if caches:
+        for d, var in ((".npm", "npm_config_cache"), (".cache/uv", "UV_CACHE_DIR")):
+            (home / d).mkdir(parents=True, exist_ok=True)
+            argv += ["--bind", str(home / d), str(home / d)]
+            extra += ["--setenv", var, str(home / d)]
+    for k, v in (env or {}).items():
+        extra += ["--setenv", k, v]
     argv += ["--bind", str(root), str(root), "--chdir", str(root), "--unshare-pid", "--unshare-ipc",
              "--die-with-parent", "--new-session", "--clearenv",
              "--setenv", "PATH", ":".join(venvs + [os.environ.get("PATH", "/usr/bin:/bin")]),
              "--setenv", "HOME", str(root / ".agent-home"), "--setenv", "SKILLS_DIR", str(skills),
-             "--setenv", "LANG", "C.UTF-8", "--setenv", "CI", "1", "--setenv", "TERM", "dumb"]
+             "--setenv", "LANG", "C.UTF-8", "--setenv", "CI", "1", "--setenv", "TERM", "dumb", *extra]
     if not (COMMAND_NETWORK if network is None else network):
         argv.append("--unshare-net")
+    else:  # /run is hidden, but name lookups need the resolver /etc/resolv.conf points into (systemd-resolved)
+        resolv = Path("/etc/resolv.conf").resolve()
+        if str(resolv).startswith("/run/") and resolv.parent.exists():
+            argv[argv.index("--unshare-pid"):argv.index("--unshare-pid")] = ["--ro-bind", str(resolv.parent), str(resolv.parent)]
     return argv + ["bash", "-c", cmd]
 
 
@@ -1149,6 +1163,10 @@ def org_chart(cfg):
         for k, r in roles.items()]}
 
 
+def _tool_name(t):
+    return t.to_dict()["name"] if hasattr(t, "to_dict") else (t.get("name") if isinstance(t, dict) else str(t))
+
+
 def skills_note(names):
     """A role's `skills:` (bundled skills, by name): a short list for its instructions and the read_talent tool to
     open each guide in full when a task needs it, so long guides stay out of every prompt. (None, None) if no name
@@ -1219,6 +1237,21 @@ def from_yaml(path, topic=None, verbose=True, text=None, project=None,
             if note:
                 instructions += "\n\n" + note
                 tools.append(tool)
+        servers = list(dict.fromkeys(r.get("mcp") or []))
+        if lite and team and key != top:  # the head does the team's work, with the team's MCP servers
+            servers += [x for m in team for x in roles[m].get("mcp") or [] if x not in servers]
+        if os.environ.get("AGENTIC_OS_MCP", "1") in ("0", "false", "no"):  # turned off for this process
+            servers = []
+        if servers:
+            from agentic_os import mcp_servers
+            mcp_cfg = cfg.get("mcp") or {}
+            got = mcp_servers.tools_for(servers, mcp_cfg, workspace or Path(path).parent / "output" / "mcp",
+                                        taken={_tool_name(t) for t in tools},
+                                        report=lambda text: _emit({"type": "status", "text": text}))
+            if got:
+                tools += got
+                instructions += "\n\nYour MCP tools (they run in the project sandbox, with network): " + "; ".join(
+                    f"{n}: {mcp_servers.spec(n, mcp_cfg[n]).get('about', n)}" for n in servers) + "."
         if workspace:
             tools += lead_file_tools if key in leads else file_tools
             instructions += "\n\n" + WORKSPACE_NOTE

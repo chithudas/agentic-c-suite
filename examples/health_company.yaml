@@ -10,6 +10,14 @@ workspace: output/{project}
 # Default stack for code: Python FastAPI + SQLite backend, plain HTML/CSS/JS frontend, pytest.
 # Nothing here is medical or legal advice: clinical and regulatory outputs are drafts for qualified review.
 
+# MCP servers (agentic_os/mcp_servers.py): tools from outside the app, run in the project sandbox with the network on.
+# Roles list the ones they use with `mcp: [...]`. github needs GITHUB_TOKEN; add your own with command: or url:.
+mcp:
+  context7: true          # live, version-specific library docs
+  fetch: true             # read web pages
+  playwright: true        # drive a browser: test the app like a user
+  chrome-devtools: true   # Lighthouse, performance traces, console and network
+
 roles:
   ceo:
     name: CEAO
@@ -89,6 +97,7 @@ roles:
     department: Product
     role: Product Manager
     skills: [domain-modeling, research, prototype, spec-driven-development, customer-research, onboarding, pricing]
+    mcp: [fetch]
     instructions: |
       Read clinical/, admin/, revenue/ and pharmacy/ files. Save product/requirements.md: personas
       (patient, nurse, front desk, billing specialist, pharmacy buyer), user stories for follow-up,
@@ -101,6 +110,7 @@ roles:
     department: Product
     role: UX Designer
     skills: [ui-ux-design, design-md, accessibility-audit, prototype, design-taste, interface-copywriting, ui-ux-intelligence, design-polish, signup, onboarding]
+    mcp: [playwright]
     instructions: |
       Read product/requirements.md and clinical/content-guidelines.md. Save product/user-flows.md
       and product/wireframes.md (patient reminder view, clinic worklist, escalation screen), with
@@ -112,6 +122,7 @@ roles:
     department: Engineering
     role: Chief Technology Agentic Officer
     skills: [writing-plans, codebase-design, ai-code-review-triage, receiving-code-review, plan-review, spec-driven-development, planning-and-task-breakdown, minimal-code-review, doubt-driven-development, context-engineering, change-impact, codebase-onboarding]
+    mcp: [context7, fetch]
     goal: Ship working, tested, documented code for version 1
     min_tier: complex
     manages: [backend_dev, frontend_dev, integration_engineer, qa_engineer, tech_writer]
@@ -127,6 +138,7 @@ roles:
     department: Engineering
     role: Backend Developer
     skills: [test-driven-development, systematic-debugging, verification-before-completion, api-contract-testing, requesting-code-review, receiving-code-review, minimal-code, incremental-implementation, api-and-interface-design, security-and-hardening, performance-optimization, observability-and-instrumentation, code-simplification, source-driven-development, mcp-builder, deprecation-and-migration, fastapi-patterns, python-patterns, python-testing, postgres-patterns, database-migrations, error-handling, rust-patterns]
+    mcp: [context7, fetch]
     instructions: |
       Read docs/architecture.md. Write backend/app.py (FastAPI, every endpoint, validation, an audit
       log entry for every read and change of patient data), backend/db.py (SQLite, parameterised SQL)
@@ -137,6 +149,7 @@ roles:
     department: Engineering
     role: Health Integration Engineer (HL7 FHIR)
     skills: [api-contract-testing, systematic-debugging, verification-before-completion, healthcare-emr-patterns]
+    mcp: [context7, fetch]
     tools: [web_search]
     instructions: |
       Read docs/architecture.md. Save docs/fhir-mapping.md (which FHIR resources map to our data:
@@ -148,6 +161,7 @@ roles:
     department: Engineering
     role: Frontend Developer
     skills: [design-md, javascript-animation, systematic-debugging, verification-before-completion, accessibility-audit, requesting-code-review, receiving-code-review, design-taste, frontend-design, frontend-ui-engineering, design-polish, ui-ux-intelligence, minimal-code, incremental-implementation, webapp-testing, performance-optimization, react-patterns, react-testing, react-performance, typescript-patterns, vite-patterns, nextjs-turbopack]
+    mcp: [context7, playwright]
     instructions: |
       Read docs/architecture.md and product/wireframes.md. Write frontend/index.html, frontend/app.js
       and frontend/style.css: patient view and clinic worklist, accessible and readable on phones.
@@ -158,6 +172,7 @@ roles:
     department: Engineering
     role: QA Engineer
     skills: [verification-before-completion, api-contract-testing, test-strategy, webapp-testing, e2e-testing, python-testing, react-testing, rust-testing]
+    mcp: [playwright, chrome-devtools]
     instructions: |
       Read product/requirements.md, clinical/hazard-log.md and all code. Save tests/test_api.py
       (pytest with TestClient: every acceptance criterion and every hazard marked must-test) and
@@ -189,6 +204,7 @@ roles:
     department: Security & Privacy
     role: Application Security Engineer
     skills: [security-review, systematic-debugging, security-audit, security-and-hardening]
+    mcp: [fetch]
     min_tier: standard
     instructions: |
       Read docs/architecture.md and all code. Save security/security-review.md: threat model,
@@ -265,6 +281,7 @@ roles:
     department: Growth
     role: Chief Marketing Agentic Officer
     skills: [marketing-plan, product-marketing, launch, pricing, launch-film-studio]
+    mcp: [fetch]
     goal: Get the product into clinics
     manages: [marketing_manager, partnerships_manager]
     instructions: |
@@ -276,6 +293,7 @@ roles:
     department: Growth
     role: Marketing Manager
     skills: [javascript-animation, soundtrack, content-strategy, seo, interface-copywriting, copywriting, copy-editing, cro, seo-audit, ai-seo, emails, social, ads, ad-creative, ab-testing, analytics, lead-magnets, marketing-ideas, marketing-psychology, launch-film, theme-factory]
+    mcp: [fetch]
     instructions: |
       Read marketing/positioning.md. Save marketing/launch-plan.md (channels, health-tech events,
       budget, KPIs; no unproven health claims) and marketing/website-copy.md.
