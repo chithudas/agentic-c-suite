@@ -82,6 +82,8 @@ instructions and the files they save, skills from the catalog, MCP servers where
 the design (one top role, every team member exists, no loops, everyone reachable, a department and instructions for
 each role) and sends any problems back to be fixed. Skills or servers that don't exist are dropped.
 
+![Super team page: type an idea, the designer works (and fixes a problem it finds), then the team appears as cards for review, with the CEAO's phases and one card per department, before Run this team](docs/super-team.gif)
+
 **You review it before anything runs.** The page shows the structure as cards: the company and its counts, the CEAO with
 the phases of the work, and one card per department with its head and specialists, their skills and MCP servers. Click
 anyone to read their full instructions. Then **Run this team**, **Redesign**, or **Open in main page** to adjust it with
