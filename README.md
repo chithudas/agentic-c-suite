@@ -92,6 +92,10 @@ For "a mobile and web app for independent dog groomers: booking, SMS reminders, 
 *GroomerFlow*: 28 roles across product, engineering (backend, mobile, web, QA), DevOps, security, legal and privacy,
 marketing, finance (with a billing-ops specialist) and HR.
 
+An example ships in the repo: `examples/agentflow-studio_team.yaml`, *AgentFlow Studio*, designed from the idea "a
+LangChain / LangGraph / LangSmith kind of app": 27 roles across product, engineering, security, legal, marketing,
+finance and HR. Open it from the company switcher, or review it on the Super team page.
+
 From the terminal: `agentic-os design "your idea"` saves the team; add `--run` to run it.
 
 ## Company models
@@ -109,6 +113,7 @@ department heads with their specialists. Every company has HR for hiring, payrol
 | **Communication company** (`communication_company.yaml`) | Mail ingestion and parsing, classification and routing, SPF/DKIM/DMARC deliverability, phishing review, plus the app | 28 |
 | Marketing agency (`agency.yaml`) | Strategy → research → copy → edit, as a simple pipeline | 4 |
 | Research crew (`agents.yaml`) | A researched write-up on any topic | 2 |
+| AgentFlow Studio (`agentflow-studio_team.yaml`) | A super team designed for an LLM-agent platform like LangChain / LangGraph / LangSmith | 27 |
 
 Pick one from the **company switcher** at the top of the app. A company model is a single YAML file, so you can
 build your own (see [Build your own team](#build-your-own-team)). ⭐ Star the repo and click **Watch → Custom →
