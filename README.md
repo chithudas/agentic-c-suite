@@ -49,7 +49,8 @@ Works with NVIDIA (free tier), Claude, OpenAI or any model you plug in.
 3. **Press Run:** the org chart lights up as work moves from desk to desk. Whoever is working gets a pulsing ring,
    the lines from a manager to its team flow while the team works, and parallel copies and new hires pop in as they
    join. Heads hire specialists when they need skills nobody on the team has. (Motion is off if your system asks for
-   reduced motion.)
+   reduced motion.) Opening a run with many rounds of changes jumps straight to where it is now: the saved history
+   loads behind a dimmed chart instead of replaying every old round on screen.
 4. **Review:** when the team is done, QA checks everything and the result waits for you. Approve it, or send it back
    with changes. Read, edit and download every file the team wrote.
 

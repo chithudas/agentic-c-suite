@@ -412,7 +412,7 @@ def make_handler(yaml_path, store=None, gateway=None):
             self.send_response(200)
             self.send_header("Content-Type", "application/x-ndjson")
             self.end_headers()  # HTTP/1.0: the stream ends when the connection closes
-            last, idle = after, 0.0
+            last, idle, caught_up = after, 0.0, False
             try:
                 while True:
                     status = store.get(run_id)["status"]  # read status before events, so none are missed
@@ -424,6 +424,10 @@ def make_handler(yaml_path, store=None, gateway=None):
                         self.wfile.flush()
                         idle = 0.0
                         continue
+                    if not caught_up:  # the saved history is all sent: the page draws once, at the latest state
+                        caught_up = True
+                        self.wfile.write(b'{"type": "caught_up"}\n')
+                        self.wfile.flush()
                     if status not in ACTIVE:
                         return
                     time.sleep(0.4)  # ponytail: polling the db; a condition variable if this ever matters

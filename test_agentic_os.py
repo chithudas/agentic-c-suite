@@ -266,6 +266,8 @@ def follow(run_id, on_approval):
     evs = []
     for line in urllib.request.urlopen(f"{base}/stream?run={run_id}&after=0"):
         ev = json.loads(line)
+        if ev["type"] in ("caught_up", "ping"):  # stream control lines, not run events
+            continue
         evs.append(ev)
         if ev["type"] == "approval":
             on_approval(ev)
@@ -296,6 +298,8 @@ assert [e["approved"] for e in evs if e["type"] == "decision"] == [False, True]
 ceo_id = next(e for e in evs if e.get("agent") == "CEAO")["id"]
 assert next(e for e in evs if e["type"] == "model" and e["id"] == ceo_id)["model"] == "claude-opus-5-5"  # min_tier
 assert all("seq" in e and "ts" in e for e in evs)
+_lines = [json.loads(x) for x in urllib.request.urlopen(f"{base}/stream?run={run1}&after=0")]
+assert _lines[-1] == {"type": "caught_up"} and sum(x["type"] == "caught_up" for x in _lines) == 1  # history, then the marker
 # checkpoints: status, memory per agent, replay after the fact
 import base64
 from agentic_os import team_builder as _tb
