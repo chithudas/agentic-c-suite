@@ -46,8 +46,10 @@ Works with NVIDIA (free tier), Claude, OpenAI or any model you plug in.
 1. **Pick a company model:** a ready-made team with roles, departments and hand-offs already set up.
 2. **Type your idea:** one sentence is enough, such as *"a shared to-do list app for small teams"*. Attach a brief,
    a spec or mockups if you have them.
-3. **Press Run:** the org chart lights up as work moves from desk to desk. Heads hire specialists when they need
-   skills nobody on the team has.
+3. **Press Run:** the org chart lights up as work moves from desk to desk. Whoever is working gets a pulsing ring,
+   the lines from a manager to its team flow while the team works, and parallel copies and new hires pop in as they
+   join. Heads hire specialists when they need skills nobody on the team has. (Motion is off if your system asks for
+   reduced motion.)
 4. **Review:** when the team is done, QA checks everything and the result waits for you. Approve it, or send it back
    with changes. Read, edit and download every file the team wrote.
 
