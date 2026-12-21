@@ -1265,7 +1265,12 @@ async function decide(approved) {
   for (const b of ["apApprove", "apSend"]) $(b).disabled = true;
   const r = await fetch("/approve", { method: "POST", body: JSON.stringify({ run: currentRun, approved, feedback }) });
   for (const b of ["apApprove", "apSend"]) $(b).disabled = false;
-  if (!r.ok) { $("apErr").textContent = await r.text(); $("apForm").hidden = false; }
+  // close the bar as soon as the server takes the decision: don't wait for it to come back on the stream,
+  // which can stall behind a proxy on a page left open for hours (the stream's own "decision" event repeats this harmlessly)
+  if (r.ok) return onDecision({ approved });
+  const err = await r.text();
+  if (r.status === 409) { onDecision({ approved }); setStatus("That round was already decided (another tab?). Reload to see the latest.", "bad"); return; }
+  $("apErr").textContent = err; $("apForm").hidden = false;
 }
 function onDecision(ev) {
   awaiting = null; $("approvalBar").hidden = true; $("apFeedback").value = ""; document.title = "Agentic C-Suite";
