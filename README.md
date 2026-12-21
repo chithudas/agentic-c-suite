@@ -46,8 +46,10 @@ Works with NVIDIA (free tier), Claude, OpenAI or any model you plug in.
 1. **Pick a company model:** a ready-made team with roles, departments and hand-offs already set up.
 2. **Type your idea:** one sentence is enough, such as *"a shared to-do list app for small teams"*. Attach a brief,
    a spec or mockups if you have them.
-3. **Press Run:** the org chart lights up as work moves from desk to desk. Whoever is working gets a pulsing ring,
-   the lines from a manager to its team flow while the team works, and parallel copies and new hires pop in as they
+3. **Press Run:** the org chart lights up as work moves from desk to desk. A glowing comet flies from a manager to
+   whoever it hands work to, and back up with the result; finished work flashes green (✓ done), failures red, and a
+   new hire arrives in a burst of sparks. Whoever is working gets a pulsing ring, the CEAO's card shimmers while the
+   run goes, the lines from a manager to its team flow while the team works, and parallel copies pop in as they
    join. Heads hire specialists when they need skills nobody on the team has. (Motion is off if your system asks for
    reduced motion.) Opening a run with many rounds of changes jumps straight to where it is now: the saved history
    loads behind a dimmed chart instead of replaying every old round on screen.

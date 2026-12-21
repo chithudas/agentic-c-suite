@@ -202,6 +202,21 @@ input[type=password] { background: var(--panel); border: 1px solid var(--line); 
 .org.intro .dept { animation: orgRise .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.2s + var(--i, 0) * 60ms + var(--t0, 0ms)) }
 .org.intro .dept .onode { animation: orgFade .35s ease-out both; animation-delay: calc(.35s + var(--i, 0) * 60ms + var(--j, 0) * 30ms + var(--t0, 0ms)) }
 .org.loading { opacity: .35; transition: opacity .2s; pointer-events: none }
+/* Effects drawn over the chart (#orgFx sits outside it, so rebuilds don't cut them short) */
+#orgFx { position: fixed; inset: 0; pointer-events: none; z-index: 40; overflow: hidden }
+#orgFx .fx-dot { position: absolute; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff, var(--c) 55%); box-shadow: 0 0 14px 5px color-mix(in srgb, var(--c) 55%, transparent) }
+#orgFx .fx-dot.tail { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; opacity: .5; background: var(--c); box-shadow: none }
+#orgFx .fx-ring { position: absolute; border-radius: 12px; border: 2px solid var(--c) }
+#orgFx .fx-tag { position: absolute; font: 700 12px/1 Inter, system-ui, sans-serif; color: var(--c); white-space: nowrap }
+#orgFx .fx-spark { position: absolute; left: 0; top: 0; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 2px; background: var(--c) }
+.dept { transition: transform .2s ease, box-shadow .3s }
+.dept:hover { transform: translateY(-2px) }
+.org.live .onode.ceo { border-color: transparent;
+  background: linear-gradient(var(--panel), var(--panel)) padding-box,
+              linear-gradient(110deg, var(--accent), var(--accent2), var(--ok), var(--accent)) border-box;
+  background-size: 100% 100%, 300% 100%; animation: orgShimmer 4.8s linear infinite; animation-delay: var(--phase, 0s) }
+@keyframes orgShimmer { to { background-position: 0 0, 300% 0 } }
 .onode.pop { animation: orgPop .45s cubic-bezier(.3,1.5,.5,1) both }
 @keyframes orgDrop { from { opacity: 0; transform: translateY(-10px) scale(.96) } }
 @keyframes orgRise { from { opacity: 0; transform: translateY(14px) } }
@@ -505,6 +520,7 @@ dialog::backdrop { background: rgba(5,7,12,.6); backdrop-filter: blur(3px) }
     </section>
     <section class="view" id="orgView" role="tabpanel">
       <div class="org" id="org"></div>
+      <div id="orgFx" aria-hidden="true"></div>
     </section>
     <section class="view" id="tasksView" role="tabpanel" hidden>
       <div class="tasks" id="tasks"></div>
@@ -686,6 +702,9 @@ function onStart(ev) {
                by: taskById(ev.parent)?.agent || "You", parent: ev.parent,
                text: (ev.text || "").trim().split("\n")[0], status: "working", t: tsMs(ev), end: null });
   setStatus(`${ev.agent} working`, "run");
+  const boss = taskById(ev.parent)?.agent;
+  if (boss) fx(() => fly(boss, ev.agent, color(ev.department)));                    // work handed down
+  else fx(() => { const e = fxNode(ev.agent); return e ? ring(e, color(ev.department)) : []; });
   if (!$("activity").hidden && Date.now() - tsMs(ev) < 10000) card.scrollIntoView({ behavior: "smooth", block: "nearest" });  // live only, not replays
   renderAll();
 }
@@ -699,6 +718,9 @@ function onDone(ev) {
   c.answer.innerHTML = md(ev.text || "(no reply)");
   c.card.classList.remove("collapsed");
   const t = taskById(ev.id); if (t) { t.status = ev.error ? (/^Stopped/.test(ev.text || "") ? "stopped" : "failed") : "done"; t.end = tsMs(ev); }
+  if (t) fx(() => { const e = fxNode(t.agent); if (!e) return [];
+    const c = ev.error ? "var(--bad)" : "var(--ok)", boss = t.parent != null && taskById(t.parent)?.agent;
+    return [...ring(e, c), ...tag(e, ev.error ? "✕ failed" : "✓ done", c), ...(boss && !ev.error ? fly(t.agent, boss, "var(--ok)", true) : [])]; });  // result goes back up
   renderAll();
 }
 
@@ -744,7 +766,7 @@ function withExtras(n, cls = "") {  // a person, then their parallel copies
   return frag;
 }
 function onode(n, cls = "") {
-  const b = el("button", `onode ${cls}`); b.style.setProperty("--c", color(n.department));
+  const b = el("button", `onode ${cls}`); b.style.setProperty("--c", color(n.department)); b.dataset.name = n.name;
   const live = n.extra || inRun(n);
   if (!live) b.classList.add("excluded");
   const num = n.name.match(/^(.*) #(\d+)$/), ini = num ? initials(num[1]).slice(0, 2) + num[2] : initials(n.name);
@@ -756,6 +778,50 @@ function onode(n, cls = "") {
   b.onclick = () => jumpTo(n.name);
   return b;
 }
+// ---------- org chart effects: handoffs, results, finished work, hires (live events only, not replays) ----------
+const motionOK = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
+let fxLive = 0;
+function fxNode(name) {  // a person's node on screen; folded team members fall back to their manager's node
+  if (!name) return null;
+  const q = n => document.querySelector(`#org .onode[data-name="${CSS.escape(n)}"]`);
+  let e = q(name);
+  if (!e || !e.offsetParent) { const t = tasks.find(x => x.agent === name); const p = t && t.parent != null && taskById(t.parent); e = p ? q(p.agent) : null; }
+  return e && e.offsetParent ? e : null;
+}
+const center = e => { const r = e.querySelector(".avatar").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+function fx(make) {  // after the next draw (new people appear then), within a budget so bursts stay light
+  if (replaying || $("orgView").hidden || !motionOK() || fxLive > 24) return;
+  requestAnimationFrame(() => requestAnimationFrame(() => { const parts = make() || []; fxLive += parts.length;
+    parts.forEach(a => a.finished.finally(() => { a.effect.target.remove(); fxLive--; })); }));
+}
+function part(cls, c, css = {}) { const d = el("div", cls); d.style.setProperty("--c", c); Object.assign(d.style, css); $("orgFx").append(d); return d; }
+function fly(from, to, c, small) {  // a comet along an arc from one desk to another
+  const a = fxNode(from), b = fxNode(to); if (!a || !b || a === b) return [];
+  const [x1, y1] = center(a), [x2, y2] = center(b), lift = Math.min(90, 30 + Math.hypot(x2 - x1, y2 - y1) / 6);
+  const mx = (x1 + x2) / 2, my = Math.min(y1, y2) - lift, dur = small ? 650 : 850;
+  const path = [[x1, y1], [mx, my], [x2, y2]].map(([x, y], i) => ({ transform: `translate(${x}px,${y}px) scale(${i === 1 ? 1.25 : 1})`, opacity: i === 2 ? .2 : 1 }));
+  const out = [0, 55, 110, 165].map((delay, i) => { const d = part(i ? "fx-dot tail" : "fx-dot", c, small ? { width: "9px", height: "9px", margin: "-4.5px 0 0 -4.5px" } : {});
+    if (i) d.style.opacity = String(.55 - i * .12);
+    return d.animate(path, { duration: dur, delay, easing: "cubic-bezier(.45,0,.25,1)", fill: "both" }); });
+  out.push(...ring(b, c, dur));
+  return out;
+}
+function ring(e, c, delay = 0) {  // a ripple where something lands
+  const r = e.querySelector(".avatar").getBoundingClientRect(), d = part("fx-ring", c, { left: `${r.left - 2}px`, top: `${r.top - 2}px`, width: `${r.width}px`, height: `${r.height}px` });
+  return [d.animate([{ transform: "scale(1)", opacity: .9 }, { transform: "scale(1.9)", opacity: 0 }], { duration: 650, delay, easing: "ease-out", fill: "both" })];
+}
+function tag(e, text, c) {  // a word that floats up off a node
+  const r = e.getBoundingClientRect(), d = part("fx-tag", c, { left: `${r.right - 70}px`, top: `${r.top + 4}px` }); d.textContent = text;
+  return [d.animate([{ transform: "translateY(4px)", opacity: 0 }, { opacity: 1, offset: .25 }, { transform: "translateY(-22px)", opacity: 0 }], { duration: 1300, easing: "ease-out", fill: "both" })];
+}
+function sparks(e, c) {  // a burst for someone new
+  const [x, y] = center(e);
+  return [...Array(10)].map((_, i) => { const ang = i / 10 * Math.PI * 2, dist = 26 + (i % 3) * 8;
+    return part("fx-spark", i % 2 ? c : "var(--warn)").animate([{ transform: `translate(${x}px,${y}px) scale(1)`, opacity: 1 },
+      { transform: `translate(${x + Math.cos(ang) * dist}px,${y + Math.sin(ang) * dist}px) scale(.3) rotate(120deg)`, opacity: 0 }],
+      { duration: 800, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" }); });
+}
+const fxColor = name => { const n = nodeByName(name) || personNode(name); return color(n?.department); };
 let orgIntro = true, introAt = -1e9, seenNodes = null;  // orgIntro: start the entrance on the next visible render
 const ACTIVE = new Set(["working", "waiting", "approval"]);
 function renderOrg() {
@@ -769,6 +835,7 @@ function renderOrg() {
   }
   const intro = now - introAt < 2000;  // the entrance; a rebuild part-way through carries on from the same point
   box.classList.toggle("intro", intro);
+  box.classList.toggle("live", running);
   box.style.setProperty("--t0", `-${Math.round(now - introAt)}ms`);
   box.style.setProperty("--phase", `-${Math.round(now % 1600)}ms`);  // loops stay in step across rebuilds
   const busy = n => ACTIVE.has(state(n).s);
@@ -1342,6 +1409,7 @@ function handle(ev) {
     if (!hires.some(h => h.name === ev.name)) hires.push({ name: ev.name, role: ev.role, manager: ev.manager, t: tsMs(ev) });
     divider(`${ev.hired_by || "HR"} hired ${ev.name} (${ev.role}) for ${ev.manager}`);
     setStatus(`New team member: ${ev.name} joins ${ev.manager}'s team`, "run");
+    renderAll(); fx(() => { const e = fxNode(ev.name) || fxNode(ev.manager); return e ? [...sparks(e, fxColor(ev.manager)), ...tag(e, "★ hired", "var(--warn)")] : []; });
   }
   else if (ev.type === "stopping") setStatus("Stopping after the current model call…", "run");
   else if (["stopped", "interrupted", "error"].includes(ev.type)) {
