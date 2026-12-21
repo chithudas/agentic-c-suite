@@ -324,6 +324,8 @@ try:
     assert any(t["file"] == _st["file"] for t in _st["config"]["teams"])  # joins the company switcher
     _page = urllib.request.urlopen(base + "/super").read().decode()
     assert "Design the team" in _page and "__CONFIG__" not in _page  # its own page
+    _main = urllib.request.urlopen(base + "/").read().decode()
+    assert "orgRing" in _main and "--phase" in _main and "prefers-reduced-motion" in _main  # org chart motion, phase-locked
     assert any(x["file"] == _st["file"] for x in get_json("/supers"))  # listed for review again
     _rev = get_json(f"/team?file={_st['file']}")
     assert _rev["yaml"] and all("instructions" in r for r in _rev["config"]["setup"]["roles"])  # the cards show them

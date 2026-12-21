@@ -196,6 +196,36 @@ input[type=password] { background: var(--panel); border: 1px solid var(--line); 
 .orgbar button { font-size: 12px; padding: 4px 10px }
 .copies { margin: 0 0 2px 22px; padding-left: 10px; border-left: 1px dotted var(--line) }
 .copies .onode { padding: 4px 8px } .copies .avatar { width: 22px; height: 22px; font-size: 9px; opacity: .85 }
+/* Org chart motion. The chart is rebuilt on every update, so loops take their phase from a shared clock (--phase, set
+   per render) and don't restart; the entrance plays once per team (.intro) and new faces pop in once (.pop). */
+.org.intro .org-top { animation: orgDrop .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--t0, 0ms) }
+.org.intro .dept { animation: orgRise .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.2s + var(--i, 0) * 60ms + var(--t0, 0ms)) }
+.org.intro .dept .onode { animation: orgFade .35s ease-out both; animation-delay: calc(.35s + var(--i, 0) * 60ms + var(--j, 0) * 30ms + var(--t0, 0ms)) }
+.onode.pop { animation: orgPop .45s cubic-bezier(.3,1.5,.5,1) both }
+@keyframes orgDrop { from { opacity: 0; transform: translateY(-10px) scale(.96) } }
+@keyframes orgRise { from { opacity: 0; transform: translateY(14px) } }
+@keyframes orgFade { from { opacity: 0 } }
+@keyframes orgPop { from { opacity: 0; transform: scale(.85) } 60% { opacity: 1 } }
+.onode .avatar { position: relative }
+.onode.st-working .avatar::after, .onode.st-waiting .avatar::after, .onode.st-approval .avatar::after {
+  content: ""; position: absolute; inset: -3px; border-radius: 12px; border: 2px solid var(--c, var(--accent2)); pointer-events: none;
+  animation: orgRing 1.6s ease-out infinite; animation-delay: var(--phase, 0s) }
+.onode.st-waiting .avatar::after { border-style: dashed; animation-name: orgBreathe }
+.onode.st-approval .avatar::after { border-color: var(--warn) }
+@keyframes orgRing { 0% { opacity: .9; transform: scale(1) } 100% { opacity: 0; transform: scale(1.35) } }
+@keyframes orgBreathe { 0%, 100% { opacity: .25 } 50% { opacity: .9 } }
+.onode.st-done .avatar { animation: none }
+/* connectors: dashes flow from manager to team while the team works */
+.org-top.flow::after { border-left: 0; width: 2px; margin-left: -.5px; background: linear-gradient(var(--accent2) 50%, transparent 0) 0 0 / 2px 8px repeat-y;
+  animation: orgFlowY .8s linear infinite; animation-delay: var(--phase, 0s) }
+.org-depts.flow { border-top-color: transparent; background: linear-gradient(90deg, var(--accent2) 50%, transparent 0) 0 0 / 8px 2px repeat-x;
+  background-origin: border-box; animation: orgFlowX .8s linear infinite; animation-delay: var(--phase, 0s) }
+.team.flow { border-left-color: transparent; background: linear-gradient(var(--c) 50%, transparent 0) 0 0 / 2px 8px repeat-y;
+  background-origin: border-box; animation: orgFlowY .8s linear infinite; animation-delay: var(--phase, 0s) }
+.dept.busy { box-shadow: var(--shadow), 0 0 0 1px color-mix(in srgb, var(--c) 35%, transparent), 0 6px 22px color-mix(in srgb, var(--c) 18%, transparent);
+  transition: box-shadow .4s }
+@keyframes orgFlowY { to { background-position: 0 8px } }
+@keyframes orgFlowX { to { background-position: 8px 0 } }
 .onode .kind { font-size: 10px; color: var(--faint); text-transform: uppercase; letter-spacing: .05em }
 .astats { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-bottom: 16px }
 .astat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px }
@@ -611,6 +641,7 @@ document.querySelectorAll(".tab").forEach(t => t.onclick = () => showTab(t.datas
 function showTab(id) {
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.view === id));
   document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== id);
+  if (id === "orgView") { orgIntro = true; renderOrg(); }  // the entrance each time you open the tab
   if (id === "tasksView") renderTasks();
   if (id === "agentsView") renderAgents();
   if (id === "workflowView") { renderWorkflow(); refreshMcpStatus(); }
@@ -619,6 +650,7 @@ function showTab(id) {
 }
 function applyConfig(c) {
   depts = c.departments || []; CFG.team = c.team || {}; if (c.setup) CFG.setup = c.setup; selected = new Set(depts); org = c.org || { top: null, nodes: [] };
+  orgIntro = true; seenNodes = null;  // a new team: play the entrance again
   document.querySelectorAll(".company").forEach(e => e.hidden = !depts.length);
   $("projectField").hidden = !c.has_workspace;
   renderDepts();
@@ -717,28 +749,43 @@ function onode(n, cls = "") {
   const num = n.name.match(/^(.*) #(\d+)$/), ini = num ? initials(num[1]).slice(0, 2) + num[2] : initials(n.name);
   b.innerHTML = `<div class="avatar">${esc(ini)}</div><div class="who"><div class="n">${esc(n.name)}</div><div class="r">${esc(n.role)}</div>${n.extra === "hired" ? `<div class="kind">hired this run</div>` : ""}</div>`;
   if (pay[n.name]) b.querySelector(".who").append(el("div", "tok", `${fmtTok(pay[n.name])} tokens`));
-  if (live) b.append(chip(state(n.name)));
+  if (live) { const st = state(n.name); b.classList.add(`st-${st.s}`); b.append(chip(st)); }
+  if (seenNodes && !seenNodes.has(n.name)) { seenNodes.add(n.name); if (performance.now() - introAt > 2000) b.classList.add("pop"); }
   b.setAttribute("aria-label", `${n.name}, ${live ? state(n.name).label : "not in this run"}${pay[n.name] ? `, ${pay[n.name]} tokens` : ""}`);
   b.onclick = () => jumpTo(n.name);
   return b;
 }
+let orgIntro = true, introAt = -1e9, seenNodes = null;  // orgIntro: start the entrance on the next visible render
+const ACTIVE = new Set(["working", "waiting", "approval"]);
 function renderOrg() {
   const box = $("org"); box.replaceChildren();
   if (!org.nodes.length) { box.append(el("div", "empty", "This YAML has no roles.")); return; }
+  const now = performance.now();
+  if (orgIntro && !$("orgView").hidden) {
+    orgIntro = false; introAt = now; seenNodes = new Set();
+    setTimeout(() => { if (performance.now() - introAt >= 2000) box.classList.remove("intro"); }, 2050);  // finished: drop it
+  }
+  const intro = now - introAt < 2000;  // the entrance; a rebuild part-way through carries on from the same point
+  box.classList.toggle("intro", intro);
+  box.style.setProperty("--t0", `-${Math.round(now - introAt)}ms`);
+  box.style.setProperty("--phase", `-${Math.round(now % 1600)}ms`);  // loops stay in step across rebuilds
+  const busy = n => ACTIVE.has(state(n).s);
   const top = org.top && nodeBy(org.top);
   if (tasks.some(t => t.parent != null)) {
     const bar = el("div", "orgbar"), a = el("button", "ghost", "Open all teams"), z = el("button", "ghost", "Fold all teams");
     a.onclick = () => foldAll(true); z.onclick = () => foldAll(false); bar.append(a, z); box.append(bar);
   }
-  if (top) { const t = el("div", "org-top"); t.append(withExtras(top, "ceo")); box.append(t); }
+  if (top) { const t = el("div", "org-top"); t.append(withExtras(top, "ceo")); box.append(t); if (running && tasks.some(x => x.status === "working")) t.classList.add("flow"); }
   const placed = new Set();
   const hiresFor = n => hires.filter(h => h.manager === n.name || copyRe(n.name).test(h.manager)).map(h => (placed.add(h.name), hireNode(h)));
   const grid = el("div", "org-depts"); if (!top) grid.style.borderTop = "0";
+  if (top && running && tasks.some(x => x.status === "working")) grid.classList.add("flow");
   const groups = top ? depts : ["Team"];
-  for (const d of groups) {
+  for (const [i, d] of groups.entries()) {
     const heads = top ? org.nodes.filter(n => n.department === d && n.boss === org.top) : org.nodes;
     const members = top ? org.nodes.filter(n => n.department === d) : org.nodes;
-    const card = el("div", "dept"); card.style.setProperty("--c", color(top ? d : null));
+    const card = el("div", "dept"); card.style.setProperty("--c", color(top ? d : null)); card.style.setProperty("--i", i);
+    if (members.some(m => busy(m.name) || copiesOf(m).some(c => busy(c.name)))) card.classList.add("busy");
     if (top && !selected.has(d)) card.classList.add("off");
     const extras = members.flatMap(copiesOf).length + hires.filter(h => members.some(m => m.name === h.manager)).length;
     const counts = members.filter(inRun).length;
@@ -749,6 +796,7 @@ function renderOrg() {
       card.append(teamGroup(h, [...h.manages.map(nodeBy).filter(Boolean), ...hiresFor(h)]));
       copiesOf(h).forEach(c => card.append(teamGroup(c, [])));
     }
+    card.querySelectorAll(".onode").forEach((o, j) => o.style.setProperty("--j", Math.min(j, 12)));
     grid.append(card);
   }
   const rest = hires.filter(h => !placed.has(h.name));
@@ -757,6 +805,8 @@ function renderOrg() {
     rest.forEach(h => card.append(withExtras(hireNode(h)))); grid.append(card);
   }
   box.append(grid);
+  if (!seenNodes) seenNodes = new Set();
+  box.querySelectorAll(".onode .n").forEach(e => seenNodes.add(e.textContent));
 }
 
 // A manager (a head, or a copy of one) that folds open to the people who took tasks from it, with how many.
@@ -786,6 +836,7 @@ function teamGroup(mgr, yamlTeam) {
   const tog = el("button", "tog", `<span class="chev">${open ? "▾" : "▸"}</span>${worked.size ? `${worked.size} agent${worked.size > 1 ? "s" : ""} · ${nWork} task${nWork > 1 ? "s" : ""}` : `${people.length} in team`}${[...worked.keys()].some(n => active(state(n))) ? ` · <b>${[...worked.keys()].filter(n => active(state(n))).length} working</b>` : ""}`);
   tog.setAttribute("aria-expanded", open); tog.title = open ? "Fold this team" : `Show who worked for ${mgr.name}`;
   const team = el("div", "team"); team.hidden = !open;
+  if ([...worked.keys()].some(n => active(state(n)))) team.classList.add("flow");
   for (const p of people) {
     const b = onode(p), n = worked.get(p.name);
     if (n) b.querySelector(".who").append(el("div", "kind", `${n} task${n > 1 ? "s" : ""} from ${esc(mgr.name)}`));
