@@ -201,6 +201,7 @@ input[type=password] { background: var(--panel); border: 1px solid var(--line); 
 .org.intro .org-top { animation: orgDrop .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--t0, 0ms) }
 .org.intro .dept { animation: orgRise .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.2s + var(--i, 0) * 60ms + var(--t0, 0ms)) }
 .org.intro .dept .onode { animation: orgFade .35s ease-out both; animation-delay: calc(.35s + var(--i, 0) * 60ms + var(--j, 0) * 30ms + var(--t0, 0ms)) }
+.org.loading { opacity: .35; transition: opacity .2s; pointer-events: none }
 .onode.pop { animation: orgPop .45s cubic-bezier(.3,1.5,.5,1) both }
 @keyframes orgDrop { from { opacity: 0; transform: translateY(-10px) scale(.96) } }
 @keyframes orgRise { from { opacity: 0; transform: translateY(14px) } }
@@ -758,6 +759,7 @@ function onode(n, cls = "") {
 let orgIntro = true, introAt = -1e9, seenNodes = null;  // orgIntro: start the entrance on the next visible render
 const ACTIVE = new Set(["working", "waiting", "approval"]);
 function renderOrg() {
+  if (replaying) return;  // drawn once the saved history is in (caughtUp)
   const box = $("org"); box.replaceChildren();
   if (!org.nodes.length) { box.append(el("div", "empty", "This YAML has no roles.")); return; }
   const now = performance.now();
@@ -1156,7 +1158,14 @@ function renderWorkflow() {
   }
   mt.append(mb); const mw = el("div", "awrap"); mw.append(mt); box.append(mw);
 }
-function renderAll() { if (renderQueued) return; renderQueued = true; requestAnimationFrame(() => { renderQueued = false; renderNow(); }); }
+// While a run's saved history streams in, nothing is drawn: the page would replay every old round on screen first.
+let replaying = false, replayTimer = null;
+function renderAll() { if (replaying || renderQueued) return; renderQueued = true; requestAnimationFrame(() => { renderQueued = false; if (!replaying) renderNow(); }); }
+function caughtUp() {
+  if (!replaying) return;
+  replaying = false; clearTimeout(replayTimer); $("org").classList.remove("loading");
+  orgIntro = true; renderAll();  // the latest state, with the entrance
+}
 function jumpTo(name, id) {
   const t = id ? taskById(id) : tasks.filter(x => x.agent === name).pop();
   if (!t || !cards[t.id]) return;
@@ -1307,6 +1316,8 @@ function failCard(text) {
   $("summaryBody").replaceChildren(c);
 }
 function handle(ev) {
+  if (ev.type === "caught_up") return caughtUp();
+  if (replaying) { clearTimeout(replayTimer); replayTimer = setTimeout(caughtUp, 1200); }  // a long pause also means caught up (servers without the marker)
   if (ev.type === "ping") return;
   if (ev.ts) { firstTs = firstTs || ev.ts * 1000; lastTs = ev.ts * 1000; }
   if (ev.type === "start") onStart(ev);
@@ -1348,6 +1359,7 @@ function handle(ev) {
   }
 }
 async function attach(runId) {
+  replaying = true; $("org").classList.add("loading");  // hold drawing until the saved history is in
   resetView(); currentRun = runId;
   fetch(`/setup?run=${encodeURIComponent(runId)}`).then(r => r.ok ? r.json() : (runSetupMissing = true, null))
     .then(s => { runSetup = s; renderAll(); }).catch(() => { runSetupMissing = true; renderAll(); });
@@ -1355,6 +1367,7 @@ async function attach(runId) {
   if (meta?.options?.project && CFG.has_workspace) { $("project").value = meta.options.project; }
   const live = ["running", "awaiting_approval"].includes(meta?.status);
   setRunning(live); showTab("orgView"); setStatus(live ? "Following run" : "Replaying saved run", "run"); renderAll();
+  clearTimeout(replayTimer); replayTimer = setTimeout(caughtUp, 1500);  // no events at all
   clearInterval(timer);
   timer = setInterval(() => {
     if (firstTs) $("sTime").textContent = fmtTime(((runActive ? Date.now() : lastTs) - firstTs) / 1000);
@@ -1374,7 +1387,7 @@ async function attach(runId) {
       }
     }
   } catch (e) { failCard("**Lost the connection to the run.** " + String(e.message || e) + "\n\nThe run keeps going on the server; reload the page to follow it again."); }
-  clearInterval(timer);
+  caughtUp(); clearInterval(timer);
   if (firstTs && lastTs) $("sTime").textContent = fmtTime((lastTs - firstTs) / 1000);
   setRunning(false); await refreshRuns(); loadFiles(); renderAll(); renderTasks(); refreshProjects();
 }
