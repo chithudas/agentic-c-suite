@@ -438,6 +438,7 @@ sequenceDiagram
 
 - **Request changes** as many rounds as you like. The CEAO splits the changes by owner and hands each one to the
   team that does the work, hiring through HR when a change needs new skills.
+  The approval bar closes as soon as the server takes your decision, even on a page left open for hours.
 - **Safe to walk away.** A result waiting for approval survives restarts; **Resume** brings it back.
 - **See what's at work.** The **Workflow** tab shows how the work flows (CEAO → heads → specialists → QA → you) with
   the current stage lit, and every agent, skill and MCP server: what's assigned, what's been used this run, and what's
