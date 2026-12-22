@@ -970,8 +970,72 @@ header { min-width: 0 } header .pill { max-width: 220px; overflow: hidden; text-
 .pcard .h { flex-wrap: wrap; gap: 6px } .filechips { flex-wrap: wrap } .card .why, .card .sub, .card .prompt { overflow-wrap: anywhere; min-width: 0 }
 .fside { min-width: 0 } .fside .zip { max-width: 100%; overflow: hidden; text-overflow: ellipsis }
 .ro-banner { position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%); z-index: 96; padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #1a1300; background: var(--warn); box-shadow: 0 10px 30px rgba(0,0,0,.4) }
+
+/* ---------- Task Command Center ---------- */
+.tk-views button { padding: 6px 11px }
+.tkk { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-top: 0 } .tkk .kpi { padding: 12px; gap: 10px } .tkk .kpi .ic { width: 36px; height: 36px; border-radius: 10px } .tkk .kpi .ic svg { width: 19px; height: 19px } .tkk .kpi .v { font-size: 23px } .tkk .kpi .l { font-size: 12px }
+.tkk .kpi.sel { border-color: color-mix(in srgb, var(--c) 70%, var(--line)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent), 0 10px 30px color-mix(in srgb, var(--c) 20%, transparent) }
+.tk-pills { position: relative; display: flex; gap: 4px; flex-wrap: wrap; margin: 14px 0 0; padding: 4px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); width: max-content; max-width: 100% }
+.tk-pills button { position: relative; z-index: 1; border: 0; background: none; color: var(--mute); font-weight: 600; font-size: 13px; padding: 7px 12px; border-radius: 9px; cursor: pointer; transition: color .2s }
+.tk-pills button[aria-pressed=true] { color: #fff } .tk-pills button b { font-weight: 700; margin-left: 4px; opacity: .8; font-variant-numeric: tabular-nums }
+.tk-ind { position: absolute; z-index: 0; top: 4px; height: calc(100% - 8px); border-radius: 9px; background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 55%, var(--accent))); box-shadow: 0 4px 16px color-mix(in srgb, var(--primary) 40%, transparent); transition: left .3s var(--ease), width .3s var(--ease) }
+.tk-bar { margin-top: 10px } .tk-ops { display: flex; gap: 6px; flex-wrap: wrap }
+.tk-body { animation: fadeIn .2s ease both } .tk-body.swap { animation: viewIn .32s var(--ease) both }
+@keyframes viewIn { from { opacity: 0; transform: translateY(8px) scale(.995) } to { opacity: 1; transform: none } }
+.tk-note { font-size: 12px; color: var(--faint); margin: 6px 2px 8px }
+/* table */
+.otable td.tt { max-width: 380px; white-space: normal } .otable td.tt b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 600 } .otable td.tt small { color: var(--faint); font-size: 11px }
+.pbar { position: relative; width: 120px; height: 8px; border-radius: 6px; background: var(--panel2); overflow: hidden } .pbar i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--ok), color-mix(in srgb, var(--ok) 60%, var(--accent2))); transition: width .6s var(--ease) }
+.pbar.run i { background: linear-gradient(90deg, var(--accent2), var(--primary)); } .pbar.run::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent); transform: translateX(-100%); animation: indet 1.5s ease-in-out infinite }
+.pbar.ind i { width: 40% !important; background: linear-gradient(90deg, transparent, var(--accent2), transparent); animation: indet 1.4s ease-in-out infinite } .pbar.bad i { background: var(--bad) } .pbar.stop i { background: var(--warn) }
+.ptxt { font-size: 11px; color: var(--mute); margin-top: 3px; font-variant-numeric: tabular-nums }
+.otable tr.ok-pop td:nth-child(6) .st-chip { animation: chipPop .6s var(--ease) } .otable tr.bad-shake { animation: badFlash 1.4s ease, shake .45s ease }
+@keyframes chipPop { 0% { transform: scale(1) } 40% { transform: scale(1.25); box-shadow: 0 0 16px var(--ok) } 100% { transform: scale(1) } }
+@keyframes shake { 0%, 100% { transform: translateX(0) } 20% { transform: translateX(-5px) } 40% { transform: translateX(5px) } 60% { transform: translateX(-3px) } 80% { transform: translateX(3px) } }
+.tkc.intro .otable tbody tr { animation: rise .25s var(--ease) both; animation-delay: calc(var(--t0, 0ms) + var(--k, 0) * 22ms) }
+/* kanban */
+.kb { display: grid; grid-template-columns: repeat(6, minmax(220px, 1fr)); gap: 12px; overflow-x: auto; padding-bottom: 8px; align-items: start }
+.kcol { border-radius: 14px; border: 1px solid var(--line); background: linear-gradient(180deg, color-mix(in srgb, var(--c) 10%, var(--panel)), var(--panel) 120px); padding: 10px; min-height: 160px; display: flex; flex-direction: column; gap: 8px }
+.kcol-h { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; padding: 2px 4px 6px; border-bottom: 2px solid color-mix(in srgb, var(--c) 60%, transparent) } .kcol-h span { margin-left: auto; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--c) 20%, transparent); color: var(--ink) }
+.kcol-h i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c) }
+.kcard { border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); padding: 10px; cursor: pointer; text-align: left; color: inherit; font: inherit; display: flex; flex-direction: column; gap: 7px; transition: transform .16s, border-color .16s, box-shadow .16s; will-change: transform }
+.kcard:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--cc) 55%, var(--line)); box-shadow: 0 10px 24px color-mix(in srgb, var(--cc) 18%, transparent) }
+.kcard b { font-size: 13px; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden }
+.kcard .km { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--mute) } .kcard .km .av { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; color: #fff; font-size: 9px; font-weight: 800; background: var(--cc) } .kcard .km span:last-child { margin-left: auto; white-space: nowrap }
+.kcard .pbar { width: 100%; height: 5px } .kcard.live { border-color: color-mix(in srgb, var(--accent2) 50%, var(--line)); box-shadow: 0 0 18px color-mix(in srgb, var(--accent2) 14%, transparent) }
+.kcard.ghost2 { border-style: dashed; background: none; cursor: default; opacity: .75 }
+.kmore { border: 0; background: none; color: var(--primary); font-weight: 700; font-size: 12px; cursor: pointer; padding: 4px }
+.tkc.intro .kcol { animation: rise .3s var(--ease) both; animation-delay: calc(var(--t0, 0ms) + var(--i) * 60ms) } .tkc.intro .kcard { animation: drop .28s var(--ease) both; animation-delay: calc(var(--t0, 0ms) + .15s + var(--i) * 60ms + var(--k, 0) * 30ms) }
+/* timeline */
+.tml { position: relative; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 12px 12px 16px; overflow: auto; max-height: calc(100vh - 380px); min-height: 260px }
+.tl-axis { position: sticky; top: -12px; z-index: 3; display: flex; justify-content: space-between; font-size: 11px; color: var(--faint); padding: 6px 0 8px 260px; background: var(--panel); border-bottom: 1px solid var(--line); margin-bottom: 6px }
+.tl-row { display: grid; grid-template-columns: 250px 1fr; gap: 10px; align-items: center; height: 26px; cursor: pointer; border-radius: 6px } .tl-row:hover { background: var(--panel2) }
+.tl-lbl { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: calc(var(--d) * 12px) } .tl-lbl small { color: var(--faint) } .tl-lbl .dl { color: var(--faint); margin-right: 4px }
+.tl-track { position: relative; height: 100% }
+.tl-bar { position: absolute; top: 7px; height: 12px; min-width: 3px; border-radius: 6px; background: var(--c); box-shadow: 0 0 10px color-mix(in srgb, var(--c) 40%, transparent); transform-origin: left }
+.tl-bar.run { background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 40%, transparent)); background-size: 200% 100%; animation: shine 1.4s linear infinite }
+.tl-bar.done::after { content: "✓"; position: absolute; right: -14px; top: -3px; font-size: 11px; color: var(--ok) } .tl-bar.failed::after { content: "✕"; position: absolute; right: -13px; top: -3px; font-size: 11px; color: var(--bad) }
+.tl-mark { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--warn); box-shadow: 0 0 8px var(--warn); z-index: 2; pointer-events: none } .tl-mark.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok) } .tl-mark.ch { background: var(--accent); box-shadow: 0 0 8px var(--accent) }
+.tl-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--mute); margin: 0 2px 8px } .tl-legend i { display: inline-block; width: 18px; height: 8px; border-radius: 4px; background: var(--c); margin-right: 5px; vertical-align: middle }
+.tkc.intro .tl-bar { animation: growX .5s var(--ease) both; animation-delay: calc(var(--t0, 0ms) + var(--k, 0) * 12ms) }
+.tkc.intro .tl-bar.run { animation: growX .5s var(--ease) both, shine 1.4s linear infinite; animation-delay: calc(var(--t0, 0ms) + var(--k, 0) * 12ms), 0s }
+/* insights */
+.ins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px } .ins .wide { grid-column: 1 / -1 }
+.ins-k { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px } .ins-k > div { padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: linear-gradient(160deg, var(--panel2), var(--panel)); text-align: center; animation: rise .3s var(--ease) both; animation-delay: calc(var(--k) * 60ms) }
+.ins-k b { display: block; font-size: 26px; font-weight: 800; background: linear-gradient(90deg, var(--ink), color-mix(in srgb, var(--c) 70%, var(--ink))); -webkit-background-clip: text; background-clip: text; color: transparent } .ins-k small { color: var(--mute) }
+.chart .l2 { fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: var(--len); stroke-dashoffset: var(--len); animation: draw 1.1s var(--ease) forwards; animation-delay: var(--dl, 0s) }
+.legend2 { display: flex; gap: 14px; font-size: 12px; color: var(--mute) } .legend2 i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 5px }
+/* create task dialog */
+.tk-dlg { border: 1px solid color-mix(in srgb, var(--primary) 40%, var(--line)); border-radius: 18px; background: var(--panel); color: var(--ink); padding: 0; width: min(520px, 94vw); box-shadow: 0 30px 80px rgba(0,0,0,.55) }
+.tk-dlg[open] { animation: dlgIn .25s var(--ease) both } .tk-dlg::backdrop { background: rgba(4,7,15,.6); backdrop-filter: blur(3px) }
+@keyframes dlgIn { from { opacity: 0; transform: translateY(14px) scale(.97) } to { opacity: 1; transform: none } }
+.tk-form { display: flex; flex-direction: column; gap: 8px; padding: 18px } .tk-form input, .tk-form select, .tk-form textarea { width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg2); color: var(--ink) }
+.tk-dh { display: flex; align-items: center; gap: 10px; margin-bottom: 4px } .tk-dh b { font-size: 17px } .tk-dh .spacer { flex: 1 }
+.tk-path { font-size: 12.5px; padding: 9px 11px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--c, var(--primary)) 45%, var(--line)); background: color-mix(in srgb, var(--c, var(--primary)) 9%, transparent) }
+.tk-da { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px }
+@media (max-width: 900px) { .ins, .ins-k { grid-template-columns: minmax(0, 1fr) } .tl-row { grid-template-columns: 130px 1fr } .tl-axis { padding-left: 140px } .tk-views { order: 3; width: 100% } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important } aside, .app, .tab, .boot-bar i, .donut circle, .adrawer, .ad-ring .fg { transition: none !important } .org-loader .neon { stroke-dashoffset: 0 }
-  .chart .line { stroke-dashoffset: 0 } .wf-check circle, .wf-check path { stroke-dashoffset: 0 } .wf-tl::after, .wi-ring .fg, .wi-bar i { transition: none !important } .chart .area { opacity: 1 } .cel-check circle, .cel-check path { stroke-dashoffset: 0 } .toast::after { display: none } }
+  .chart .line, .chart .l2 { stroke-dashoffset: 0 } .tk-ind, .pbar i { transition: none !important } .wf-check circle, .wf-check path { stroke-dashoffset: 0 } .wf-tl::after, .wi-ring .fg, .wi-bar i { transition: none !important } .chart .area { opacity: 1 } .cel-check circle, .cel-check path { stroke-dashoffset: 0 } .toast::after { display: none } }
 </style>
 </head>
 <body>
@@ -1158,9 +1222,23 @@ header { min-width: 0 } header .pill { max-width: 220px; overflow: hidden; text-
       <div class="org" id="org"></div>
       <div id="orgFx" aria-hidden="true"></div>
     </section>
-    <section class="view" id="tasksView" role="tabpanel" hidden>
-      <div class="ops-head pg-head"><div><h2>Tasks</h2><div class="hint">Every task in the open run: who gave it, who has it, and where it stands.</div></div><span class="spacer"></span></div>
-      <div class="tasks" id="tasks"></div>
+    <section class="view tkc" id="tasksView" role="tabpanel" hidden>
+      <div class="ops-head pg-head"><div><h2>Tasks</h2><div class="hint">Track and manage every task across your AI workforce</div></div><span class="spacer"></span>
+        <div class="modes tk-views" role="group" aria-label="Task view"><button data-tv="table" aria-pressed="true">▤ Table</button><button data-tv="kanban" aria-pressed="false">▦ Kanban</button><button data-tv="timeline" aria-pressed="false">☰ Timeline</button><button data-tv="insights" aria-pressed="false">◔ Insights</button></div>
+        <button class="run-btn sm" id="tkNewBtn">+ New Task</button></div>
+      <div class="kpis tkk" id="tkKpis"></div>
+      <div class="tk-pills" id="tkPills" role="group" aria-label="Status"><span class="tk-ind" id="tkInd" aria-hidden="true"></span></div>
+      <div class="ops-bar tk-bar">
+        <div class="search ops-q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="tkQ" type="search" placeholder="Search tasks and descriptions…" aria-label="Search tasks"></div>
+        <select id="tkAgent" aria-label="Agent"></select><select id="tkDept" aria-label="Department"></select><select id="tkProj" aria-label="Project"></select>
+        <select id="tkDate" aria-label="Started"><option value="">Any time</option><option value="3600000">Last hour</option><option value="86400000">Last 24 hours</option><option value="604800000">Last 7 days</option></select>
+        <select id="tkSort" aria-label="Sort"><option value="recent">Recent activity</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="long">Longest running</option></select>
+        <button class="ghost sm" id="tkReset">Reset</button><span class="spacer"></span>
+        <span class="tk-ops" id="tkOps"></span>
+      </div>
+      <div id="tkBody" class="tk-body"></div>
+      <div class="ops-pager" id="tkPager"></div>
+      <div class="tasks" id="tasks" hidden></div>
     </section>
     <section class="view" id="agentsView" role="tabpanel" hidden>
       <div class="ops-head"><div><h2>Agent Operations Center</h2><div class="hint" id="opsSub">Every agent in the open run, live from its events.</div></div><span class="spacer"></span>
@@ -1279,6 +1357,23 @@ header { min-width: 0 } header .pill { max-width: 220px; overflow: hidden; text-
 <div class="ro-banner" id="roBanner" hidden role="note">Read-only preview: you can look at everything, but nothing runs, stops, gets approved or saved here.</div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div class="atip" id="atip" role="tooltip" hidden></div>
+<div class="adrawer" id="tdrawer" role="complementary" aria-label="Task details" hidden>
+  <div class="ad-head"><div class="ad-av" id="tdAv"></div><div class="ad-who"><b id="tdTitle"></b><small id="tdSub"></small></div><span id="tdChip"></span><button class="ad-x" id="tdClose" aria-label="Close">×</button></div>
+  <div class="ad-tabs" role="tablist" id="tdTabs"><button role="tab" data-t="overview">Overview</button><button role="tab" data-t="timeline">Timeline</button><button role="tab" data-t="delegation">Delegation</button><button role="tab" data-t="traces">Traces</button><button role="tab" data-t="result">Result</button></div>
+  <div class="ad-body" id="tdBody"></div>
+  <div class="ad-foot" id="tdFoot"></div>
+</div>
+<dialog id="tkNew" class="tk-dlg" aria-labelledby="tkNewH">
+  <form method="dialog" class="tk-form" id="tkNewForm">
+    <div class="tk-dh"><span class="cw-ic" aria-hidden="true">＋</span><b id="tkNewH">Create new task</b><span class="spacer"></span><button type="button" class="ad-x" id="tkNewX" aria-label="Close">×</button></div>
+    <div class="tk-path" id="tkPath"></div>
+    <label class="label" for="tkTitle">Task title</label><input id="tkTitle" required maxlength="200" placeholder="e.g. Generate the Q4 sales report">
+    <label class="label" for="tkFor">Assign to</label><select id="tkFor"></select>
+    <label class="label" for="tkDesc">Description</label><textarea id="tkDesc" rows="5" placeholder="What should be done, and how will you know it's done?"></textarea>
+    <div class="hint" id="tkErr" role="status"></div>
+    <div class="tk-da"><button type="button" class="ghost" id="tkCancel">Cancel</button><button type="submit" class="run-btn sm" id="tkCreate">Create task</button></div>
+  </form>
+</dialog>
 <div class="adrawer" id="adrawer" role="complementary" aria-label="Agent details" hidden>
   <div class="ad-head"><div class="ad-av" id="adAv"></div><div class="ad-who"><b id="adName"></b><small id="adId"></small></div><span id="adChip"></span><button class="ad-x" id="adClose" aria-label="Close">×</button></div>
   <div class="ad-tabs" role="tablist" id="adTabs">
@@ -1382,7 +1477,7 @@ function showTab(id, force) {
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.view === id));
   document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== id);
   if (id === "orgView") { orgIntro = true; $("orgKpis").dataset.built = ""; renderOrg(); }  // the entrance each time you open the tab
-  if (id === "tasksView") renderTasks();
+  if (id === "tasksView") { tkIntro = true; tkSeen = null; $("tkKpis").dataset.built = ""; renderTasks(); }
   if (id === "agentsView") { $("opsMetrics").dataset.built = ""; renderAgents(); }
   if (id === "workflowView") { wfIntro = true; $("wfKpis").dataset.built = ""; renderWorkflow(); refreshMcpStatus(); requestAnimationFrame(() => $("wzFit").click()); }  // the whole map in view
   if (id === "settingsView") loadSettings();
@@ -1423,7 +1518,7 @@ function onStart(ev) {
   cards[ev.id] = { card, head, files, answer, kids, t: tsMs(ev) };
   // collapse the parent's body while its team works, so the tree stays readable
   if (cards[ev.parent]) cards[ev.parent].card.classList.add("collapsed");
-  tasks.push({ id: ev.id, agent: ev.agent, role: ev.role, department: ev.department,
+  tasks.push({ id: ev.id, agent: ev.agent, role: ev.role, department: ev.department, full: (ev.text || "").slice(0, 6000),
                by: taskById(ev.parent)?.agent || "You", parent: ev.parent,
                text: (ev.text || "").trim().split("\n")[0], status: "working", t: tsMs(ev), end: null });
   setStatus(`${ev.agent} working`, "run");
@@ -1442,7 +1537,7 @@ function onDone(ev) {
     : `<span class="dot" style="background:var(--ok)"></span>done · ${fmtTime(secs)}`;
   c.answer.innerHTML = md(ev.text || "(no reply)");
   c.card.classList.remove("collapsed");
-  const t = taskById(ev.id); if (t) { t.status = ev.error ? (/^Stopped/.test(ev.text || "") ? "stopped" : "failed") : "done"; t.end = tsMs(ev); if (QA_TASK.test(t.text || "")) t.result = (ev.text || "").slice(0, 6000); }
+  const t = taskById(ev.id); if (t) { t.status = ev.error ? (/^Stopped/.test(ev.text || "") ? "stopped" : "failed") : "done"; t.end = tsMs(ev); if (QA_TASK.test(t.text || "")) t.result = (ev.text || "").slice(0, 6000); t.answer = (ev.text || "").slice(0, 6000); }
   if (t) fx(() => { const e = fxNode(t.agent); if (!e) return [];
     const c = ev.error ? "var(--bad)" : "var(--ok)", boss = t.parent != null && taskById(t.parent)?.agent;
     return [...ring(e, c), ...tag(e, ev.error ? "✕ failed" : "✓ done", c), ...(boss && !ev.error ? fly(t.agent, boss, "var(--ok)", true) : [])]; });  // result goes back up
@@ -2404,38 +2499,304 @@ $("agPause").onclick = () => stopRun(currentRun);
 $("agResume").onclick = () => resume(currentRun);
 $("opsWorkforce").onclick = () => narrow.matches ? drawer(true) : (setupShown(true), $("topic").focus());
 $("opsCreateAgent").onclick = () => { $("editYaml").click(); toast("var(--primary)", "+", "Create an agent", "Add a role under roles: in the team file (name, role, department), then save. Or design a whole company with Super team.", "Super team", () => location.href = "/super", 9000); };
-function trow(o) {
-  const r = el("div", "trow"); r.style.setProperty("--c", color(o.department));
-  r.innerHTML = `<div class="avatar">${esc(initials(o.agent))}</div>
-    <div class="who"><div class="n">${esc(o.agent)}</div><div class="r">${esc(o.role || "")}</div></div>
-    <div class="desc" title="${esc(o.text || "")}">${esc(o.text || "")}</div>
-    <div class="by">${o.by ? "from " + esc(o.by) : ""}</div>`;
-  const m = el("span", `mbadge ${family(o.model)}${o.escalated ? " up" : ""}`, o.model ? esc(modelLabel(o)) : "");
-  if (o.reason) m.title = o.reason;
-  if (!o.model) m.style.visibility = "hidden";
-  r.append(m, chip(o.st)); r.onclick = o.click; return r;
+// ---------- Task Command Center ----------
+let tkView = localStorage.getItem("tkView") || "table", tkStat = "all", tkPage = 0, tkIntro = true, tkIntroAt = -1e9, tkPrev = new Map(), tkSeen = null, kbMore = {}, tkLastView = "";
+const TK_PER = 50;
+const TKS = { progress: ["In progress", "var(--accent2)"], waiting: ["Waiting for agent", "var(--primary)"], review: ["In review", "var(--ok)"], approval: ["Waiting for approval", "var(--warn)"],
+  done: ["Completed", "var(--ok)"], failed: ["Failed", "var(--bad)"], cancelled: ["Cancelled", "var(--warn)"] };
+function approvalTask() {  // the round's result: the last top-level task that isn't QA's check
+  if (!awaiting) return null; return [...tasks].reverse().find(t => t.parent == null && !QA_TASK.test(t.text || "")) || null;
+}
+function tkStatus(t, apT) {
+  if (apT && t === apT) return "approval";
+  if (t.status === "working") { if (QA_TASK.test(t.text || "")) return "review"; return tasks.some(c => c.parent === t.id && c.status === "working") ? "waiting" : "progress"; }
+  return t.status === "done" ? "done" : t.status === "failed" ? "failed" : "cancelled";
+}
+function tkProgress(t) {  // real progress: a manager's delegated tasks finished; a leaf is working or finished
+  const kids = tasks.filter(c => c.parent === t.id);
+  if (kids.length) { const fin = kids.filter(c => c.status !== "working").length; return { p: fin / kids.length, txt: `${fin}/${kids.length} delegated tasks finished` }; }
+  if (t.status === "working") return { p: null, txt: "working" };
+  return { p: t.status === "done" ? 1 : 0, txt: t.status === "done" ? "finished" : t.status };
+}
+const tkProject = () => (runsList.find(r => r.id === currentRun)?.options?.project) || (CFG.has_workspace ? projectName() : "—");
+function tkRows() {
+  const apT = approvalTask(), proj = tkProject();
+  return tasks.map(t => ({ t, st: tkStatus(t, apT), proj, prog: tkProgress(t), upd: t.end || (t.status === "working" ? Date.now() : t.t) }));
+}
+function pbarHtml(r) {
+  const { p, txt } = r.prog, cls = r.st === "failed" ? "bad" : r.st === "cancelled" ? "stop" : p == null ? "ind" : r.t.status === "working" ? "run" : "";
+  return `<div class="pbar ${cls}" title="${esc(txt)}"><i style="width:${p == null ? 40 : Math.round(p * 100)}%"></i></div><div class="ptxt">${p == null ? "working…" : Math.round(p * 100) + "%"}</div>`;
+}
+const stChip = st => chip({ s: { progress: "working", waiting: "waiting", review: "working", approval: "approval", done: "done", failed: "failed", cancelled: "stopped" }[st], label: TKS[st][0].toLowerCase(), n: 0 });
+function tkFiltered(rows) {
+  const q = $("tkQ").value.trim().toLowerCase(), ag = $("tkAgent").value, dp = $("tkDept").value, pj = $("tkProj").value, dt = +$("tkDate").value, now = Date.now();
+  const out = rows.filter(r => (tkStat === "all" || r.st === tkStat) && (!q || (r.t.full || r.t.text || "").toLowerCase().includes(q) || r.t.agent.toLowerCase().includes(q)) &&
+    (!ag || r.t.agent === ag) && (!dp || (r.t.department || "Leadership") === dp) && (!pj || r.proj === pj) && (!dt || now - r.t.t <= dt));
+  const so = $("tkSort").value;
+  out.sort((a, b) => so === "new" ? b.t.t - a.t.t : so === "old" ? a.t.t - b.t.t : so === "long" ? ((b.t.end || now) - b.t.t) - ((a.t.end || now) - a.t.t) : b.upd - a.upd);
+  return out;
 }
 function renderTasks() {
-  const box = $("tasks"); box.replaceChildren();
-  const now = Date.now(), dur = t => fmtTime(((t.end || now) - t.t) / 1000);
-  const groups = [
-    ["Waiting for you", awaiting ? [{ agent: awaiting.agent, role: "Final result", department: nodeByName(awaiting.agent)?.department,
-        text: `Round ${awaiting.round}: approve or request changes`, by: "", st: { s: "approval", label: "your approval" },
-        click: () => showTab("summary") }] : []],
-    ["In progress", tasks.filter(t => t.status === "working").map(t => ({ ...t, by: t.by,
-        st: { ...state(t.agent), label: `${state(t.agent).label} · ${dur(t)}`, n: 0 }, click: () => jumpTo(t.agent, t.id) }))],
-    ["Not started yet", runStarted ? inRunNodes().filter(n => !tasks.some(t => t.agent === n.name)).map(n => ({
-        agent: n.name, role: n.role, department: n.department, text: "Waiting to be handed work",
-        by: n.boss ? nodeBy(n.boss)?.name : "", st: { s: "queued", label: "not started" }, click: () => showTab("orgView") })) : []],
-    ["Done", tasks.filter(t => t.status !== "working").slice().reverse().map(t => ({ ...t,
-        st: { s: t.status, label: `${t.status} · ${dur(t)}` }, click: () => jumpTo(t.agent, t.id) }))],
-  ];
-  if (!runStarted) { box.append(el("div", "empty", "<div class='big'>No tasks yet</div>Press Run. Every hand-off between agents shows up here.")); return; }
-  for (const [title, rows] of groups) {
-    const g = el("section", "tgroup"); g.append(el("h3", "", `${title} <span>${rows.length}</span>`));
-    if (!rows.length) g.append(el("div", "tempty", "None"));
-    rows.forEach(o => g.append(trow(o))); box.append(g);
+  const view = $("tasksView"), now = performance.now();
+  if (tkIntro && !view.hidden) { tkIntro = false; tkIntroAt = now; setTimeout(() => view.classList.remove("intro"), 2200); }
+  view.classList.toggle("intro", now - tkIntroAt < 2000); view.style.setProperty("--t0", `-${Math.round(now - tkIntroAt)}ms`);
+  document.querySelectorAll("[data-tv]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tv === tkView)));
+  const body = $("tkBody");
+  if (tkView !== tkLastView) { body.classList.remove("swap"); void body.offsetWidth; body.classList.add("swap"); tkLastView = tkView; }
+  if (replaying) { body.replaceChildren(el("div", "ops-state", "<b>Loading the run's tasks…</b>")); return; }
+  const rows = tkRows(), cnt = k => rows.filter(r => r.st === k).length;
+  // KPI cards (click to filter)
+  const kp = $("tkKpis"), cards = [["all", "Total tasks", rows.length, "var(--primary)", '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>'],
+    ["progress", "In progress", cnt("progress"), "var(--accent2)", '<path d="M7 4l12 8-12 8z"/>'], ["waiting", "Waiting for agent", cnt("waiting") + cnt("review"), "var(--primary)", '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>'],
+    ["approval", "Waiting for approval", cnt("approval"), "var(--warn)", '<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17h.01"/>'], ["done", "Completed", cnt("done"), "var(--ok)", '<path d="M5 12l5 5 9-10"/>'],
+    ["failed", "Failed", cnt("failed"), "var(--bad)", '<path d="M6 6l12 12M18 6L6 18"/>'], ["cancelled", "Cancelled", cnt("cancelled"), "var(--warn)", '<rect x="6" y="6" width="12" height="12" rx="2"/>']];
+  if (kp.dataset.built !== "1") { kp.replaceChildren(...cards.map(([k, l, , c, ic], i) => { const d = el("button", "kpi"); d.style.setProperty("--c", c); d.style.setProperty("--i", i); d.dataset.k = k;
+    d.innerHTML = `<div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></div><div><div class="v">0</div><div class="l">${l}</div></div>`; d.onclick = () => setTkStat(k === "waiting" ? "waiting" : k); return d; })); kp.dataset.built = "1"; }
+  cards.forEach(([k, , v]) => { const d = kp.querySelector(`[data-k="${k}"]`); countTo(d.querySelector(".v"), "tk" + k, v); d.classList.toggle("sel", tkStat === k); d.classList.toggle("hot", (k === "progress" || k === "approval") && v > 0); });
+  // status pills with a sliding indicator
+  const pills = $("tkPills"), plist = [["all", "All", rows.length], ...Object.entries(TKS).map(([k, [l]]) => [k, l, cnt(k)])];
+  if (pills.dataset.built !== "1") { plist.forEach(([k]) => { const b = el("button"); b.dataset.k = k; b.onclick = () => setTkStat(k); pills.append(b); }); pills.dataset.built = "1"; }
+  plist.forEach(([k, l, n]) => { const b = pills.querySelector(`[data-k="${k}"]`); b.innerHTML = `${esc(l)}<b>${n}</b>`; b.setAttribute("aria-pressed", String(tkStat === k)); });
+  requestAnimationFrame(() => { const on = pills.querySelector('[aria-pressed="true"]'); if (on) { $("tkInd").style.left = on.offsetLeft + "px"; $("tkInd").style.width = on.offsetWidth + "px"; } });
+  // filters from the data
+  opsFill("tkAgent", "All agents", new Set(tasks.map(t => t.agent))); opsFill("tkDept", "All departments", new Set(tasks.map(t => t.department || "Leadership"))); opsFill("tkProj", "All projects", new Set(rows.map(r => r.proj)));
+  renderTkOps();
+  const list = tkFiltered(rows);
+  if (!tasks.length && tkView !== "kanban") { body.replaceChildren(el("div", "ops-state", currentRun ? "<b>No tasks in this run yet</b>They appear here as the CEAO hands out work." : "<b>No run open</b>Create an AI workforce, or open a run from Runs.")); $("tkPager").replaceChildren(); return; }
+  if (tkView === "kanban") renderKanban(list, rows); else if (tkView === "timeline") renderTimeline(list); else if (tkView === "insights") renderInsights(rows); else renderTkTable(list);
+  if (tkDrawer) renderTDrawer();
+}
+function setTkStat(k) { tkStat = k; tkPage = 0; renderTasks(); }
+function renderTkTable(list) {
+  const body = $("tkBody"), pages = Math.max(1, Math.ceil(list.length / TK_PER)); tkPage = Math.min(tkPage, pages - 1);
+  const page = list.slice(tkPage * TK_PER, (tkPage + 1) * TK_PER), first = tkSeen === null; tkSeen = tkSeen || new Set();
+  const wrap = el("div", "awrap ops-wrap"), tb = el("table", "otable");
+  tb.innerHTML = `<thead><tr><th>Task</th><th>Agent</th><th>Manager</th><th>Project</th><th>Department</th><th>Status</th><th>Progress</th><th class="num">Created</th><th class="num">Updated</th><th class="num">Duration</th></tr></thead>`;
+  const tbody = el("tbody");
+  page.forEach((r, k) => { const t = r.t, tr = el("tr", t.status === "working" ? "running" : ""); tr.style.setProperty("--c", color(t.department)); tr.style.setProperty("--k", Math.min(k, 30)); tr.tabIndex = 0;
+    const prev = tkPrev.get(t.id); if (prev && prev !== r.st) { if (r.st === "done" || r.st === "approval") tr.classList.add("ok-flash", "ok-pop"); if (r.st === "failed") tr.classList.add("bad-shake"); }
+    if (!first && !tkSeen.has(t.id)) tr.classList.add("new"); tkPrev.set(t.id, r.st); tkSeen.add(t.id);
+    tr.innerHTML = `<td class="tt"><b title="${esc(t.full || t.text || "")}">${esc(t.text || "(task)")}</b><small>${esc(t.role || "")}${t.escalated ? " · retried on a stronger model" : ""}</small></td>
+      <td><div class="agc"><div class="av">${esc(initials(t.agent))}</div><b>${esc(t.agent)}</b></div></td><td class="sub">${esc(t.by || "You")}</td><td class="sub">${esc(r.proj)}</td><td>${esc(t.department || "Leadership")}</td>
+      <td></td><td>${pbarHtml(r)}</td><td class="num">${clock(t.t)}<div class="sub">${new Date(t.t).toLocaleDateString([], { month: "short", day: "numeric" })}</div></td>
+      <td class="num">${t.status === "working" ? "now" : esc(ago(r.upd / 1000))}</td><td class="num">${dur((t.end || Date.now()) - t.t)}</td>`;
+    tr.children[5].append(stChip(r.st)); tr.onclick = () => openTask(t.id); tr.onkeydown = e => { if (e.key === "Enter") openTask(t.id); }; tbody.append(tr); });
+  tb.append(tbody); wrap.append(tb);
+  body.replaceChildren(el("div", "tk-note", "Progress is real: a manager's task counts the tasks it delegated; a specialist's shows working or finished. The tasks have no priority or deadline, so neither is shown."), wrap);
+  if (!list.length) wrap.append(el("div", "ops-state", "<b>No tasks match</b>Change the status, search or filters."));
+  const pg = $("tkPager"); pg.replaceChildren();
+  if (list.length) { pg.append(el("span", "", `${tkPage * TK_PER + 1}–${Math.min(list.length, (tkPage + 1) * TK_PER)} of ${list.length}`));
+    if (pages > 1) { const pv = el("button", "ghost", "‹ Prev"), nx = el("button", "ghost", "Next ›"); pv.disabled = !tkPage; nx.disabled = tkPage >= pages - 1; pv.onclick = () => { tkPage--; renderTasks(); }; nx.onclick = () => { tkPage++; renderTasks(); }; pg.append(pv, nx); } }
+}
+function renderKanban(list, rows) {
+  const body = $("tkBody"), before = new Map(); body.querySelectorAll(".kcard[data-id]").forEach(c => before.set(c.dataset.id, c.getBoundingClientRect()));
+  const todo = runStarted ? inRunNodes().filter(n => !tasks.some(t => t.agent === n.name)) : [];
+  const cols = [["todo", "To do", "var(--faint)", []], ["progress", "In progress", "var(--accent2)", list.filter(r => r.st === "progress")], ["waiting", "Waiting", "var(--primary)", list.filter(r => r.st === "waiting")],
+    ["review", "Review", "var(--warn)", list.filter(r => r.st === "review" || r.st === "approval")], ["done", "Done", "var(--ok)", list.filter(r => r.st === "done")], ["failed", "Failed", "var(--bad)", list.filter(r => r.st === "failed" || r.st === "cancelled")]];
+  const kb = el("div", "kb");
+  cols.forEach(([k, label, c, items], i) => {
+    const col = el("div", "kcol"); col.style.setProperty("--c", c); col.style.setProperty("--i", i);
+    const n = k === "todo" ? todo.length : items.length; col.append(el("div", "kcol-h", `<i></i>${label}<span>${n}</span>`));
+    if (k === "todo") { todo.slice(0, kbMore.todo ? 999 : 8).forEach((nd, j) => { const d = el("div", "kcard ghost2"); d.style.setProperty("--cc", color(nd.department)); d.style.setProperty("--k", j);
+        d.innerHTML = `<b>Waiting to be handed work</b><div class="km"><span class="av">${esc(initials(nd.name))}</span><span>${esc(nd.name)}</span><span>not started</span></div>`; col.append(d); });
+      if (!todo.length) col.append(el("div", "hint", runStarted ? "Every role has taken work." : "Roles waiting for work show here once a run starts."));
+      if (todo.length > 8) { const m = el("button", "kmore", kbMore.todo ? "Show fewer" : `+ ${todo.length - 8} more`); m.onclick = () => { kbMore.todo = !kbMore.todo; renderTasks(); }; col.append(m); }
+    } else {
+      const lim = kbMore[k] ? 400 : 30;
+      items.slice(0, lim).forEach((r, j) => { const t = r.t, d = el("button", "kcard" + (t.status === "working" ? " live" : "")); d.dataset.id = t.id; d.style.setProperty("--cc", color(t.department)); d.style.setProperty("--k", Math.min(j, 12));
+        d.innerHTML = `<b>${esc(t.text || "(task)")}</b><div class="km"><span class="av">${esc(initials(t.agent))}</span><span>${esc(t.agent)}</span><span>${t.status === "working" ? dur(Date.now() - t.t) : esc(ago(r.upd / 1000))}</span></div>${pbarHtml(r)}`;
+        if (r.st === "approval") d.append(el("div", "hint", "⚑ waiting for your approval")); if (r.st === "cancelled") d.append(el("div", "hint", "cancelled by a stop"));
+        d.onclick = () => openTask(t.id); col.append(d); });
+      if (!items.length) col.append(el("div", "hint", "Nothing here."));
+      if (items.length > 30) { const m = el("button", "kmore", kbMore[k] ? "Show fewer" : `+ ${items.length - 30} more`); m.onclick = () => { kbMore[k] = !kbMore[k]; renderTasks(); }; col.append(m); }
+    }
+    kb.append(col);
+  });
+  body.replaceChildren(kb); $("tkPager").replaceChildren();
+  if (reduced() || !before.size) return;
+  kb.querySelectorAll(".kcard[data-id]").forEach(c => { const b = before.get(c.dataset.id); if (!b) return; const a = c.getBoundingClientRect(), dx = b.left - a.left, dy = b.top - a.top;  // a card that changed column glides there
+    if (Math.abs(dx) + Math.abs(dy) > 4) c.animate([{ transform: `translate(${dx}px,${dy}px)`, boxShadow: "0 0 24px var(--accent2)" }, { transform: "none", boxShadow: "none" }], { duration: 420, easing: "cubic-bezier(.2,.7,.2,1)" }); });
+}
+function renderTimeline(list) {
+  const body = $("tkBody"), items = list.slice().sort((a, b) => a.t.t - b.t.t).slice(-160), now = Date.now();
+  if (!items.length) { body.replaceChildren(el("div", "ops-state", "<b>No tasks match</b>")); $("tkPager").replaceChildren(); return; }
+  const t0 = Math.min(...items.map(r => r.t.t)), t1 = Math.max(...items.map(r => r.t.end || now)), span = Math.max(1, t1 - t0), X = ms => `${(100 * (ms - t0) / span).toFixed(3)}%`;
+  const depth = t => { let d = 0, p = t; while (p && p.parent != null && d < 6) { p = taskById(p.parent); d++; } return d; };
+  const box = el("div", "tml"), axis = el("div", "tl-axis"), fmt = ms => span > 2 * 864e5 ? new Date(ms).toLocaleDateString([], { month: "short", day: "numeric" }) : clock(ms);
+  [0, .25, .5, .75, 1].forEach(f => axis.append(el("span", "", esc(fmt(t0 + span * f))))); box.append(axis);
+  const marks = [...approvals.map(a => [a.t, "", `Round ${a.round} sent for approval`]), ...decisions.map(d => [d.t, d.approved ? "ok" : "ch", d.approved ? "Approved" : "Changes requested"])].filter(([t]) => t >= t0 && t <= t1);
+  items.forEach((r, k) => { const t = r.t, d = depth(t), row = el("div", "tl-row"), qa = QA_TASK.test(t.text || "");
+    const c = qa ? "var(--ok)" : r.st === "failed" ? "var(--bad)" : r.st === "cancelled" ? "var(--warn)" : t.status === "working" ? "var(--accent2)" : color(t.department);
+    row.innerHTML = `<div class="tl-lbl" style="--d:${d}" title="${esc(t.agent + ": " + (t.text || ""))}">${d ? '<span class="dl">↳</span>' : ""}<b>${esc(t.agent)}</b> <small>${esc((t.text || "").slice(0, 60))}</small></div><div class="tl-track"></div>`;
+    const bar = el("div", `tl-bar ${t.status === "working" ? "run" : r.st === "done" ? "done" : r.st === "failed" ? "failed" : ""}`); bar.style.cssText = `left:${X(t.t)};width:calc(${X(t.end || now)} - ${X(t.t)});--c:${c};--k:${k}`;
+    bar.title = `${t.agent} · ${clock(t.t)}${t.end ? " → " + clock(t.end) + " · " + dur(t.end - t.t) : " · working"}`;
+    row.lastChild.append(bar); if (k === 0) marks.forEach(([mt, cls, label]) => { const m = el("div", "tl-mark " + cls); m.style.left = X(mt); m.title = label; row.lastChild.append(m); });
+    row.onclick = () => openTask(t.id); box.append(row); });
+  const legend = el("div", "tl-legend", `<span><i style="--c:var(--primary)"></i>Execution (by department colour)</span><span>↳ Delegation</span><span><i style="--c:var(--ok)"></i>QA check</span><span><i style="--c:var(--warn);width:3px"></i>Sent for approval</span><span><i style="--c:var(--accent);width:3px"></i>Changes requested</span><span>✓ Completed · ✕ Failed</span>`);
+  body.replaceChildren(legend, box, el("div", "tk-note", list.length > items.length ? `The latest ${items.length} of ${list.length} tasks, by start time. Narrow the filters to see others.` : `${items.length} tasks, by start time.`)); $("tkPager").replaceChildren();
+  // approval markers span the whole list
+  const tr = box.querySelector(".tl-row .tl-track"); if (tr) tr.querySelectorAll(".tl-mark").forEach(m => { m.style.top = "0"; m.style.height = `${items.length * 26 + 10}px`; });
+}
+function renderInsights(rows) {
+  const body = $("tkBody"), fin = rows.filter(r => ["done", "failed", "approval"].includes(r.st)), ok = fin.filter(r => r.st !== "failed").length;
+  const durs = rows.filter(r => r.t.end).map(r => r.t.end - r.t.t), avg = durs.length ? durs.reduce((a, b) => a + b, 0) / durs.length : 0;
+  const esc2 = tasks.filter(t => t.escalated).length, qaN = tasks.filter(t => QA_TASK.test(t.text || "")).length;
+  const g = el("div", "ins"), k = el("div", "ins-k wide");
+  [[fin.length ? Math.round(100 * ok / fin.length) + "%" : "–", "Success rate", "var(--ok)"], [avg ? dur(avg) : "–", "Average duration", "var(--accent2)"], [String(rows.length), "Total executions", "var(--primary)"], [String(esc2 + resumes), "Retries", "var(--warn)"]]
+    .forEach(([v, l, c], i) => { const d = el("div", "", `<b>${esc(v)}</b><small>${l}</small>`); d.style.setProperty("--c", c); d.style.setProperty("--k", i); k.append(d); });
+  g.append(k);
+  // trends: started, completed, failed per slice
+  const tr = el("div", "panel wide"), N = 14;
+  if (tasks.length) {
+    const t0 = Math.min(...tasks.map(t => t.t)), t1 = Math.max(...tasks.map(t => t.end || t.t)), span = Math.max(1, t1 - t0), bk = ms => Math.min(N - 1, Math.floor((ms - t0) / span * N));
+    const S = Array(N).fill(0), C = Array(N).fill(0), F = Array(N).fill(0); tasks.forEach(t => { S[bk(t.t)]++; if (t.end && t.status === "done") C[bk(t.end)]++; if (t.end && t.status === "failed") F[bk(t.end)]++; });
+    const W = 700, H = 200, pad = 26, max = Math.max(...S, ...C, 1), Xp = i => pad + i * (W - pad * 2) / (N - 1), Yp = v => H - pad - v / max * (H - pad * 2);
+    const line = (arr, c, dl) => { const pts = arr.map((v, i) => [Xp(i), Yp(v)]); let len = 0; for (let i = 1; i < N; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      return `<path class="l2" style="stroke:${c};--len:${len.toFixed(0)};--dl:${dl}s;filter:drop-shadow(0 0 5px ${c})" d="${pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ")}"/>`; };
+    const lab = ms => span > 2 * 864e5 ? new Date(ms).toLocaleDateString([], { month: "short", day: "numeric" }) : clock(ms);
+    tr.innerHTML = `<div class="ph"><b>Task trends</b><span class="spacer"></span><span class="legend2"><span><i style="--c:var(--primary)"></i>Started</span><span><i style="--c:var(--ok)"></i>Completed</span><span><i style="--c:var(--bad)"></i>Failed</span></span></div>
+      <svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Tasks started, completed and failed over the run"><g class="grid">${[0, .5, 1].map(f => `<line x1="${pad}" x2="${W - pad}" y1="${Yp(max * f)}" y2="${Yp(max * f)}"/><text x="2" y="${Yp(max * f) + 4}">${Math.round(max * f)}</text>`).join("")}</g>
+      ${line(S, "var(--primary)", 0)}${line(C, "var(--ok)", .2)}${line(F, "var(--bad)", .4)}<text x="${pad}" y="${H - 6}">${esc(lab(t0))}</text><text x="${W - pad}" y="${H - 6}" text-anchor="end">${esc(lab(t1))}</text></svg>`;
+  } else tr.innerHTML = `<div class="ph"><b>Task trends</b></div><div class="ov-empty">Trends appear once tasks start.</div>`;
+  g.append(tr);
+  const panel = (title, hint) => { const p = el("div", "panel"); p.append(el("div", "ph", `<b>${title}</b><span class="spacer"></span><span class="hint">${hint}</span>`)); const c = el("div"); p.append(c); g.append(p); return c; };
+  const byAgent = new Map(); tasks.forEach(t => { const a = byAgent.get(t.agent) || { n: 0, ok: 0, bad: 0, d: t.department }; a.n++; if (t.status === "done") a.ok++; if (t.status === "failed") a.bad++; byAgent.set(t.agent, a); });
+  finBars(panel("Agent workload", "tasks per agent"), [...byAgent].sort((a, b) => b[1].n - a[1].n).slice(0, 10).map(([n, a]) => [n, a.n, color(a.d), n]), 0, openAgent);
+  document.querySelectorAll("#tkBody .fbar b").forEach(b => b.textContent = b.textContent.replace(/\.0$/, ""));
+  const byDept = new Map(); tasks.forEach(t => { const d = t.department || "Leadership"; byDept.set(d, (byDept.get(d) || 0) + 1); });
+  finBars(panel("Department workload", "tasks per department"), [...byDept].sort((a, b) => b[1] - a[1]).map(([d, v]) => [d, v, d === "Leadership" ? "var(--primary)" : color(d)]), 0);
+  const perf = [...byAgent].filter(([, a]) => a.ok + a.bad >= 3).map(([n, a]) => [n, Math.round(100 * a.ok / (a.ok + a.bad)), a]).sort((x, y) => y[1] - x[1]).slice(0, 10);
+  const pc = panel("Agent performance", "success rate, 3+ finished tasks");
+  if (!perf.length) pc.append(el("div", "ov-empty", "Shows once agents have finished a few tasks."));
+  else pc.replaceChildren(...perf.map(([n, v, a], i) => { const r = el("div", "fbar click"); r.style.setProperty("--c", v >= 90 ? "var(--ok)" : v >= 70 ? "var(--warn)" : "var(--bad)"); r.style.setProperty("--k", i);
+    r.innerHTML = `<span>${esc(n)}</span><div class="tr"><i style="width:${v}%"></i></div><b>${v}%</b>`; r.title = `${a.ok} done, ${a.bad} failed`; r.onclick = () => openAgent(n); return r; }));
+  const rc = panel("Retries and failures", "this run"), failed = tasks.filter(t => t.status === "failed");
+  rc.innerHTML = `<dl class="ad-kv"><dt>Moved to a stronger model</dt><dd>${esc2} task${esc2 === 1 ? "" : "s"}</dd><dt>QA checks</dt><dd>${qaN}</dd><dt>Resumes</dt><dd>${resumes}</dd><dt>Failed tasks</dt><dd>${failed.length}${tasks.length ? ` (${Math.round(100 * failed.length / tasks.length)}%)` : ""}</dd><dt>Cancelled by stops</dt><dd>${tasks.filter(t => t.status === "stopped").length}</dd></dl>
+    <div class="ad-sec"><h4>Latest failures</h4>${failed.slice(-5).reverse().map(t => `<div class="ad-li click" data-id="${esc(String(t.id))}" style="--c:var(--bad)"><i></i><div class="tx"><div>${esc(t.agent)}: ${esc(t.text || "")}</div><small>${esc(ago((t.end || t.t) / 1000))}</small></div></div>`).join("") || '<div class="hint">None.</div>'}</div>`;
+  rc.querySelectorAll("[data-id]").forEach(x => x.onclick = () => openTask(x.dataset.id));
+  body.replaceChildren(g); $("tkPager").replaceChildren();
+}
+// run-level operations that really exist, shown only when they apply
+function renderTkOps() {
+  const box = $("tkOps"), meta = runsList.find(r => r.id === currentRun), btns = [];
+  const mk = (t, cls, f, title) => { const b = el("button", cls, t); b.onclick = f; if (title) b.title = title; btns.push(b); };
+  if (awaiting) { mk("✓ Approve", "run-btn sm", () => $("apApprove").click(), "Delivers the result: the same gate as the approval bar"); mk("↺ Request changes", "ghost sm", () => { $("apForm").hidden = false; $("apFeedback").focus(); $("approvalBar").scrollIntoView({ behavior: "smooth" }); }); }
+  if (runActive) mk("⏸ Pause run", "ghost sm", () => stopRun(currentRun), "Stops every task after its current model call; Resume continues from the checkpoint");
+  if (!runActive && meta && ["stopped", "interrupted"].includes(meta.status)) mk("▶ Resume run", "ghost sm", () => resume(currentRun));
+  if (!runActive && meta && meta.status === "failed") mk("↻ Retry failed run", "ghost sm", () => resume(currentRun), "Continues from the last checkpoint, retrying the step that failed");
+  if (fileSet.size) mk(`▣ Deliverables (${fileSet.size})`, "ghost sm", () => showTab("filesView", true));
+  box.replaceChildren(...btns);
+}
+document.querySelectorAll("[data-tv]").forEach(b => b.onclick = () => { tkView = b.dataset.tv; localStorage.setItem("tkView", tkView); tkIntro = true; tkSeen = null; renderTasks(); });
+["tkQ", "tkAgent", "tkDept", "tkProj", "tkDate", "tkSort"].forEach(i => $(i).addEventListener(i === "tkQ" ? "input" : "change", () => { tkPage = 0; renderTasks(); }));
+$("tkReset").onclick = () => { ["tkQ", "tkAgent", "tkDept", "tkProj", "tkDate"].forEach(i => $(i).value = ""); $("tkSort").value = "recent"; tkStat = "all"; tkPage = 0; renderTasks(); };
+
+// ---------- task drawer ----------
+let tkDrawer = null, tdTab = "overview", tdSig = "";
+function openTask(id) { const f = tasks.find(x => String(x.id) === String(id)); tkDrawer = f ? f.id : id; /* ids read back from the page are text */ tdTab = "overview"; tdSig = ""; renderTDrawer(); const d = $("tdrawer"); d.hidden = false; requestAnimationFrame(() => d.classList.add("open")); }
+function closeTask() { const d = $("tdrawer"); d.classList.remove("open"); tkDrawer = null; setTimeout(() => { if (!tkDrawer) d.hidden = true; }, reduced() ? 0 : 270); }
+function renderTDrawer() {
+  const t = taskById(tkDrawer); if (!t) return;
+  const kids = tasks.filter(c => c.parent === t.id), r = { t, st: tkStatus(t, approvalTask()), prog: tkProgress(t) };
+  const sig = [t.id, tdTab, t.status, kids.length, kids.filter(c => c.status !== "working").length, t.tok || 0, skillUse.length, mcpCalls.size, !!awaiting, t.files ? t.files.size : 0].join("|");
+  if (sig === tdSig) return; tdSig = sig;
+  $("tdAv").style.setProperty("--c", color(t.department)); $("tdAv").textContent = initials(t.agent); $("tdTitle").textContent = t.text || "(task)";
+  $("tdSub").textContent = `${t.agent} · ${t.role || ""}`; $("tdChip").replaceChildren(stChip(r.st));
+  document.querySelectorAll("#tdTabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.t === tdTab)));
+  const out = el("div"), li = (c, text, sub, click) => { const x = el("div", "ad-li" + (click ? " click" : "")); x.style.setProperty("--c", c); x.innerHTML = `<i></i><div class="tx"><div>${esc(text)}</div><small>${esc(sub)}</small></div>`; if (click) x.onclick = click; return x; };
+  const SCc = { done: "var(--ok)", failed: "var(--bad)", working: "var(--accent2)", stopped: "var(--warn)" };
+  if (tdTab === "overview") {
+    const R = 40, C = 2 * Math.PI * R, p = r.prog.p;
+    out.innerHTML = `<div class="ad-grid"><dl class="ad-kv"><dt>Agent</dt><dd><a data-agent="${esc(t.agent)}">${esc(t.agent)}</a></dd><dt>Manager</dt><dd>${t.by && t.by !== "You" ? `<a data-agent="${esc(t.by)}">${esc(t.by)}</a>` : "You"}</dd>
+      <dt>Project</dt><dd>${esc(tkProject())}</dd><dt>Department</dt><dd>${esc(t.department || "Leadership")}</dd><dt>Status</dt><dd>${esc(TKS[r.st][0])}</dd><dt>Model</dt><dd>${esc(t.model ? modelLabel(t) : "not chosen yet")}</dd>
+      <dt>Started</dt><dd>${esc(new Date(t.t).toLocaleString())}</dd><dt>${t.end ? "Took" : "Running"}</dt><dd>${dur((t.end || Date.now()) - t.t)}</dd><dt>Tokens</dt><dd>${t.tok ? fmtTok(t.tok) : "–"}</dd></dl>
+      <div class="ad-ring"><svg viewBox="0 0 96 96"><circle class="bg" cx="48" cy="48" r="${R}"/><circle class="fg" cx="48" cy="48" r="${R}" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${C.toFixed(1)}" data-off="${(C * (1 - (p ?? 0))).toFixed(1)}"${r.st === "failed" ? ' style="stroke:var(--bad)"' : ""}/></svg>
+      <div class="pct">${p == null ? "…" : Math.round(p * 100) + "%"}</div><small>${esc(r.prog.txt)}</small></div></div>`;
+    const d = el("div", "ad-sec"); d.append(el("h4", "", "Description")); const dd = el("div", "ad-cur"); dd.style.whiteSpace = "pre-wrap"; dd.style.maxHeight = "240px"; dd.style.overflow = "auto"; dd.textContent = t.full || t.text || ""; d.append(dd); out.append(d);
+    const dv = el("div", "ad-sec"); dv.append(el("h4", "", `Deliverables${t.files ? ` (${t.files.size})` : ""}`)); const dl = el("div", "ad-list");
+    [...(t.files || [])].forEach(f => dl.append(li("var(--primary)", f, "open in Files", () => openFile(f)))); if (!t.files || !t.files.size) dl.append(el("div", "hint", "No files saved by this task.")); dv.append(dl); out.append(dv);
+    if (t.status === "failed") { const e = el("div", "ad-sec"); e.append(el("h4", "", "Error")); const ee = el("div", "ad-cur"); ee.style.borderColor = "var(--bad)"; ee.style.whiteSpace = "pre-wrap"; ee.textContent = (t.answer || "No error text recorded.").slice(0, 1500); e.append(ee); out.append(e); }
+    requestAnimationFrame(() => requestAnimationFrame(() => { const fg = out.querySelector(".fg"); if (fg) fg.setAttribute("stroke-dashoffset", fg.dataset.off); }));
+  } else if (tdTab === "timeline") {
+    const steps = [[t.t, "var(--primary)", `Started · given by ${t.by || "You"}`]];
+    if (t.model) steps.push([t.t, "var(--accent)", `Model ${modelLabel(t)}${t.reason ? ` — ${t.reason}` : ""}`]);
+    kids.forEach(c => steps.push([c.t, "var(--warn)", `Delegated to ${c.agent}: ${c.text || ""}`]));
+    skillUse.filter(u => u.id === t.id).forEach(u => steps.push([u.t, "var(--accent)", `Opened skill ${u.skill}`]));
+    [...mcpCalls.values()].filter(m => m.id === t.id).forEach(m => steps.push([m.start, m.ok === false ? "var(--bad)" : "var(--accent2)", `MCP ${m.server} · ${m.tool}`]));
+    [...(t.files || [])].forEach(f => steps.push([t.end || Date.now(), "var(--primary)", `Saved ${f}`]));
+    if (QA_TASK.test(t.text || "")) steps.push([t.end || Date.now(), "var(--ok)", `QA verdict: ${qaVerdict(t.result || "").verdict || "pending"}`]);
+    approvals.filter(a => a.t >= t.t && (!t.end || a.t <= t.end + 60000)).forEach(a => steps.push([a.t, "var(--warn)", `Round ${a.round} sent for your approval`]));
+    steps.push(t.end ? [t.end, SCc[t.status] || "var(--faint)", `${t.status === "done" ? "Completed" : t.status === "failed" ? "Failed" : "Cancelled"} after ${dur(t.end - t.t)}`] : [Date.now(), "var(--accent2)", `Working · ${dur(Date.now() - t.t)} so far`]);
+    const box = el("div", "tr-task"); steps.sort((a, b) => a[0] - b[0]).forEach(([ts, c, x]) => { const s2 = el("div", "tr-step"); s2.style.setProperty("--c", c); s2.innerHTML = `<span>${clock(ts)}</span><i></i><span>${esc(x)}</span>`; box.append(s2); }); out.append(box);
+  } else if (tdTab === "delegation") {
+    const chain = []; let p = t; while (p) { chain.unshift(p); p = p.parent != null ? taskById(p.parent) : null; }
+    const up = el("div", "ad-sec"); up.append(el("h4", "", "How it got here")); const ul = el("div", "ad-list"); ul.append(li("var(--warn)", "You", "gave the idea"));
+    chain.forEach(c => ul.append(li(color(c.department), `${c.agent}: ${c.text || ""}`, c === t ? "this task" : `${c.status} · open`, c === t ? null : () => openTask(c.id)))); up.append(ul); out.append(up);
+    const dn = el("div", "ad-sec"); dn.append(el("h4", "", `Handed down (${kids.length})`)); const dl = el("div", "ad-list");
+    kids.forEach(c => dl.append(li(SCc[c.status] || "var(--faint)", `${c.agent}: ${c.text || ""}`, `${c.status}${c.end ? " · " + dur(c.end - c.t) : ""}`, () => openTask(c.id)))); if (!kids.length) dl.append(el("div", "hint", "This task didn't delegate any work.")); dn.append(dl); out.append(dn);
+  } else if (tdTab === "traces") {
+    const rt = el("div", "ad-sec"); rt.append(el("h4", "", "Retry history")); const rl = el("div", "ad-list");
+    if (t.escalated) rl.append(li("var(--warn)", `Moved to a stronger model: ${modelLabel(t)}`, t.reason || ""));
+    const same = tasks.filter(x => x !== t && x.agent === t.agent && x.text === t.text); same.forEach(x => rl.append(li(SCc[x.status] || "var(--faint)", `Same task, another attempt: ${x.status}`, new Date(x.t).toLocaleString(), () => openTask(x.id))));
+    if (!rl.childElementCount) rl.append(el("div", "hint", "No retries for this task.")); rt.append(rl); out.append(rt);
+    const tc = el("div", "ad-sec"); tc.append(el("h4", "", "Tool calls")); const tl = el("div", "ad-list");
+    skillUse.filter(u => u.id === t.id).forEach(u => tl.append(li("var(--accent)", `Skill ${u.skill}`, clock(u.t))));
+    [...mcpCalls.values()].filter(m => m.id === t.id).forEach(m => tl.append(li(m.ok === false ? "var(--bad)" : "var(--accent2)", `MCP ${m.server} · ${m.tool}`, `${clock(m.start)}${m.end ? " · " + dur(m.end - m.start) : " · running"}${m.ok === false ? " · failed" : ""}`)));
+    if (!tl.childElementCount) tl.append(el("div", "hint", trackingTs ? "No skills or MCP tools used by this task." : "Tool use wasn't recorded for this run.")); tc.append(tl); out.append(tc);
+  } else {
+    const a = t.answer || (t.status === "working" ? "" : "No result text recorded.");
+    if (!a) out.append(el("div", "hint", "Still working: the result appears here when the task finishes."));
+    else { const m = el("div", "md ad-cur"); m.style.maxHeight = "none"; m.innerHTML = md(a); out.append(m); if (a.length >= 6000) out.append(el("div", "hint", "Long result trimmed here: the full text is in Activity.")); }
   }
+  out.querySelectorAll("[data-agent]").forEach(x => x.onclick = () => { closeTask(); openAgent(x.dataset.agent); });
+  $("tdBody").replaceChildren(out);
+  const foot = $("tdFoot"), fb = [];
+  const mk = (txt, cls, f, title) => { const b = el("button", cls, txt); b.onclick = f; if (title) b.title = title; fb.push(b); };
+  mk("Inspect in Activity", "ghost", () => { closeTask(); jumpTo(t.agent, t.id); }); mk("Agent", "ghost", () => { closeTask(); openAgent(t.agent); });
+  if (r.st === "approval") { mk("Request changes", "ghost", () => { closeTask(); $("apForm").hidden = false; $("apFeedback").focus(); }); mk("Approve", "run-btn", () => $("apApprove").click(), "The same gate as the approval bar"); }
+  else if (t.files && t.files.size) mk("Deliverables", "run-btn", () => openFile([...t.files][0]));
+  foot.replaceChildren(...fb);
+}
+document.querySelectorAll("#tdTabs button").forEach(b => b.onclick = () => { tdTab = b.dataset.t; renderTDrawer(); });
+$("tdClose").onclick = closeTask;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && tkDrawer) closeTask(); });
+
+// ---------- new task: only along paths the backend has ----------
+function tkPathInfo() {
+  if (awaiting) return { ok: true, c: "var(--warn)", how: "change", text: `Round ${awaiting.round} is waiting for your approval: this goes to the CEAO as a change request, who hands it to the agent you pick (or the right one).`, btn: "Send to the CEAO" };
+  if (!runActive) return { ok: true, c: "var(--primary)", how: "run", text: "No run is active: this starts a new run with the task as its idea, using the settings in Create AI Workforce.", btn: "Start a run with this task" };
+  return { ok: false, c: "var(--faint)", how: "", text: "The team is mid-round. Tasks reach agents through the CEAO, so you can add one when this round comes to you for approval (or after you pause the run).", btn: "Create task" };
+}
+$("tkNewBtn").onclick = () => {
+  const p = tkPathInfo(); $("tkPath").style.setProperty("--c", p.c); $("tkPath").textContent = p.text; $("tkCreate").textContent = p.btn; $("tkCreate").disabled = !p.ok; $("tkErr").textContent = "";
+  opsFill("tkFor", "Auto: the CEAO picks", new Set([...org.nodes.filter(inRun).map(n => n.name), ...hires.map(h => h.name)]), "");
+  $("tkNew").showModal(); $("tkTitle").focus();
+};
+$("tkNewX").onclick = $("tkCancel").onclick = () => $("tkNew").close();
+$("tkNewForm").onsubmit = async e => {
+  e.preventDefault(); const p = tkPathInfo(), title = $("tkTitle").value.trim(), desc = $("tkDesc").value.trim(), who = $("tkFor").value;
+  if (!title) { $("tkErr").textContent = "Give the task a title."; return; }
+  if (!p.ok) { $("tkErr").textContent = p.text; return; }
+  const text = `${who ? `New task for ${who}` : "New task"}: ${title}${desc ? "\n\n" + desc : ""}`;
+  $("tkCreate").disabled = true;
+  if (p.how === "change") {
+    const r = await fetch("/approve", { method: "POST", body: JSON.stringify({ run: currentRun, approved: false, feedback: text }) });
+    $("tkCreate").disabled = false;
+    if (!r.ok) { $("tkErr").textContent = await r.text(); return; }
+    $("tkNew").close(); onDecision({ approved: false }); toast("var(--ok)", "✓", "Task sent", `${who || "The CEAO"} gets it through the CEAO's change request`);
+  } else {
+    $("topic").value = text; $("tkNew").close(); $("tkCreate").disabled = false; $("run").click(); toast("var(--ok)", "✓", "Task created", "A new run starts with it: follow it here.");
+  }
+  $("tkTitle").value = $("tkDesc").value = "";
+};
+
+// new tasks, live: one gentle toast per burst
+let tkNewBuf = [], tkNewTimer = null;
+function tkNotify(ev) {
+  if (replaying || !ev || ev.type !== "start") return;
+  tkNewBuf.push(ev); clearTimeout(tkNewTimer);
+  tkNewTimer = setTimeout(() => { const b = tkNewBuf; tkNewBuf = []; if (!b.length) return; const last = b[b.length - 1];
+    toast("var(--accent2)", "+", b.length === 1 ? `New task: ${last.agent}` : `${b.length} new tasks`, (last.text || "").split("\n")[0].slice(0, 90), "Open", () => { showTab("tasksView", true); openTask(last.id); }, 4200); }, 1500);
 }
 const nodeByName = name => org.nodes.find(n => n.name === name);
 function renderCounts() {
@@ -2453,7 +2814,7 @@ function renderCounts() {
   $("tPending").textContent = working + (runStarted ? queued : 0) + (awaiting ? 1 : 0);
   $("tAgents").textContent = new Set(tasks.map(t => t.agent)).size;
 }
-function renderNow() { renderOverview(); renderOrg(); renderDrawer(); if (!$("tasksView").hidden || running) renderTasks(); if (!$("agentsView").hidden) renderAgents(); if (!$("workflowView").hidden) renderWorkflow(); renderCounts(); }
+function renderNow() { renderOverview(); renderOrg(); renderDrawer(); if (!$("tasksView").hidden) renderTasks(); if (!$("agentsView").hidden) renderAgents(); if (!$("workflowView").hidden) renderWorkflow(); renderCounts(); }
 // A saved run replays thousands of events: draw once per frame, not once per event, or the page freezes.
 let renderQueued = false;
 // ---------- workflow: agents, skills and MCP servers, configured, used and in use now ----------
@@ -2683,6 +3044,7 @@ function onModel(ev) {
 }
 function onFile(ev) {
   fileSet.set(ev.path, ev.chars);
+  const tk = taskById(ev.agent_id); if (tk) (tk.files ||= new Set()).add(ev.path);  // deliverables per task
   const c = cards[ev.agent_id];
   if (c && ![...c.files.children].some(x => x.dataset.path === ev.path)) {
     const b = el("button", "fchip"); b.textContent = ev.path; b.dataset.path = ev.path;
@@ -2812,7 +3174,7 @@ function handle(ev) {
     $("summaryBody").replaceChildren(); $("summaryEmpty").hidden = false;
     setStatus("Resumed", "run");
   }
-  feedFrom(ev); liveNotice(ev);
+  feedFrom(ev); liveNotice(ev); tkNotify(ev);
 }
 async function attach(runId) {
   replaying = true; loadError = ""; agSeen = null; agPrev = new Map(); agSel.clear(); if (!$("agentsView").hidden) renderAgents(); $("org").classList.add("loading"); $("orgLoader").hidden = false; $("orgLoader").classList.remove("out"); loaderAt = performance.now();  // hold drawing until the saved history is in

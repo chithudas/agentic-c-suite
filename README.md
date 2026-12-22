@@ -113,6 +113,17 @@ every change request you sent it. **Run again** loads that prompt and settings i
 them and press Run; nothing starts by itself. The prompt is editable right there: change it and press **Start run with
 this prompt** (or load it into Create AI Workforce first). The original run keeps its own prompt.
 
+**Tasks** is the task command center: cards for total, in progress, waiting for an agent, waiting for your approval,
+completed, failed and cancelled (click one to filter); status pills; search across titles and descriptions; filters by
+agent, department, project and start time; and four views. **Table** (paged, with real progress: a manager's task counts
+the tasks it delegated), **Kanban** (to do, in progress, waiting, review, done, failed, with cards gliding between
+columns as their status changes), **Timeline** (every task on a time axis, indented by delegation, with QA checks,
+approval rounds and change requests marked) and **Insights** (success rate, average duration, trends, workload by agent
+and department, agent performance, retries and failures). Click a task for its description, agent, manager, progress,
+timeline, delegation chain, retries, tool calls, result or error, and deliverables. **New Task** goes along the paths the
+app really has: during an approval round it reaches the CEAO as a change request; with no run active it starts a run.
+Priority and deadlines aren't part of the task data, so they aren't shown.
+
 **Finance** shows where the tokens went: this run by department, model and agent, tokens over time, and each saved
 API key's calls and tokens today and in all (key names only). The providers don't report prices, so it counts tokens.
 

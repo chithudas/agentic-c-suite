@@ -37,6 +37,7 @@ Branch `ui/platinum-redesign`. The goal is to turn the run page into an AI workf
 6. **Workflow Command Center** (done): stage timeline, ten cards, an execution map from the real structure with live comets, Run intelligence, delegation table, QA verdicts and approval history, run actions. Model costs show as not reported (no prices in the data).
 7. **Motion pass** (done across every page): entrances, count-ups, pulses only while running, comets, drawer slides; reduced motion switches it off.
 8. **Remaining pages and Finance** (done): page headers everywhere, the Runs prompt view (editable, Run again), Token Finance, and `AGENTIC_OS_READONLY` for previews.
+10. **Task Command Center** (done): seven status cards, pills, filters, Table, Kanban (cards glide between columns), Timeline and Insights views, the task panel, New Task along real paths, live new-task toasts.
 9. **Responsive and accessibility audit** (done): every page at 1440, 1024 and 390 px, checked for errors, sideways overflow and controls without a name; the tablet header overflow and phone card overflow fixed.
 7. **Approvals history and token finance view**.
 8. **Responsive and accessibility check** with Playwright screenshots at desktop, tablet and phone sizes, and the tests.
