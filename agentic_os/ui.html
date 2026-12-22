@@ -444,7 +444,194 @@ header .stat { white-space: nowrap }
   .disclaimer { font-size: 11px; padding: 4px 10px; padding-bottom: max(4px, env(safe-area-inset-bottom)) }
   dialog { width: 100vw; height: 100dvh; max-width: none; max-height: none; border-radius: 0 }
 }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important } aside, .app, .tab { transition: none !important } }
+
+/* ---------- platinum shell: sidebar brand and card ---------- */
+.rail-brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 12px; white-space: nowrap }
+.rail-brand img { width: 34px; height: 34px; object-fit: contain; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--primary) 60%, transparent)) }
+.rail-brand .tl { display: flex; flex-direction: column; line-height: 1.1 } .rail-brand b { font-size: 15px } .rail-brand span { font-size: 13px; color: var(--mute) }
+.rail-card { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 12px; text-decoration: none; color: var(--ink); white-space: nowrap; overflow: hidden; position: relative;
+             background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 45%, var(--panel)), color-mix(in srgb, var(--primary) 30%, var(--panel)));
+             border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 25%, transparent) }
+.rail-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.18) 50%, transparent 65%); transform: translateX(-100%); animation: sheen 4.5s ease-in-out infinite }
+.rail-card .gem { font-size: 18px; color: #e9d5ff; text-shadow: 0 0 12px #c084fc } .rail-card .tl { display: flex; flex-direction: column; line-height: 1.2 } .rail-card small { color: color-mix(in srgb, var(--ink) 70%, transparent); font-size: 11px }
+.rail-card:hover { filter: brightness(1.1) }
+@keyframes sheen { 0%, 60% { transform: translateX(-100%) } 100% { transform: translateX(100%) } }
+body.rail-min .rail-brand { justify-content: center; padding-inline: 0 } body.rail-min .rail-brand .tl, body.rail-min .rail-card .tl { display: none } body.rail-min .rail-card { justify-content: center; padding: 10px 0 }
+.tab { transition: background .16s, color .16s, transform .16s } .tab:active { transform: scale(.98) }
+
+/* ---------- header: search, status, bell, owner ---------- */
+@media (min-width: 901px) { header > .logo, header > .brand { display: none } }
+header .file { display: none }
+.search { position: relative; display: flex; align-items: center; gap: 8px; flex: 0 1 380px; min-width: 160px; padding: 0 10px; height: 36px; border-radius: 10px;
+          background: var(--panel); border: 1px solid var(--line); transition: border-color .16s, box-shadow .16s }
+.search:focus-within { border-color: color-mix(in srgb, var(--primary) 60%, var(--line)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent) }
+.search svg { width: 16px; height: 16px; fill: none; stroke: var(--mute); stroke-width: 2; stroke-linecap: round; flex: none }
+.search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 0 } .search input::-webkit-search-cancel-button { display: none }
+.search kbd { font: 11px ui-monospace, monospace; color: var(--faint); border: 1px solid var(--line); border-radius: 5px; padding: 0 5px }
+.search-res { position: absolute; top: 42px; left: 0; right: 0; z-index: 80; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.45); padding: 6px; max-height: 60vh; overflow: auto; animation: pop .16s var(--ease) }
+.search-res .sr-h { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); padding: 8px 8px 4px }
+.search-res button { display: flex; width: 100%; align-items: center; gap: 10px; border: 0; background: none; text-align: left; padding: 7px 8px; border-radius: 8px; cursor: pointer }
+.search-res button:hover, .search-res button.on { background: color-mix(in srgb, var(--primary) 14%, transparent) }
+.search-res .sr-a { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; background: var(--c, var(--primary)); flex: none }
+.search-res small { color: var(--mute); margin-left: auto; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 50% }
+.sys { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--ok); white-space: nowrap }
+.sys i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 0 currentColor; animation: sysPulse 2s ease-out infinite }
+.sys.off { color: var(--bad) } .sys.off i { animation: none } .sys.wait { color: var(--mute) }
+@keyframes sysPulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 60%, transparent) } 100% { box-shadow: 0 0 0 8px transparent } }
+.bell-wrap { position: relative }
+.icon-btn { position: relative; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; transition: border-color .16s }
+.icon-btn:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--line)) }
+.icon-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.icon-btn .badge { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--bad); color: #fff; font-size: 11px; line-height: 18px; text-align: center; animation: pop .3s var(--ease) }
+.icon-btn.ring svg { animation: bellRing .9s ease }
+@keyframes bellRing { 0%, 100% { transform: rotate(0) } 20% { transform: rotate(16deg) } 40% { transform: rotate(-14deg) } 60% { transform: rotate(9deg) } 80% { transform: rotate(-5deg) } }
+.notif { position: absolute; right: 0; top: 44px; width: 340px; z-index: 80; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 20px 50px rgba(0,0,0,.45); animation: pop .18s var(--ease); max-height: 70vh; overflow: auto }
+.notif-h { font-weight: 700; padding: 12px 14px; border-bottom: 1px solid var(--line) }
+.nitem { display: flex; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 13px; cursor: pointer } .nitem:hover { background: var(--panel2) } .nitem:last-child { border-bottom: 0 }
+.nitem .ni { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; flex: none; color: #fff; background: var(--c) } .nitem small { display: block; color: var(--mute) }
+.me { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; flex: none;
+      background: linear-gradient(135deg, var(--primary), var(--accent)); box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px color-mix(in srgb, var(--primary) 50%, transparent) }
+@keyframes pop { from { opacity: 0; transform: translateY(-4px) scale(.98) } to { opacity: 1; transform: none } }
+
+/* ---------- overview ---------- */
+.ov { padding-top: 18px }
+.hero { position: relative; overflow: hidden; border-radius: 18px; border: 1px solid var(--line); min-height: 300px; padding: 26px 30px; isolation: isolate;
+        background: radial-gradient(600px 300px at 50% 55%, color-mix(in srgb, var(--primary) 22%, transparent), transparent 70%),
+                    radial-gradient(500px 260px at 85% 0%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%), var(--bg2);
+        animation: fadeIn .25s ease both }
+.hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1 }
+.hero h1 { margin: 0; font-size: 30px; letter-spacing: -.02em; background: linear-gradient(90deg, #fff, #bcd3ff 45%, #c4b5fd 70%, #fff); background-size: 200% 100%;
+           -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 6s linear infinite }
+@media (prefers-color-scheme: light) { .hero h1 { background-image: linear-gradient(90deg, #0f1729, #2563eb 45%, #7c3aed 70%, #0f1729) } }
+.hero .tagline { margin: 4px 0 0; font-weight: 600; color: var(--ink); opacity: .85 }
+.plat { position: absolute; top: 22px; right: 24px; font-size: 12px; font-weight: 800; letter-spacing: .08em; padding: 7px 12px; border-radius: 10px; color: #fde68a;
+        background: color-mix(in srgb, #f59e0b 14%, var(--panel)); border: 1px solid color-mix(in srgb, #f59e0b 45%, transparent); box-shadow: 0 0 18px color-mix(in srgb, #f59e0b 22%, transparent) }
+.emblem { position: relative; width: 210px; height: 130px; margin: 0 auto; display: grid; place-items: center; perspective: 600px }
+.emblem img { width: 74px; height: 74px; object-fit: contain; position: relative; z-index: 2; filter: drop-shadow(0 0 16px color-mix(in srgb, var(--primary) 85%, transparent)); animation: float 4s ease-in-out infinite }
+.halo { position: absolute; width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--primary) 55%, transparent), transparent 65%); animation: breathe 2.6s ease-in-out infinite }
+.orbit { position: absolute; width: 200px; height: 84px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--accent2) 55%, transparent); box-shadow: 0 0 14px color-mix(in srgb, var(--primary) 45%, transparent), inset 0 0 14px color-mix(in srgb, var(--primary) 30%, transparent); animation: spin 9s linear infinite }
+.orbit.o2 { width: 170px; height: 64px; border-color: color-mix(in srgb, var(--accent) 60%, transparent); animation-duration: 13s; animation-direction: reverse; transform: rotate(-18deg) }
+.orbit.o3 { width: 236px; height: 104px; border-style: dashed; border-color: color-mix(in srgb, var(--primary) 35%, transparent); animation-duration: 22s }
+.orbit i { position: absolute; top: -4px; left: 50%; width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px 3px var(--accent2) }
+.orbit.o2 i { box-shadow: 0 0 10px 3px var(--accent) }
+.boot { text-align: center; margin-top: 8px }
+.boot-t { font-size: 18px; font-weight: 700 } .boot-s { color: var(--mute); font-size: 13px; margin-top: 2px }
+.boot-bar { width: min(520px, 80%); height: 4px; margin: 14px auto 0; border-radius: 4px; background: color-mix(in srgb, var(--primary) 14%, transparent); overflow: hidden }
+.boot-bar i { display: block; height: 100%; width: 0; border-radius: 4px; background: linear-gradient(90deg, var(--accent2), var(--primary), var(--accent)); background-size: 200% 100%;
+              box-shadow: 0 0 12px var(--primary); transition: width .45s var(--ease); animation: shine 1.4s linear infinite }
+.boot.ready .boot-bar { opacity: 0; transition: opacity .6s .6s } .boot.ready .boot-t { animation: rise .35s var(--ease) both }
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 16px }
+.kpi { display: flex; gap: 14px; align-items: center; padding: 16px; border-radius: 16px; border: 1px solid var(--line); background: linear-gradient(160deg, var(--panel2), var(--panel));
+       animation: rise .24s var(--ease) both; animation-delay: calc(var(--i) * 55ms); transition: transform .18s, border-color .18s, box-shadow .18s; cursor: pointer; text-align: left; color: inherit; font: inherit }
+.kpi:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--c) 50%, var(--line)); box-shadow: 0 10px 30px color-mix(in srgb, var(--c) 18%, transparent) }
+.kpi .ic { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; flex: none; color: #fff;
+           background: linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 55%, #000)); box-shadow: 0 0 20px color-mix(in srgb, var(--c) 40%, transparent) }
+.kpi .ic svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.kpi.hot .ic { animation: breathe 1.8s ease-in-out infinite }
+.kpi .v { font-size: 28px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums } .kpi .l { font-weight: 600; margin-top: 4px } .kpi .s { font-size: 12px; color: var(--mute); margin-top: 2px }
+.run-strip { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 2px 0; animation: fadeIn .3s .2s both }
+.run-strip .stat { font-size: 13px }
+.ov-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 14px; margin-top: 14px }
+.ov-org { grid-row: span 2 } .ov-qa { grid-column: 1 / -1 }
+.panel { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); padding: 16px; min-width: 0; animation: rise .28s var(--ease) both; animation-delay: calc(var(--i, 0) * 70ms + 200ms) }
+.ov-grid .panel:nth-child(1) { --i: 0 } .ov-grid .panel:nth-child(2) { --i: 1 } .ov-grid .panel:nth-child(3) { --i: 2 } .ov-grid .panel:nth-child(4) { --i: 3 } .ov-grid .panel:nth-child(5) { --i: 4 }
+.ph { display: flex; align-items: center; gap: 10px; margin-bottom: 12px } .ph b { font-size: 15px } .ph .spacer { flex: 1 }
+.ghost.sm { padding: 5px 10px; font-size: 12px }
+.live { font-size: 12px; font-weight: 700; color: var(--ok); display: flex; align-items: center; gap: 5px } .live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: sysPulse 1.6s ease-out infinite }
+/* mini org tree */
+.mt { display: flex; flex-direction: column; align-items: center }
+.mt-node { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); min-width: 230px; animation: drop .3s var(--ease) both }
+.mt-node .av { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px; background: linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 50%, #000)) }
+.mt-node b { display: block; font-size: 14px } .mt-node small { color: var(--mute); font-size: 12px }
+.mt-node.ceao { border-color: color-mix(in srgb, var(--primary) 70%, var(--line)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent), 0 0 24px color-mix(in srgb, var(--primary) 30%, transparent); animation-delay: .12s }
+.mt-node .chipx { margin-left: auto; padding-left: 10px; font-size: 11px; font-weight: 700; color: var(--ok); white-space: nowrap }
+.mt-node small { display: block; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.mt-v { width: 2px; height: 18px; background: linear-gradient(var(--accent2), var(--primary)); transform-origin: top; animation: growY .22s var(--ease) both; animation-delay: .08s }
+.mt-v.b { animation-delay: .22s }
+.mt-bus { position: relative; width: 100%; height: 16px }
+.mt-bus::before { content: ""; position: absolute; top: 0; left: calc(100% / var(--n) / 2); right: calc(100% / var(--n) / 2); height: 2px; background: linear-gradient(90deg, var(--accent2), var(--primary), var(--accent)); transform-origin: center; animation: growX .3s var(--ease) both; animation-delay: .3s }
+.mt-depts { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; width: 100% }
+.mt-dept { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); cursor: pointer; color: inherit; font: inherit;
+           animation: drop .3s var(--ease) both; animation-delay: calc(.38s + var(--j) * 45ms); transition: transform .18s, border-color .18s, box-shadow .18s; text-align: center; min-width: 0 }
+.mt-dept::before { content: ""; position: absolute; top: -10px; left: 50%; width: 2px; height: 10px; background: color-mix(in srgb, var(--c) 70%, var(--primary)) }
+.mt-dept:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--c) 60%, var(--line)); box-shadow: 0 10px 24px color-mix(in srgb, var(--c) 25%, transparent) }
+.mt-dept .di { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); box-shadow: 0 0 16px color-mix(in srgb, var(--c) 25%, transparent) }
+.mt-dept .di svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.mt-dept b { font-size: 13px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .mt-dept small { font-size: 11px; color: var(--mute); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.mt-dept small.cnt { color: color-mix(in srgb, var(--c) 80%, var(--ink)) }
+.mt-dept.busy { border-color: color-mix(in srgb, var(--c) 60%, var(--line)) } .mt-dept.busy .di { animation: breathe 1.8s ease-in-out infinite }
+.mt-dept .dot { position: absolute; top: 8px; right: 8px; width: 7px; height: 7px } .mt-dept.busy .dot { background: var(--accent2); animation: sysPulse 1.6s ease-out infinite; color: var(--accent2) }
+/* charts */
+.chart { width: 100%; height: 190px; display: block; overflow: visible }
+.chart .grid line { stroke: var(--line); stroke-dasharray: 3 4 } .chart text { fill: var(--faint); font-size: 11px }
+.chart .line { fill: none; stroke: url(#lg); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: var(--len); stroke-dashoffset: var(--len); animation: draw 1s var(--ease) forwards; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--primary) 70%, transparent)) }
+.chart .area { fill: url(#ag); opacity: 0; animation: fadeIn .6s .5s forwards }
+.chart .pt { fill: var(--bg); stroke: var(--accent2); stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: popIn .25s var(--ease) both; animation-delay: calc(.4s + var(--k) * 50ms) }
+.chart .pt.last { fill: var(--accent2); animation: popIn .25s var(--ease) both, breathe 1.8s 1.2s ease-in-out infinite }
+.donut { display: flex; align-items: center; gap: 16px } .donut svg { width: 150px; height: 150px; flex: none; transform: rotate(-90deg) }
+.donut circle { fill: none; stroke-width: 16; transition: stroke-dasharray .8s var(--ease) }
+.donut .tot { transform: rotate(90deg); transform-origin: center; fill: var(--ink); font-weight: 800; font-size: 22px; text-anchor: middle } .donut .tl2 { transform: rotate(90deg); transform-origin: center; fill: var(--mute); font-size: 10px; text-anchor: middle }
+.legend { display: flex; flex-direction: column; gap: 6px; font-size: 13px; min-width: 0 } .legend div { display: flex; align-items: center; gap: 8px; animation: rise .25s var(--ease) both; animation-delay: calc(.3s + var(--k) * 50ms) }
+.legend i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none } .legend span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .legend b { color: var(--mute); font-weight: 600 }
+.feed { display: flex; flex-direction: column; gap: 2px; position: relative }
+.fe { display: flex; gap: 10px; align-items: flex-start; padding: 7px 4px; border-radius: 8px; font-size: 13px }
+.fe.new { animation: slideIn .22s var(--ease) both }
+.fe .fi { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; flex: none; color: #fff; font-size: 12px; background: var(--c) }
+.fe .fw { flex: 1; min-width: 0 } .fe .fw div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .fe small { color: var(--faint) }
+.qa { display: flex; flex-wrap: wrap; gap: 10px }
+.qbtn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); font-weight: 600; cursor: pointer; text-decoration: none; transition: transform .16s, border-color .16s, box-shadow .16s }
+.qbtn svg { width: 16px; height: 16px; fill: none; stroke: var(--primary); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round }
+.qbtn:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--primary) 55%, var(--line)); box-shadow: 0 8px 20px color-mix(in srgb, var(--primary) 20%, transparent) }
+.ov-empty { color: var(--mute); font-size: 13px; padding: 26px 8px; text-align: center }
+/* toasts */
+.toasts { position: fixed; top: 66px; right: 18px; z-index: 90; display: flex; flex-direction: column; gap: 10px; width: min(360px, calc(100vw - 24px)); pointer-events: none }
+.toast { pointer-events: auto; position: relative; overflow: hidden; display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--panel) 92%, transparent);
+         backdrop-filter: blur(10px); border: 1px solid color-mix(in srgb, var(--c) 45%, var(--line)); box-shadow: 0 16px 40px rgba(0,0,0,.4), 0 0 24px color-mix(in srgb, var(--c) 18%, transparent); animation: toastIn .28s var(--ease) both }
+.toast.out { animation: toastOut .22s ease forwards }
+.toast .ti { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: #fff; font-weight: 800; flex: none; background: var(--c) }
+.toast b { display: block; font-size: 14px } .toast small { color: var(--mute); font-size: 12px } .toast .tw { flex: 1; min-width: 0 }
+.toast .ta { border: 0; background: none; color: var(--primary); font-weight: 700; cursor: pointer; white-space: nowrap; padding: 2px 0 }
+.toast::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--c); transform-origin: left; animation: shrink var(--life, 5s) linear forwards }
+/* celebration (only for an approved result: a real milestone) */
+.celebrate { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: rgba(4,7,15,.72); backdrop-filter: blur(4px); animation: fadeIn .25s both }
+.celebrate[hidden] { display: none } .celebrate canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+.cel-box { position: relative; text-align: center; padding: 30px 40px; animation: rise .4s .1s var(--ease) both }
+.cel-check svg { width: 110px; height: 110px; filter: drop-shadow(0 0 22px var(--ok)) }
+.cel-check circle { fill: color-mix(in srgb, var(--ok) 14%, transparent); stroke: var(--ok); stroke-width: 2.5; stroke-dasharray: 150; stroke-dashoffset: 150; animation: draw .6s .15s var(--ease) forwards }
+.cel-check path { fill: none; stroke: var(--ok); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: draw .35s .65s var(--ease) forwards }
+.cel-box h2 { margin: 14px 0 4px; font-size: 30px } .cel-box p { margin: 0; color: var(--ink); opacity: .85; font-size: 17px }
+.cel-stats { display: flex; gap: 12px; justify-content: center; margin: 18px 0 }
+.cel-stats div { padding: 12px 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); animation: rise .3s var(--ease) both; animation-delay: calc(.8s + var(--k) * 80ms) }
+.cel-stats b { display: block; font-size: 24px } .cel-stats small { color: var(--mute) }
+.cel-box .run-btn { padding: 11px 22px }
+/* search hit */
+.flash { animation: flash 1.6s ease 2 }
+@keyframes flash { 0%, 100% { box-shadow: none } 50% { box-shadow: 0 0 0 3px var(--primary), 0 0 30px var(--primary) } }
+/* keyframes */
+@keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
+@keyframes drop { from { opacity: 0; transform: translateY(-10px) scale(.97) } to { opacity: 1; transform: none } }
+@keyframes growY { from { transform: scaleY(0) } to { transform: none } }
+@keyframes growX { from { transform: scaleX(0) } to { transform: none } }
+@keyframes draw { to { stroke-dashoffset: 0 } }
+@keyframes popIn { from { opacity: 0; transform: scale(0) } to { opacity: 1; transform: none } }
+@keyframes slideIn { from { opacity: 0; transform: translateX(-12px) } to { opacity: 1; transform: none } }
+@keyframes toastIn { from { opacity: 0; transform: translateX(40px) scale(.96) } to { opacity: 1; transform: none } }
+@keyframes toastOut { to { opacity: 0; transform: translateX(40px); height: 0; margin: -5px 0; padding-block: 0 } }
+@keyframes shrink { to { transform: scaleX(0) } }
+@keyframes spin { to { transform: rotate(360deg) } }
+@keyframes breathe { 0%, 100% { transform: scale(1); opacity: .9 } 50% { transform: scale(1.08); opacity: 1 } }
+@keyframes float { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-5px) } }
+@keyframes shine { to { background-position: -200% 0 } }
+.orbit { animation-name: orbitSpin } .orbit.o2 { animation-name: orbitSpin2 }
+@keyframes orbitSpin { from { transform: rotateX(62deg) rotate(0) } to { transform: rotateX(62deg) rotate(360deg) } }
+@keyframes orbitSpin2 { from { transform: rotateX(58deg) rotateY(-18deg) rotate(0) } to { transform: rotateX(58deg) rotateY(-18deg) rotate(360deg) } }
+.orbit { width: 210px; height: 210px } .orbit.o2 { width: 170px; height: 170px } .orbit.o3 { width: 250px; height: 250px }
+@media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) } .ov-grid { grid-template-columns: minmax(0, 1fr) } .ov-org { grid-row: auto } }
+@media (max-width: 900px) { .search { order: 6; flex: 1 1 100% } .sys span { display: none } .rail-brand, .rail-card { display: none } .mt-depts { grid-template-columns: repeat(2, minmax(0, 1fr)) } .mt-bus, .mt-dept::before { display: none } .notif { position: fixed; left: 8px; right: 8px; top: 110px; width: auto } }
+@media (max-width: 640px) { .hero { padding: 18px } .hero h1 { font-size: 24px } .plat { display: none } .kpi .v { font-size: 22px } .donut { flex-direction: column } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important } aside, .app, .tab, .boot-bar i, .donut circle { transition: none !important }
+  .chart .line { stroke-dashoffset: 0 } .chart .area { opacity: 1 } .cel-check circle, .cel-check path { stroke-dashoffset: 0 } .toast::after { display: none } }
 </style>
 </head>
 <body>
@@ -453,37 +640,40 @@ header .stat { white-space: nowrap }
   <div class="brand">Agentic C-Suite</div>
   <select class="team-pick" id="teamPick" aria-label="Company model" title="Company model: which team runs your idea"></select>
   <div class="file" id="fileName"></div>
-  <a class="super-link" href="/super" title="Design a company of agents for one idea, review it, then run it">✨ Super team</a>
+  <div class="search" role="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Search agents, projects, files…" autocomplete="off" aria-label="Search agents, projects and files" aria-controls="qRes">
+    <kbd>/</kbd>
+    <div class="search-res" id="qRes" role="listbox" hidden></div>
+  </div>
   <div class="spacer"></div>
-  <div class="stat"><span class="dot" style="background:var(--accent2)"></span>Working <b id="sWorking">0</b></div>
-  <div class="stat"><span class="dot" style="background:var(--warn)"></span>Not started <b id="sQueued">0</b></div>
-  <div class="stat"><span class="dot" style="background:var(--ok)"></span>Done <b id="sDone">0</b></div>
-  <div class="stat">Hand-offs <b id="sHandoffs">0</b></div>
-  <div class="stat" title="Which model handled each task">Models <b id="sModels">–</b></div>
-  <div class="stat" title="Tokens used by this run: agents are paid in tokens">Tokens <b id="sTokens">–</b></div>
-  <div class="stat">Files <b id="sFiles">0</b></div>
-  <div class="stat">Time <b id="sTime">0:00</b></div>
+  <div class="sys" id="sys" title="Whether this page can reach the Agentic C-Suite service"><i></i><span>Connecting…</span></div>
   <div class="pill" id="status" role="status" aria-live="polite">Idle</div>
+  <div class="bell-wrap">
+    <button class="icon-btn" id="bell" aria-label="Notifications" aria-expanded="false" aria-controls="notif"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><b class="badge" id="bellN" hidden>0</b></button>
+    <div class="notif" id="notif" hidden><div class="notif-h">Notifications</div><div id="notifList"><div class="hint" style="padding:14px">Nothing yet. Approvals, results, hires and failures show up here as they happen.</div></div></div>
+  </div>
+  <div class="me" title="You: the human owner of this company">You</div>
   <button class="ghost menu-btn" id="menuBtn" aria-expanded="false" aria-controls="setup"><span aria-hidden="true">☰</span> Setup</button>
 </header>
 
 <div class="app">
   <nav class="rail" aria-label="Sections">
+    <div class="rail-brand"><img id="railLogo" alt=""><div class="tl"><b>Agentic</b><span>C-Suite</span></div></div>
     <div class="tabs" role="tablist" aria-orientation="vertical">
-      <div class="rail-group" role="presentation">Workforce</div>
-      <button class="tab" role="tab" aria-selected="true" data-view="orgView" title="Org chart"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></svg><span class="tl">Org chart</span></button>
+      <button class="tab" role="tab" aria-selected="true" data-view="overview" title="Overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="tl">Overview</span></button>
+      <button class="tab" role="tab" aria-selected="false" data-view="orgView" title="Organization"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></svg><span class="tl">Organization</span></button>
       <button class="tab" role="tab" aria-selected="false" data-view="agentsView" title="Agents"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg><span class="tl">Agents</span><span class="n" id="tAgents">0</span></button>
-      <button class="tab" role="tab" aria-selected="false" data-view="tasksView" title="Tasks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17"/></svg><span class="tl">Tasks</span><span class="n" id="tPending">0</span></button>
-      <button class="tab" role="tab" aria-selected="false" data-view="workflowView" title="Workflow"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.5 6h7M7.1 8.3l3.8 7.4M16.9 8.3l-3.8 7.4"/></svg><span class="tl">Workflow</span></button>
-      <button class="tab" role="tab" aria-selected="false" data-view="activity" title="Activity"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="tl">Activity</span></button>
-      <div class="rail-group" role="presentation">Delivery</div>
       <button class="tab" role="tab" aria-selected="false" data-view="projectsView" title="Projects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="tl">Projects</span><span class="n" id="tProjects">0</span></button>
+      <button class="tab" role="tab" aria-selected="false" data-view="workflowView" title="Workflows"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.5 6h7M7.1 8.3l3.8 7.4M16.9 8.3l-3.8 7.4"/></svg><span class="tl">Workflows</span></button>
+      <button class="tab" role="tab" aria-selected="false" data-view="tasksView" title="Tasks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17"/></svg><span class="tl">Tasks</span><span class="n" id="tPending">0</span></button>
+      <button class="tab" role="tab" aria-selected="false" data-view="activity" title="Activity"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="tl">Activity</span></button>
       <button class="tab" role="tab" aria-selected="false" data-view="filesView" title="Files"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><span class="tl">Files</span><span class="n" id="tFiles">0</span></button>
       <button class="tab" role="tab" aria-selected="false" data-view="summary" title="Summary"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span class="tl">Summary</span></button>
       <button class="tab" role="tab" aria-selected="false" data-view="runsView" title="Runs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="tl">Runs</span><span class="n" id="tRuns">0</span></button>
-      <div class="rail-group" role="presentation">System</div>
       <button class="tab" role="tab" aria-selected="false" data-view="settingsView" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span class="tl">Settings</span></button>
     </div>
+    <a class="rail-card" href="/super" title="Design a company of agents for one idea, review it, then run it"><span class="gem" aria-hidden="true">◆</span><span class="tl"><b>Platinum Edition</b><small>Design a super team</small></span></a>
     <button class="rail-btn" id="railToggle" aria-pressed="false" title="Collapse the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span class="tl">Collapse</span></button>
   </nav>
   <aside id="setup" aria-label="Run setup">
@@ -543,6 +733,47 @@ header .stat { white-space: nowrap }
         <div class="ap-actions"><span class="hint" id="apErr"></span><button class="ghost" id="apCancel">Cancel</button><button class="run-btn ap-ok" id="apSend">Send back to the CEAO</button></div>
       </div>
     </div>
+    <section class="view ov" id="overview" role="tabpanel">
+      <div class="hero" id="hero">
+        <canvas id="stars" aria-hidden="true"></canvas>
+        <div class="hero-text"><h1>Agentic C-Suite</h1><p class="tagline">Your AI Workforce. Supercharged.</p></div>
+        <span class="plat"><span aria-hidden="true">◆</span> PLATINUM</span>
+        <div class="emblem" aria-hidden="true">
+          <div class="halo"></div><div class="orbit o1"><i></i></div><div class="orbit o2"><i></i></div><div class="orbit o3"><i></i></div>
+          <img id="heroLogo" alt="">
+        </div>
+        <div class="boot" id="boot" role="status" aria-live="polite">
+          <div class="boot-t" id="bootT">Initializing Executive Command Center…</div>
+          <div class="boot-s" id="bootS">Loading your multi-agent organization</div>
+          <div class="boot-bar"><i id="bootBar"></i></div>
+        </div>
+      </div>
+      <div class="kpis" id="kpis"></div>
+      <div class="run-strip" aria-label="This run">
+        <div class="stat"><span class="dot" style="background:var(--accent2)"></span>Working <b id="sWorking">0</b></div>
+        <div class="stat"><span class="dot" style="background:var(--warn)"></span>Not started <b id="sQueued">0</b></div>
+        <div class="stat"><span class="dot" style="background:var(--ok)"></span>Done <b id="sDone">0</b></div>
+        <div class="stat">Hand-offs <b id="sHandoffs">0</b></div>
+        <div class="stat" title="Which model handled each task">Models <b id="sModels">–</b></div>
+        <div class="stat" title="Tokens used by this run: agents are paid in tokens">Tokens <b id="sTokens">–</b></div>
+        <div class="stat">Files <b id="sFiles">0</b></div>
+        <div class="stat">Time <b id="sTime">0:00</b></div>
+      </div>
+      <div class="ov-grid">
+        <div class="panel ov-org"><div class="ph"><b>AI Organization Overview</b><span class="live" id="ovLive" hidden>Live</span><span class="spacer"></span><button class="ghost sm" data-go="orgView">Open chart →</button></div><div id="ovOrg"></div></div>
+        <div class="panel ov-act"><div class="ph"><b>Agent Activity</b><span class="spacer"></span><span class="hint" id="actHint"></span></div><div id="ovAct"></div></div>
+        <div class="panel ov-dept"><div class="ph"><b>Department Performance</b></div><div id="ovDept"></div></div>
+        <div class="panel ov-feed"><div class="ph"><b>Recent Events</b></div><div id="ovFeed"></div></div>
+        <div class="panel ov-qa"><div class="ph"><b>Quick Actions</b></div><div class="qa" id="ovQa">
+          <button class="qbtn" data-act="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New project</button>
+          <a class="qbtn" href="/super"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>Super team</a>
+          <button class="qbtn" data-act="setup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/></svg>Run setup</button>
+          <button class="qbtn" data-go="runsView"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>View runs</button>
+          <button class="qbtn" data-go="filesView"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>Open files</button>
+          <button class="qbtn" data-act="yaml"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg>Edit team</button>
+        </div></div>
+      </div>
+    </section>
     <section class="view" id="projectsView" role="tabpanel" hidden>
       <div class="ptools">
         <div class="hint">Each project has its own folder, runs and progress. Open one to follow it, or resume where it stopped.</div>
@@ -558,7 +789,7 @@ header .stat { white-space: nowrap }
       </form>
       <div class="pgrid" id="projects"></div>
     </section>
-    <section class="view" id="orgView" role="tabpanel">
+    <section class="view" id="orgView" role="tabpanel" hidden>
       <div class="org" id="org"></div>
       <div id="orgFx" aria-hidden="true"></div>
     </section>
@@ -615,6 +846,16 @@ header .stat { white-space: nowrap }
   </main>
 </div>
 <div class="scrim" id="scrim"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="celebrate" id="celebrate" hidden role="dialog" aria-label="Result approved">
+  <canvas id="confetti" aria-hidden="true"></canvas>
+  <div class="cel-box">
+    <div class="cel-check" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23"/><path d="M15 27l7 7 15-16"/></svg></div>
+    <h2>Agentic C-Suite</h2><p>Your AI workforce delivered. Result approved.</p>
+    <div class="cel-stats" id="celStats"></div>
+    <button class="run-btn" id="celGo">View the result →</button>
+  </div>
+</div>
 <div class="disclaimer" role="note">Agentic C-Suite can make mistakes. Check important info.</div>
 
 <dialog id="dlg">
@@ -694,8 +935,9 @@ function estimate() {
 function setMode(isLite) { lite = isLite; $("modeLite").setAttribute("aria-pressed", isLite); $("modeFull").setAttribute("aria-pressed", !isLite); estimate(); }
 $("modeLite").onclick = () => setMode(true); $("modeFull").onclick = () => setMode(false);
 $("toggleAll").onclick = () => { selected = selected.size === depts.length ? new Set() : new Set(depts); renderDepts(); };
-document.querySelectorAll(".tab").forEach(t => t.onclick = () => showTab(t.dataset.view));
-function showTab(id) {
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => showTab(t.dataset.view, true));
+function showTab(id, force) {
+  if (replaying && !force) return;  // old events in a replay don't move you around; only live ones and your clicks do
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.view === id));
   document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== id);
   if (id === "orgView") { orgIntro = true; renderOrg(); }  // the entrance each time you open the tab
@@ -704,6 +946,7 @@ function showTab(id) {
   if (id === "workflowView") { renderWorkflow(); refreshMcpStatus(); }
   if (id === "settingsView") loadSettings();
   if (id === "projectsView") refreshProjects();
+  if (id === "overview") { kpiBuilt = false; ovOrgSig = actSig = deptSig = ""; renderOverview(); }  // the entrance each time you open it
 }
 function applyConfig(c) {
   depts = c.departments || []; CFG.team = c.team || {}; if (c.setup) CFG.setup = c.setup; selected = new Set(depts); org = c.org || { top: null, nodes: [] };
@@ -1071,7 +1314,7 @@ function renderCounts() {
   $("tPending").textContent = working + (runStarted ? queued : 0) + (awaiting ? 1 : 0);
   $("tAgents").textContent = new Set(tasks.map(t => t.agent)).size;
 }
-function renderNow() { renderOrg(); if (!$("tasksView").hidden || running) renderTasks(); if (!$("agentsView").hidden) renderAgents(); if (!$("workflowView").hidden) renderWorkflow(); renderCounts(); }
+function renderNow() { renderOverview(); renderOrg(); if (!$("tasksView").hidden || running) renderTasks(); if (!$("agentsView").hidden) renderAgents(); if (!$("workflowView").hidden) renderWorkflow(); renderCounts(); }
 // A saved run replays thousands of events: draw once per frame, not once per event, or the page freezes.
 let renderQueued = false;
 // ---------- workflow: agents, skills and MCP servers, configured, used and in use now ----------
@@ -1270,7 +1513,7 @@ let replaying = false, replayTimer = null;
 function renderAll() { if (replaying || renderQueued) return; renderQueued = true; requestAnimationFrame(() => { renderQueued = false; if (!replaying) renderNow(); }); }
 function caughtUp() {
   if (!replaying) return;
-  replaying = false; clearTimeout(replayTimer); $("org").classList.remove("loading");
+  replaying = false; clearTimeout(replayTimer); bootStep("Organization loaded"); $("org").classList.remove("loading");
   orgIntro = true; renderAll();  // the latest state, with the entrance
 }
 function jumpTo(name, id) {
@@ -1412,7 +1655,7 @@ function resetView() {
   $("tree").replaceChildren(); for (const k in cards) delete cards[k];
   $("summaryBody").replaceChildren(); $("summaryEmpty").hidden = false; $("emptyState").hidden = false;
   tasks = []; pay = {}; hires = []; awaiting = null; runStarted = true; skillUse = []; mcpCalls = new Map(); runFinal = false; revisions = 0; trackingTs = null; runSetup = null; runSetupMissing = false; $("approvalBar").hidden = true; document.title = "Agentic C-Suite";
-  firstTs = lastTs = null;
+  firstTs = lastTs = null; feed = []; feedSeen = new Set(); kpiBuilt = false; ovOrgSig = actSig = deptSig = "";
 }
 function setRunning(on) {
   runActive = running = on;
@@ -1470,6 +1713,7 @@ function handle(ev) {
     $("summaryBody").replaceChildren(); $("summaryEmpty").hidden = false;
     setStatus("Resumed", "run");
   }
+  feedFrom(ev); liveNotice(ev);
 }
 async function attach(runId) {
   replaying = true; $("org").classList.add("loading");  // hold drawing until the saved history is in
@@ -1479,7 +1723,7 @@ async function attach(runId) {
   const meta = runsList.find(r => r.id === runId);
   if (meta?.options?.project && CFG.has_workspace) { $("project").value = meta.options.project; }
   const live = ["running", "awaiting_approval"].includes(meta?.status);
-  setRunning(live); showTab("orgView"); setStatus(live ? "Following run" : "Replaying saved run", "run"); renderAll();
+  setRunning(live); showTab("orgView", true); setStatus(live ? "Following run" : "Replaying saved run", "run"); renderAll();
   clearTimeout(replayTimer); replayTimer = setTimeout(caughtUp, 1500);  // no events at all
   clearInterval(timer);
   timer = setInterval(() => {
@@ -1844,6 +2088,316 @@ $("keySwitch").onchange = () => saveSettings({ keys: {} });
 // ---------- init ----------
 $("fileName").textContent = $("dlgFile").textContent = CFG.file;
 $("favicon").href = $("logo").src;
+// ---------- platinum: overview, search, notifications, toasts, celebration ----------
+$("railLogo").src = $("heroLogo").src = $("logo").src;
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+let feed = [], feedSeen = new Set(), notes = [], unread = 0;
+const FEEDC = { start: "var(--primary)", done: "var(--ok)", failed: "var(--bad)", hired: "var(--warn)", approval: "var(--warn)", decision: "var(--accent)", final: "var(--ok)", error: "var(--bad)", resumed: "var(--accent2)" };
+const FEEDI = { start: "▶", done: "✓", failed: "✕", hired: "★", approval: "!", decision: "↺", final: "✓", error: "✕", resumed: "↻" };
+function pushFeed(kind, text, t, key) { feed.push({ kind, text, t, key: key || `${kind}-${t}-${feed.length}` }); if (feed.length > 60) feed.shift(); }
+function feedFrom(ev) {  // every event worth a line on the Overview, history included
+  const t = tsMs(ev);
+  if (ev.type === "start") pushFeed("start", `${ev.agent} started${taskById(ev.parent) ? ` for ${taskById(ev.parent).agent}` : ""}`, t, "s" + ev.id);
+  else if (ev.type === "done") { const k = taskById(ev.id); if (k) pushFeed(ev.error ? "failed" : "done", `${k.agent} ${ev.error ? "failed" : "finished"} a task`, t, "d" + ev.id); }
+  else if (ev.type === "hired") pushFeed("hired", `${ev.hired_by || "HR"} hired ${ev.name} (${ev.role})`, t);
+  else if (ev.type === "approval") pushFeed("approval", `Round ${ev.round} is ready for your approval`, t);
+  else if (ev.type === "decision") pushFeed("decision", ev.approved ? "You approved the result" : "You requested changes", t);
+  else if (ev.type === "final") pushFeed("final", "Result delivered", t);
+  else if (["error", "stopped", "interrupted"].includes(ev.type)) pushFeed("error", ev.type === "error" ? "Run failed" : `Run ${ev.type}`, t);
+  else if (ev.type === "resumed") pushFeed("resumed", "Run resumed", t);
+}
+function liveNotice(ev) {  // live only: a toast and a line in the bell
+  if (replaying) return;
+  const k = ev.type === "done" ? taskById(ev.id) : null;
+  if (ev.type === "approval") note("var(--warn)", "!", "New approval required", `Round ${ev.round}: the final result is ready`, "Review", () => showTab("summary"));
+  else if (ev.type === "final") { note("var(--ok)", "✓", "Result delivered", "You approved it: the run is complete"); celebrate(); }
+  else if (ev.type === "error") note("var(--bad)", "✕", "Run failed", (ev.text || "").slice(0, 90), "Runs", () => showTab("runsView"));
+  else if (ev.type === "hired") note("var(--warn)", "★", `New hire: ${ev.name}`, `${ev.role} joins ${ev.manager}'s team`, "See", () => showTab("orgView"));
+  else if (k && ev.error) note("var(--bad)", "✕", `Task failed: ${k.agent}`, k.text.slice(0, 90), "Tasks", () => showTab("tasksView"));
+  else if (k && !k.parent) note("var(--ok)", "✓", "Workflow step completed", `${k.agent}: ${k.text.slice(0, 80)}`, "Details", () => jumpTo(k.agent, k.id));
+}
+function note(c, icon, title, sub, act, fn) {
+  notes.unshift({ c, icon, title, sub, fn, t: Date.now() }); notes = notes.slice(0, 30);
+  if ($("notif").hidden) { unread++; $("bellN").textContent = unread; $("bellN").hidden = false; $("bell").classList.remove("ring"); void $("bell").offsetWidth; $("bell").classList.add("ring"); }
+  renderNotes(); toast(c, icon, title, sub, act, fn);
+}
+function toast(c, icon, title, sub, act, fn, life = 5500) {
+  const box = $("toasts"); while (box.children.length >= 3) box.firstChild.remove();
+  const t = el("div", "toast"); t.style.setProperty("--c", c); t.style.setProperty("--life", life + "ms");
+  t.innerHTML = `<div class="ti">${esc(icon)}</div><div class="tw"><b>${esc(title)}</b><small>${esc(sub || "")}</small></div>`;
+  if (act) { const b = el("button", "ta", esc(act) + " →"); b.onclick = () => { fn && fn(); bye(); }; t.append(b); }
+  const bye = () => { t.classList.add("out"); setTimeout(() => t.remove(), 230); };
+  box.append(t); setTimeout(bye, life);
+}
+function renderNotes() {
+  const box = $("notifList"); if (!notes.length) return; box.replaceChildren();
+  for (const n of notes) {
+    const r = el("div", "nitem"); r.style.setProperty("--c", n.c);
+    r.innerHTML = `<div class="ni">${esc(n.icon)}</div><div><b>${esc(n.title)}</b><small>${esc(n.sub || "")} · ${clock(n.t)}</small></div>`;
+    r.onclick = () => { n.fn && n.fn(); bell(false); }; box.append(r);
+  }
+}
+function bell(open) {
+  $("notif").hidden = !open; $("bell").setAttribute("aria-expanded", String(open));
+  if (open) { unread = 0; $("bellN").hidden = true; }
+}
+$("bell").onclick = e => { e.stopPropagation(); bell($("notif").hidden); };
+document.addEventListener("click", e => { if (!e.target.closest(".bell-wrap")) bell(false); if (!e.target.closest(".search")) $("qRes").hidden = true; });
+
+// system status: can this page reach the service?
+async function checkSys() {
+  try { const r = await fetch("/runs", { cache: "no-store" }); if (!r.ok) throw 0; $("sys").className = "sys"; $("sys").querySelector("span").textContent = "System online"; }
+  catch { $("sys").className = "sys off"; $("sys").querySelector("span").textContent = "Offline"; }
+}
+$("sys").className = "sys wait"; setInterval(checkSys, 20000);
+
+// boot: the progress follows the page's real loading steps
+let bootDone = 0; const BOOT_STEPS = 4;
+function bootStep(label) {
+  bootDone = Math.min(BOOT_STEPS, bootDone + 1); $("bootBar").style.width = `${100 * bootDone / BOOT_STEPS}%`;
+  if (label) $("bootS").textContent = label;
+  if (bootDone === BOOT_STEPS) setTimeout(bootReady, reduced() ? 0 : 450);
+}
+function bootReady() {
+  $("boot").classList.add("ready"); $("bootT").textContent = "Welcome to Your AI Command Center";
+  bootContext();
+}
+function bootContext() {
+  if (!$("boot").classList.contains("ready")) return;
+  const w = tasks.filter(t => t.status === "working").length;
+  $("bootS").textContent = awaiting ? `Manage · Monitor · Orchestrate — round ${awaiting.round} is waiting for your approval`
+    : runActive ? `Manage · Monitor · Orchestrate — following the live run: ${w} agent${w === 1 ? "" : "s"} working`
+    : currentRun ? "Manage · Monitor · Orchestrate — showing the last run" : "Manage · Monitor · Orchestrate — describe an idea in Run setup and press Run";
+}
+
+// count-up numbers
+const shown = {};
+function countTo(e, key, to) {
+  const from = shown[key] ?? 0; shown[key] = to;
+  if (reduced() || from === to) { e.textContent = to; return; }
+  const t0 = performance.now(), d = 380;
+  const step = now => { const k = Math.min(1, (now - t0) / d), v = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))); e.textContent = v; if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+
+const KI = {
+  agents: '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M2 13v2M22 13v2"/>',
+  active: '<path d="M7 4l12 8-12 8z"/>',
+  done: '<path d="M5 12l5 5 9-10"/>',
+  attn: '<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17h.01"/>',
+};
+let kpiBuilt = false;
+function renderKpis() {
+  const box = $("kpis");
+  const nAgents = inRunNodes().length + hires.length;
+  const working = tasks.filter(t => t.status === "working").length;
+  const waiting = org.nodes.filter(n => state(n.name).s === "waiting").length;
+  const doneT = tasks.filter(t => t.status === "done").length, failed = tasks.filter(t => t.status === "failed").length;
+  const attn = (awaiting ? 1 : 0) + failed;
+  const cards = [
+    ["agents", "var(--primary)", nAgents, "Agents", `${depts.length || 1} department${depts.length === 1 ? "" : "s"}${hires.length ? ` · ${hires.length} hired` : ""}`, "agentsView"],
+    ["active", "var(--ok)", working, "Active now", working ? `${waiting} waiting on their team` : runActive ? "between tasks" : "no run working", "orgView"],
+    ["done", "var(--accent)", doneT, "Tasks done", tasks.length ? `of ${tasks.length} handed out` : "none yet", "tasksView"],
+    ["attn", "var(--warn)", attn, "Attention", awaiting ? "your approval is waiting" : failed ? `${failed} failed task${failed === 1 ? "" : "s"}` : "all clear", awaiting ? "summary" : "tasksView"],
+  ];
+  if (!kpiBuilt) {
+    box.replaceChildren();
+    cards.forEach(([k, c, , l, , go], i) => {
+      const b = el("button", "kpi"); b.style.setProperty("--c", c); b.style.setProperty("--i", i); b.dataset.k = k;
+      b.innerHTML = `<div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${KI[k]}</svg></div><div><div class="v">0</div><div class="l">${l}</div><div class="s"></div></div>`;
+      b.onclick = () => showTab(b.dataset.go); box.append(b);
+    });
+    kpiBuilt = true;
+  }
+  cards.forEach(([k, , v, , sub, go]) => {
+    const b = box.querySelector(`[data-k="${k}"]`); b.dataset.go = go;
+    countTo(b.querySelector(".v"), k, v); b.querySelector(".s").textContent = sub;
+    b.classList.toggle("hot", (k === "active" && v > 0) || (k === "attn" && !!awaiting));
+  });
+}
+
+const DEPT_ICONS = [
+  [/eng|tech|dev|cto/i, '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'],
+  [/fin|cfo|account/i, '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
+  [/market|pr\b|brand|cmo/i, '<path d="M3 11v2l13 5V6zM16 9a3 3 0 0 1 0 6M6 14l1 5h3l-1-4"/>'],
+  [/secur|it\b|ciso|risk/i, '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'],
+  [/legal|law|cl[o]/i, '<path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0zM8 21h8"/>'],
+  [/prod|design|ux|cpo/i, '<path d="M12 3l9 5v8l-9 5-9-5V8z"/><path d="M12 13l9-5M12 13v8M12 13L3 8"/>'],
+  [/sale|revenue|cro/i, '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>'],
+  [/hr|people|talent|chro/i, '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/>'],
+  [/oper|busin|coo|ops/i, '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>'],
+  [/data|research|analy|qa|quality/i, '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'],
+];
+const deptIcon = d => (DEPT_ICONS.find(([re]) => re.test(d || "")) || [0, '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>'])[1];
+let ovOrgSig = "";
+function renderOvOrg() {
+  const box = $("ovOrg"), top = org.top && nodeBy(org.top);
+  const heads = top ? org.nodes.filter(n => n.boss === org.top && inRun(n)) : org.nodes.filter(inRun);
+  const sig = (top ? top.name : "") + heads.map(h => h.name + state(h.name).s).join("|") + hires.length + (top ? state(top.name).s : "");
+  $("ovLive").hidden = !runActive;
+  if (sig === ovOrgSig && box.childElementCount) return; ovOrgSig = sig;  // unchanged: keep the entrance from replaying
+  box.replaceChildren();
+  if (!org.nodes.length) { box.append(el("div", "ov-empty", "This team has no roles yet.")); return; }
+  const t = el("div", "mt");
+  const owner = el("div", "mt-node"); owner.style.setProperty("--c", "#f59e0b");
+  owner.innerHTML = `<div class="av">♛</div><div><b>You · Human owner</b><small>Strategic control and final approval</small></div>`;
+  t.append(owner, el("div", "mt-v"));
+  if (top) {
+    const st = state(top.name), c = el("div", "mt-node ceao"); c.style.setProperty("--c", "var(--primary)");
+    c.innerHTML = `<div class="av">${esc(initials(top.key || top.name))}</div><div><b>${esc(top.name)}</b><small>${esc(top.role || "")}</small></div><span class="chipx">${esc(st.label)}</span>`;
+    t.append(c, el("div", "mt-v b"));
+  }
+  const n = Math.min(heads.length, 6) || 1, bus = el("div", "mt-bus"); bus.style.setProperty("--n", n);
+  const grid = el("div", "mt-depts"); grid.style.setProperty("--n", n);
+  heads.forEach((h, j) => {
+    const dep = h.department || h.role, size = org.nodes.filter(x => x.department && x.department === h.department && inRun(x)).length + hires.filter(x => x.manager === h.name).length;
+    const busy = org.nodes.some(x => x.department === h.department && ["working", "waiting"].includes(state(x.name).s));
+    const b = el("button", "mt-dept" + (busy ? " busy" : "")); b.style.setProperty("--c", color(h.department)); b.style.setProperty("--j", j);
+    b.innerHTML = `<span class="dot"></span><div class="di"><svg viewBox="0 0 24 24" aria-hidden="true">${deptIcon(dep + " " + h.key)}</svg></div><b>${esc(h.name)}</b><small>${esc(dep)}</small><small class="cnt">${size || 1} agent${size === 1 ? "" : "s"}</small>`;
+    b.title = `${h.name}: ${h.role || ""}`;
+    b.onclick = () => { showTab("orgView"); requestAnimationFrame(() => { const e = fxNode(h.name); if (e) { e.scrollIntoView({ behavior: "smooth", block: "center" }); e.classList.remove("flash"); void e.offsetWidth; e.classList.add("flash"); } }); };
+    grid.append(b);
+  });
+  if (heads.length) t.append(bus, grid);
+  box.append(t);
+}
+let actSig = "";
+function renderOvAct() {
+  const box = $("ovAct");
+  if (!tasks.length) { if (actSig !== "0") { actSig = "0"; box.replaceChildren(el("div", "ov-empty", "No activity yet. Tasks started per period appear here as the team works.")); $("actHint").textContent = ""; } return; }
+  const t0 = Math.min(...tasks.map(t => t.t)), t1 = Math.max(runActive ? Date.now() : 0, ...tasks.map(t => t.end || t.t));
+  const N = 12, span = Math.max(1, t1 - t0), counts = Array(N).fill(0);
+  tasks.forEach(t => counts[Math.min(N - 1, Math.floor((t.t - t0) / span * N))]++);
+  const sig = counts.join(",");
+  if (sig === actSig) return; actSig = sig;
+  const W = 600, H = 180, pad = 26, max = Math.max(...counts, 1);
+  const X = i => pad + i * (W - pad * 2) / (N - 1), Y = v => H - pad - v / max * (H - pad * 2);
+  const pts = counts.map((v, i) => [X(i), Y(v)]);
+  const d = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+  let len = 0; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  const lab = ms => span > 864e5 * 2 ? new Date(ms).toLocaleDateString([], { month: "short", day: "numeric" }) : clock(ms);
+  box.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Tasks started over time, peak ${max}">
+    <defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="var(--accent2)"/><stop offset=".6" stop-color="var(--primary)"/><stop offset="1" stop-color="var(--accent)"/></linearGradient>
+    <linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--primary)" stop-opacity=".35"/><stop offset="1" stop-color="var(--primary)" stop-opacity="0"/></linearGradient></defs>
+    <g class="grid">${[0, .5, 1].map(f => `<line x1="${pad}" x2="${W - pad}" y1="${Y(max * f)}" y2="${Y(max * f)}"/><text x="2" y="${Y(max * f) + 4}">${Math.round(max * f)}</text>`).join("")}</g>
+    <path class="area" d="${d} L${X(N - 1)} ${H - pad} L${X(0)} ${H - pad} Z"/>
+    <path class="line" d="${d}" style="--len:${len.toFixed(0)}"/>
+    ${pts.map((p, i) => `<circle class="pt${i === N - 1 && runActive ? " last" : ""}" cx="${p[0]}" cy="${p[1]}" r="3.5" style="--k:${i}"/>`).join("")}
+    <text x="${pad}" y="${H - 6}">${esc(lab(t0))}</text><text x="${W - pad}" y="${H - 6}" text-anchor="end">${esc(runActive ? "now" : lab(t1))}</text></svg>`;
+  $("actHint").textContent = `${tasks.length} tasks · peak ${max} per period`;
+}
+let deptSig = "";
+function renderOvDept() {
+  const box = $("ovDept"), by = new Map();
+  tasks.forEach(t => { const k = t.department || "Leadership"; by.set(k, (by.get(k) || 0) + 1); });
+  const rows = [...by].sort((a, b) => b[1] - a[1]), total = tasks.length;
+  const sig = rows.map(r => r.join(":")).join(",");
+  if (sig === deptSig) return; deptSig = sig;
+  if (!total) { box.replaceChildren(el("div", "ov-empty", "Each department's share of the work appears here once tasks start.")); return; }
+  const top = rows.slice(0, 6); if (rows.length > 6) top.push(["Others", rows.slice(6).reduce((a, r) => a + r[1], 0)]);
+  const R = 52, C = 2 * Math.PI * R; let off = 0;
+  const segs = top.map(([k, v]) => { const len = v / total * C, s = { k, v, c: k === "Others" ? "var(--faint)" : k === "Leadership" ? "var(--primary)" : color(k), len, off }; off += len; return s; });
+  box.innerHTML = `<div class="donut"><svg viewBox="0 0 150 150" role="img" aria-label="Tasks by department">
+    <circle cx="75" cy="75" r="${R}" stroke="var(--panel2)"/>
+    ${segs.map(s => `<circle cx="75" cy="75" r="${R}" stroke="${s.c}" stroke-dasharray="0 ${C}" stroke-dashoffset="${-s.off}" data-len="${Math.max(0, s.len - 2)}" data-c="${C}"/>`).join("")}
+    <text class="tot" x="75" y="78">${total}</text><text class="tl2" x="75" y="94">tasks</text></svg>
+    <div class="legend">${segs.map((s, k) => `<div style="--c:${s.c};--k:${k}"><i></i><span>${esc(s.k)}</span><b>${Math.round(100 * s.v / total)}%</b></div>`).join("")}</div></div>`;
+  requestAnimationFrame(() => requestAnimationFrame(() => box.querySelectorAll("circle[data-len]").forEach(c => c.setAttribute("stroke-dasharray", `${c.dataset.len} ${c.dataset.c}`))));
+}
+function renderOvFeed() {
+  const box = $("ovFeed"), last = feed.slice(-7).reverse();
+  if (!last.length) { box.replaceChildren(el("div", "ov-empty", "Events from the run appear here: hand-offs, results, hires and approvals.")); return; }
+  const f = el("div", "feed");
+  for (const e of last) {
+    const r = el("div", "fe" + (feedSeen.has(e.key) ? "" : " new")); r.style.setProperty("--c", FEEDC[e.kind]);
+    r.innerHTML = `<div class="fi">${FEEDI[e.kind]}</div><div class="fw"><div>${esc(e.text)}</div><small>${esc(ago(e.t / 1000))}</small></div>`;
+    f.append(r); feedSeen.add(e.key);
+  }
+  box.replaceChildren(f);
+}
+function renderOverview() {
+  if ($("overview").hidden) return;
+  renderKpis(); renderOvOrg(); renderOvAct(); renderOvDept(); renderOvFeed(); bootContext();
+}
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => showTab(b.dataset.go));
+$("ovQa").querySelector('[data-act="new"]').onclick = () => { showTab("projectsView"); $("newProject").click(); };
+$("ovQa").querySelector('[data-act="setup"]').onclick = () => narrow.matches ? drawer(true) : (setupShown(true), $("topic").focus());
+$("ovQa").querySelector('[data-act="yaml"]').onclick = () => $("editYaml").click();
+
+// starfield and light waves behind the hero
+(function stars() {
+  const cv = $("stars"), cx = cv.getContext("2d"); let w = 0, h = 0, dots = [], tick = 0;
+  const size = () => { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; w = r.width; h = r.height; cv.width = w * d; cv.height = h * d; cx.setTransform(d, 0, 0, d, 0, 0);
+    dots = Array.from({ length: Math.round(w * h / 5000) }, () => ({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 1.4 + .3, v: Math.random() * .25 + .05, p: Math.random() * 6 })); };
+  function frame() {
+    if (!$("overview").hidden && !document.hidden && w) {
+      tick++; cx.clearRect(0, 0, w, h);
+      for (const d of dots) { d.x -= d.v; if (d.x < 0) d.x = w; const a = .35 + .35 * Math.sin(tick / 40 + d.p);
+        cx.fillStyle = `rgba(170,200,255,${a})`; cx.beginPath(); cx.arc(d.x, d.y, d.r, 0, 7); cx.fill(); }
+      for (let k = 0; k < 3; k++) {  // flowing light waves along the bottom
+        cx.beginPath(); const base = h * (.78 + k * .05), amp = 10 + k * 6, ph = tick / (90 + k * 30) + k;
+        for (let x = 0; x <= w; x += 8) cx.lineTo(x, base + Math.sin(x / (120 + k * 40) + ph) * amp);
+        cx.strokeStyle = [`rgba(34,211,238,.35)`, `rgba(59,130,246,.28)`, `rgba(139,92,246,.22)`][k]; cx.lineWidth = 1.5; cx.stroke();
+      }
+    }
+    if (!reduced()) requestAnimationFrame(frame);
+  }
+  new ResizeObserver(size).observe(cv); size(); requestAnimationFrame(frame);
+})();
+
+// celebration: confetti and a drawn check, only when you approve the final result
+function celebrate() {
+  const c = $("celebrate"), done = tasks.filter(t => t.status === "done").length, spent = Object.values(pay).reduce((a, b) => a + b, 0);
+  $("celStats").innerHTML = [[new Set(tasks.map(t => t.agent)).size, "agents"], [done, "tasks done"], [spent ? fmtTok(spent) : "–", "tokens"]]
+    .map(([v, l], k) => `<div style="--k:${k}"><b>${v}</b><small>${l}</small></div>`).join("");
+  c.hidden = false; $("celGo").focus();
+  if (reduced()) return;
+  const cv = $("confetti"), cx = cv.getContext("2d"), d = devicePixelRatio || 1; cv.width = innerWidth * d; cv.height = innerHeight * d; cx.setTransform(d, 0, 0, d, 0, 0);
+  const cols = ["#3b82f6", "#22d3ee", "#8b5cf6", "#2dd4bf", "#f59e0b", "#f472b6"];
+  const bits = Array.from({ length: 160 }, () => ({ x: innerWidth / 2, y: innerHeight / 2 - 40, vx: (Math.random() - .5) * 14, vy: Math.random() * -14 - 3, r: Math.random() * 6 + 3, a: Math.random() * 6, va: (Math.random() - .5) * .3, c: cols[Math.random() * cols.length | 0] }));
+  const t0 = performance.now();
+  (function f(now) { cx.clearRect(0, 0, innerWidth, innerHeight);
+    for (const b of bits) { b.vy += .35; b.vx *= .99; b.x += b.vx; b.y += b.vy; b.a += b.va; cx.save(); cx.translate(b.x, b.y); cx.rotate(b.a); cx.fillStyle = b.c; cx.fillRect(-b.r / 2, -b.r / 4, b.r, b.r / 2); cx.restore(); }
+    if (now - t0 < 3500 && !c.hidden) requestAnimationFrame(f); else cx.clearRect(0, 0, innerWidth, innerHeight); })(t0);
+}
+const celClose = () => $("celebrate").hidden = true;
+$("celGo").onclick = () => { celClose(); showTab("summary"); };
+$("celebrate").onclick = e => { if (e.target === $("celebrate") || e.target.id === "confetti") celClose(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") { celClose(); bell(false); $("qRes").hidden = true; } });
+
+// search: agents, projects and files, from what the page already has
+function searchHits(qs) {
+  const s = qs.trim().toLowerCase(); if (!s) return [];
+  const hit = (...f) => f.some(x => (x || "").toLowerCase().includes(s));
+  const people = [...org.nodes, ...hires].filter(n => hit(n.name, n.role, n.department, n.key)).slice(0, 6)
+    .map(n => ({ g: "Agents", a: initials(n.name), c: color(n.department), t: n.name, sub: n.role || n.department || "", go: () => { showTab("orgView"); requestAnimationFrame(() => { const e = fxNode(n.name); if (e) { e.scrollIntoView({ behavior: "smooth", block: "center" }); e.classList.remove("flash"); void e.offsetWidth; e.classList.add("flash"); } }); } }));
+  const projs = projectsList.filter(p => hit(p.name, p.topic)).slice(0, 4)
+    .map(p => ({ g: "Projects", a: "P", c: "var(--accent)", t: p.name || "(no project folder)", sub: p.topic || "", go: () => openProject(p) }));
+  const files = [...fileSet.keys()].filter(f => hit(f)).slice(0, 5)
+    .map(f => ({ g: "Files", a: "F", c: "var(--accent2)", t: f.split("/").pop(), sub: f, go: () => openFile(f) }));
+  return [...people, ...projs, ...files];
+}
+let hits = [], hitOn = 0;
+function renderHits() {
+  const box = $("qRes"); box.replaceChildren();
+  if (!$("q").value.trim()) { box.hidden = true; return; }
+  if (!hits.length) { box.append(el("div", "hint", "No agents, projects or files match.")); box.lastChild.style.padding = "10px"; box.hidden = false; return; }
+  let g = "";
+  hits.forEach((h, i) => {
+    if (h.g !== g) { g = h.g; box.append(el("div", "sr-h", g)); }
+    const b = el("button", i === hitOn ? "on" : ""); b.setAttribute("role", "option");
+    b.innerHTML = `<span class="sr-a" style="--c:${h.c}">${esc(h.a)}</span><span>${esc(h.t)}</span><small>${esc(h.sub)}</small>`;
+    b.onclick = () => { $("q").value = ""; box.hidden = true; h.go(); }; box.append(b);
+  });
+  box.hidden = false;
+}
+$("q").oninput = () => { hits = searchHits($("q").value); hitOn = 0; renderHits(); };
+$("q").onkeydown = e => {
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); hitOn = (hitOn + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % Math.max(1, hits.length); renderHits(); }
+  else if (e.key === "Enter" && hits[hitOn]) { const h = hits[hitOn]; $("q").value = ""; $("qRes").hidden = true; h.go(); $("q").blur(); }
+};
+document.addEventListener("keydown", e => { if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); $("q").focus(); } });
+
 for (const t of CFG.teams || []) $("teamPick").append(new Option(t.label, t.file, false, t.file === CFG.file));
 $("teamPick").hidden = (CFG.teams || []).length < 2;
 $("teamPick").onchange = e => { location.href = "/?team=" + encodeURIComponent(e.target.value); };
@@ -1872,14 +2426,15 @@ pv.value = PROV[provOf(CFG.model || "auto")] ? provOf(CFG.model || "auto") : CFG
 fillModes(["auto", "mixed"].includes(CFG.model) ? `${CFG.model}:${pv.value}` : CFG.model);
 pv.onchange = () => { fillModes(); modelHint(); };
 mm.onchange = modelHint; modelHint();
-applyConfig(CFG); setMode(false); loadFiles();
+applyConfig(CFG); setMode(false); loadFiles(); bootStep("Team loaded");
 $("zipLink").onclick = e => { if (!fileSet.size) { e.preventDefault(); setStatus("No files to download yet", ""); } else $("zipLink").href = `/zip?project=${encodeURIComponent(projectName())}`; };
-refreshProjects();
-refreshRuns(true).then(r => {  // follow the active run; otherwise start on the project list
-  if (r.active) return attach(r.active);
-  if (CFG.has_workspace) return showTab("projectsView");
-  if (r.runs[0]) attach(r.runs[0].id);
-});
+refreshProjects().then(() => bootStep("Projects loaded"), () => bootStep());
+refreshRuns(true).then(r => {  // follow the active run (or the latest), and start on the Overview
+  checkSys(); bootStep("Runs loaded");
+  const id = r.active || (r.runs[0] && r.runs[0].id);
+  if (id) attach(id); else bootStep("Ready");
+  showTab("overview", true);
+}, () => { checkSys(); bootStep(); bootStep(); });
 </script>
 </body>
 </html>

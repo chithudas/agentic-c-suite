@@ -331,6 +331,7 @@ try:
     _main = urllib.request.urlopen(base + "/").read().decode()
     assert "orgRing" in _main and "--phase" in _main and "prefers-reduced-motion" in _main  # org chart motion, phase-locked
     assert 'id="orgFx"' in _main and "function fly(" in _main and "fxNode(" in _main  # handoff / done / hire effects
+    assert 'id="overview"' in _main and "function renderOverview(" in _main and "function celebrate(" in _main and 'id="q"' in _main  # platinum overview, search, celebration
     assert 'class="rail"' in _main and 'id="railToggle"' in _main and "--primary:" in _main  # platinum shell: left menu, tokens
     assert "if (r.ok) return onDecision({ approved })" in _main  # the approval bar closes without waiting on the stream
     assert any(x["file"] == _st["file"] for x in get_json("/supers"))  # listed for review again

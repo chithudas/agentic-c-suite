@@ -75,8 +75,13 @@ agentic-os ui examples/software_company.yaml     # opens http://127.0.0.1:8000
 Open **Settings**, paste a free [NVIDIA API key](https://build.nvidia.com/settings/api-keys) (or a Claude or
 OpenAI key), type your idea and press **Run**. Next time, activate the environment again and run the last line.
 
-The page has a menu on the left (Workforce, Delivery, System) that folds to icons with **Collapse**. **☰ Setup** at the
-top right hides the run setup column when you want the whole width for the org chart; both are remembered.
+The page opens on the **Overview**: a command center with an animated start-up, cards for agents, active work, tasks
+done and anything needing your attention, a live mini org chart, an activity chart, each department's share of the work,
+recent events and quick actions. Every number comes from the run itself. Search agents, projects and files from the top
+bar (press `/`), and the bell keeps the approvals, results, hires and failures that also pop up as toasts. Approving a
+final result gets a small celebration. The menu on the left folds to icons with **Collapse**, and **☰ Setup** hides the
+run setup column when you want the whole width; both are remembered. Motion is switched off if your system asks for
+reduced motion.
 
 On Linux, install [bubblewrap](https://github.com/containers/bubblewrap) (`sudo apt install bubblewrap`) so agents
 can run tests and builds in a sandbox. Without it everything else still works, but work is reviewed by reading.
