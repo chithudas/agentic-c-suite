@@ -333,6 +333,7 @@ try:
     assert 'id="orgFx"' in _main and "function fly(" in _main and "fxNode(" in _main  # handoff / done / hire effects
     assert "const fmtDHMS" in _main and 'fmtDHMS(((runActive' in _main  # run time as days, hours, minutes, seconds
     assert 'n >= 1e9 ? (n / 1e9).toFixed(2) + "B"' in _main and ".kpi .v { white-space: nowrap" in _main and "pjCol" in _main  # card numbers fit; total cards and table headers sort
+    assert "function catPage(" in _main and "function catAdd(" in _main and 'data-st="skills"' in _main  # settings: skills, MCP, agents with Add
     assert "function renderSummary(" in _main and "function renderSt(" in _main and 'id="cmdk"' in _main and "notifOn(" in _main  # executive summary, settings sections, command palette
     assert "function openRun(" in _main and "function compareRuns(" in _main and "function openProjDrawer(" in _main and "function pjInfo(" in _main  # runs and projects centers
     assert 'id="memoryView"' in _main and "function renderIters(" in _main and "function handoverDoc(" in _main and "function renderHandovers(" in _main  # memory, handovers, iterations
@@ -368,6 +369,24 @@ assert len(H.store.memory(run1)["CEAO"]) == 4  # two CEAO turns saved
 os.environ["AGENTIC_OS_READONLY"] = "1"  # a look-only server refuses anything that runs or saves
 assert http_error(lambda: urllib.request.urlopen(urllib.request.Request(base + "/resume", data=json.dumps({"run": run1}).encode(), method="POST"))) == 403
 del os.environ["AGENTIC_OS_READONLY"]
+# Settings: the catalog lists every skill, agent and MCP server, and adds new ones (into temporary folders here)
+from agentic_os import talent as _tal, mcp_servers as _mcps
+_saved_cat = (_tal.SKILLS, _tal.AGENTS, _mcps.CUSTOM_FILE)
+(tmp / "cat-skills").mkdir(); (tmp / "cat-agents").mkdir()
+_tal.SKILLS, _tal.AGENTS, _mcps.CUSTOM_FILE = tmp / "cat-skills", tmp / "cat-agents", tmp / "mcp.json"
+try:
+    _cat = get_json("/catalog"); assert {"skills", "agents", "mcp", "roles"} <= set(_cat) and any(m["name"] == "fetch" and m["builtin"] for m in _cat["mcp"])
+    post("/catalog", {"kind": "skill", "name": "Release Notes", "description": "Write release notes from the changes", "body": "Read the diff, then write notes."})
+    assert (tmp / "cat-skills" / "release-notes" / "SKILL.md").exists() and any(x["name"] == "release-notes" for x in get_json("/catalog")["skills"])
+    assert http_error(lambda: post("/catalog", {"kind": "skill", "name": "release notes", "description": "d", "body": "b"})) == 400  # duplicate
+    post("/catalog", {"kind": "agent", "name": "Release Manager", "role": "Ships releases", "department": "Engineering", "description": "Plans and ships releases", "skills": ["release-notes", "nope"], "instructions": "You own releases."})
+    _ag = next(x for x in get_json("/catalog")["agents"] if x["name"] == "Release Manager"); assert _ag["skills"] == ["release-notes"]  # unknown skills dropped
+    post("/catalog", {"kind": "mcp", "name": "my-docs", "about": "Our docs", "url": "https://docs.example.com/mcp", "env": ["DOCS_TOKEN", "bad name"]})
+    assert _mcps.spec("my-docs", True)["url"] == "https://docs.example.com/mcp" and _mcps.custom()["my-docs"]["env"] == ["DOCS_TOKEN"]  # usable by name, like a built-in
+    assert http_error(lambda: post("/catalog", {"kind": "mcp", "name": "fetch", "command": "x"})) == 400 and http_error(lambda: post("/catalog", {"kind": "mcp", "name": "http-one", "url": "http://x"})) == 400
+    assert "Read the diff" in urllib.request.urlopen(base + "/catalog?kind=skill&file=release-notes").read().decode()
+finally:
+    _tal.SKILLS, _tal.AGENTS, _mcps.CUSTOM_FILE = _saved_cat
 _rs = get_json(f"/runstats?run={run1}")  # Runs, Projects and Summary pages: per-run totals, range insights, health
 assert _rs["tasks"] >= 1 and _rs["done"] >= 1 and "CEAO" in _rs["agents"] and any(c["type"] == "approval" for c in _rs["checkpoints"])
 _in = get_json("/insights?days=3650"); assert any(r["run"] == run1 for r in _in["runs"]) and _in["agents"]

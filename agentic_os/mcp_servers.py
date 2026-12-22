@@ -10,6 +10,7 @@ A server that fails to start is reported once and skipped: the run carries on wi
 import asyncio
 import json
 import os
+import re
 import shlex
 import threading
 from pathlib import Path
@@ -63,9 +64,41 @@ def _event_loop():
         return _loop
 
 
+CUSTOM_FILE = Path(os.environ.get("AGENTIC_OS_MCP_FILE", "~/.config/agentic-os/mcp.json")).expanduser()
+
+
+def custom():
+    """Servers you added from the Settings page: {name: {about, command or url, env}}; {} if none."""
+    try:
+        data = json.loads(CUSTOM_FILE.read_text())
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def add_custom(name, about, command=None, url=None, env=()):
+    """Register a server by name, so a team can turn it on with `mcp: {name: true}` like a built-in one."""
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,40}", name or ""):
+        raise ValueError("Name: 2-41 lowercase letters, digits or dashes.")
+    if name in CATALOG or name in custom():
+        raise ValueError(f"{name} exists already.")
+    if bool(command) == bool(url):
+        raise ValueError("Give either a command (a local server) or a URL (a remote one).")
+    if url and not re.match(r"https://", url):
+        raise ValueError("A remote server's URL must start with https://")
+    env = [e for e in (env or []) if re.fullmatch(r"[A-Z][A-Z0-9_]{1,60}", e)]
+    entry = {"about": (about or "").strip()[:300], **({"command": command.strip()} if command else {"url": url.strip()}), **({"env": env} if env else {})}
+    data = custom() | {name: entry}
+    CUSTOM_FILE.parent.mkdir(parents=True, exist_ok=True)
+    CUSTOM_FILE.write_text(json.dumps(data, indent=2))
+    os.chmod(CUSTOM_FILE, 0o600)
+    return entry
+
+
 def spec(name, cfg):
-    """The server's settings: the catalog entry, overridden by the YAML's (`true` means the catalog as is)."""
-    base = dict(CATALOG.get(name, {}))
+    """The server's settings: the catalog entry (built in, or added in Settings), overridden by the YAML's (`true`
+    means the catalog as is)."""
+    base = dict(CATALOG.get(name) or custom().get(name) or {})
     if isinstance(cfg, dict):
         base.update(cfg)
     elif cfg is not True:

@@ -482,6 +482,27 @@ def make_handler(yaml_path, store=None, gateway=None):
                           "max_hires": agentic_os.MAX_HIRES, "memory_turns": agentic_os.MEMORY_TURNS, "context_budget": agentic_os.CONTEXT_BUDGET,
                           "mcp": os.environ.get("AGENTIC_OS_MCP", "1") not in ("0", "false", "no"), "readonly": readonly()}
                 return self._json({"checks": checks, "limits": limits, "time": time.time()})
+            if url.path == "/catalog":  # every skill, agent profile and MCP server the app knows, with which roles use them
+                from agentic_os import mcp_servers, talent
+                if q.get("file"):  # one entry's text, to read it in the page
+                    hit = next((e for e in talent.local_entries() if e["kind"] == q.get("kind") and e["name"] == q["file"]), None)
+                    return self._send(200, Path(hit["path"]).read_text()) if hit else self._send(404, "not in the catalog")
+                cfg = yaml.safe_load(yaml_path.read_text()) or {}
+                roles = cfg.get("roles") or {}
+                used = lambda field, n: [r.get("name", k) for k, r in roles.items() if n in (r.get(field) or [])]
+                entries = talent.local_entries()
+                cust = mcp_servers.custom()
+                return self._json({
+                    "skills": [{"name": e["name"], "about": e["about"], "category": e["category"], "source": e["source"], "used_by": used("skills", e["name"])}
+                               for e in entries if e["kind"] == "skill"],
+                    "agents": [{"name": e["name"], "role": e["role"], "department": e["category"], "about": e["about"], "skills": e["skills"], "source": e["source"]}
+                               for e in entries if e["kind"] == "agent"],
+                    "mcp": [{"name": n, "about": c.get("about", ""), "kind": "remote" if c.get("url") else "local", "where": c.get("url") or c.get("command", ""),
+                             "env": c.get("env", []), "builtin": n in mcp_servers.CATALOG, "on_in_team": n in (cfg.get("mcp") or {}), "used_by": used("mcp", n)}
+                            for n, c in {**mcp_servers.CATALOG, **cust}.items()],
+                    "roles": [{"key": k, "name": r.get("name", k), "role": r.get("role", ""), "department": r.get("department", ""), "skills": r.get("skills") or [], "mcp": r.get("mcp") or []}
+                              for k, r in roles.items()],
+                    "mcp_file": str(mcp_servers.CUSTOM_FILE).replace(str(Path.home()), "~", 1)})
             if url.path == "/mcp":
                 from agentic_os import mcp_servers
                 return self._json(mcp_servers.status())
@@ -584,7 +605,7 @@ def make_handler(yaml_path, store=None, gateway=None):
             if not self._local():
                 return
             d = self._body()
-            if readonly() and self.path in ("/run", "/resume", "/stop", "/approve", "/save", "/file", "/settings", "/design", "/projects", "/upload", "/fs"):
+            if readonly() and self.path in ("/run", "/resume", "/stop", "/approve", "/save", "/file", "/settings", "/design", "/projects", "/upload", "/fs", "/catalog"):
                 return self._send(403, "This is a read-only preview: nothing runs, stops, gets approved or saved here.")
             if self.path == "/settings":
                 if not gateway:
@@ -655,6 +676,20 @@ def make_handler(yaml_path, store=None, gateway=None):
                 if err:
                     return self._send(409 if err.startswith("Nothing") else 400, err)
                 return self._send(200, "ok")
+            if self.path == "/catalog":  # add a skill, an agent profile or an MCP server from the Settings page
+                from agentic_os import mcp_servers, talent
+                try:
+                    kind = d.get("kind")
+                    if kind == "skill":
+                        return self._json(talent.add_skill(d.get("name"), d.get("description"), d.get("body")))
+                    if kind == "agent":
+                        return self._json(talent.add_agent(d.get("name"), d.get("role"), d.get("department"), d.get("description"),
+                                                           d.get("skills"), d.get("instructions")))
+                    if kind == "mcp":
+                        return self._json(mcp_servers.add_custom(d.get("name"), d.get("about"), d.get("command"), d.get("url"), d.get("env")))
+                except ValueError as e:
+                    return self._send(400, str(e))
+                return self._send(400, "Add a skill, an agent or an MCP server.")
             if self.path == "/upload":  # one file into the project folder: type, size, duplicate and path checked
                 root = workspace(d.get("project", ""))
                 if not root:

@@ -67,6 +67,43 @@ def local_entries(agents_dir=None, skills_dir=None):
     return out
 
 
+def slug_name(name):
+    return re.sub(r"[^a-z0-9]+", "-", (name or "").lower()).strip("-")[:60]
+
+
+def add_skill(name, description, body):
+    """A new skill of ours: skills/<name>/SKILL.md, found by every team from then on."""
+    slug = slug_name(name)
+    if len(slug) < 2 or not (description or "").strip() or not (body or "").strip():
+        raise ValueError("A skill needs a name, a one-line description and its instructions.")
+    f = SKILLS / slug / "SKILL.md"
+    if f.exists() or any(e["kind"] == "skill" and e["name"] == slug for e in local_entries()):
+        raise ValueError(f"A skill called {slug} exists already.")
+    f.parent.mkdir(parents=True)
+    f.write_text(f"---\nname: {slug}\ndescription: {_yaml_line(description)}\nauthor: you\n---\n{body.strip()}\n")
+    return {"name": slug, "path": str(f)}
+
+
+def add_agent(name, role, department, description, skills, instructions):
+    """A new agent profile of ours: agents/<name>.md, which HR can hire from then on."""
+    slug = slug_name(name)
+    if len(slug) < 2 or not (role or "").strip() or not (description or "").strip() or not (instructions or "").strip():
+        raise ValueError("An agent needs a name, a role, a one-line description and instructions.")
+    f = AGENTS / f"{slug}.md"
+    if f.exists():
+        raise ValueError(f"An agent called {name} exists already.")
+    known = {e["name"] for e in local_entries() if e["kind"] == "skill"}
+    skills = [s for s in (skills or []) if s in known]
+    f.write_text(f"---\nname: {_yaml_line(name.strip())}\nrole: {_yaml_line(role)}\ndepartment: {_yaml_line(department or 'General')}\n"
+                 f"description: {_yaml_line(description)}\nskills: [{', '.join(skills)}]\nauthor: you\n---\n{instructions.strip()}\n")
+    return {"name": name.strip(), "path": str(f), "skills": skills}
+
+
+def _yaml_line(text):
+    import json as _json
+    return _json.dumps(" ".join(str(text).split()))  # a quoted one-liner is valid YAML whatever it contains
+
+
 def names_skill(name, text):
     """Does the text name this skill? Hyphenated names count as whole words; plain-word names (schema, launch,
     pricing...) only as a skill reference, `schema` or "schema skill", so ordinary prose doesn't pull them in."""

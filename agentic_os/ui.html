@@ -1226,6 +1226,22 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
 .cmd-list button { display: flex; width: 100%; align-items: center; gap: 10px; border: 0; background: none; padding: 9px 10px; border-radius: 9px; cursor: pointer; text-align: left; color: var(--ink) } .cmd-list button.on, .cmd-list button:hover { background: color-mix(in srgb, var(--primary) 16%, transparent) }
 .cmd-list button span:first-child { width: 22px; text-align: center } .cmd-list small { margin-left: auto; color: var(--faint) } .cmd-list .grp { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); padding: 8px 10px 2px }
 @media (max-width: 900px) { .sm-grid { grid-template-columns: minmax(0, 1fr) } .st-wrap { grid-template-columns: minmax(0, 1fr) } .st-nav { position: static; flex-direction: row; overflow-x: auto } .st-nav button { white-space: nowrap } }
+
+/* ---------- Settings: catalog of skills, MCP servers and agents ---------- */
+.cat-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px } .cat-bar .search { flex: 1 1 260px; height: 36px }
+.cat-bar select { height: 36px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); padding: 0 8px; width: auto }
+.cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px }
+.cat { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; text-align: left; color: inherit; font: inherit; transition: transform .16s, border-color .16s, box-shadow .16s; animation: rise .22s var(--ease) both; animation-delay: calc(var(--k, 0) * 15ms) }
+.cat:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--c) 55%, var(--line)); box-shadow: 0 10px 24px color-mix(in srgb, var(--c) 14%, transparent) }
+.cat .top { display: flex; align-items: center; gap: 8px } .cat .top b { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .cat .top i { font-style: normal; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: #fff; font-size: 12px; flex: none; background: var(--c) }
+.cat .top .tag3 { margin-left: auto; font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); white-space: nowrap }
+.cat p { margin: 0; font-size: 12.5px; color: var(--mute); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.cat small { font-size: 11.5px; color: var(--faint) } .cat.new { animation: popIn .4s var(--ease) both; border-color: var(--ok); box-shadow: 0 0 20px color-mix(in srgb, var(--ok) 30%, transparent) }
+.cat-more { margin: 10px auto 0; display: block }
+.fsform { display: flex; flex-direction: column; gap: 6px } .fsform label { font-size: 12px; font-weight: 700; color: var(--mute); margin-top: 4px } .fsform input, .fsform textarea, .fsform select { width: 100%; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg2); color: var(--ink); font: inherit }
+.fsform textarea { min-height: 120px; resize: vertical; font: 12.5px ui-monospace, monospace } .fsform .pick { display: flex; flex-wrap: wrap; gap: 4px; max-height: 130px; overflow: auto; padding: 6px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg2) }
+.fsform .pick label { margin: 0; font-weight: 500; display: inline-flex; gap: 4px; align-items: center; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); cursor: pointer; color: var(--ink) } .fsform .pick input { width: auto }
+.fsform .seg2 { display: flex; gap: 6px } .fsform .seg2 label { flex: 1; display: flex; gap: 6px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 9px; cursor: pointer; color: var(--ink); margin: 0 } .fsform .seg2 input { width: auto }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important } aside, .app, .tab, .boot-bar i, .donut circle, .adrawer, .ad-ring .fg { transition: none !important } .org-loader .neon { stroke-dashoffset: 0 }
   .chart .line, .chart .l2 { stroke-dashoffset: 0 } .tk-ind, .pbar i { transition: none !important } .wf-check circle, .wf-check path { stroke-dashoffset: 0 } .wf-tl::after, .wi-ring .fg, .wi-bar i { transition: none !important } .chart .area { opacity: 1 } .cel-check circle, .cel-check path { stroke-dashoffset: 0 } .toast::after { display: none } }
 </style>
@@ -1591,7 +1607,7 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
       <div class="ops-head pg-head"><div><h2>Settings</h2><div class="hint">Platform administration: preferences, models, routing, integrations, security and health</div></div><span class="spacer"></span></div>
       <div class="st-wrap">
         <nav class="panel st-nav" id="stNav" aria-label="Settings sections">
-          <button data-st="general">⚙ General</button><button data-st="models" aria-current="true">◆ AI models &amp; keys</button><button data-st="routing">⇄ Model routing</button><button data-st="integrations">⌁ Integrations</button>
+          <button data-st="general">⚙ General</button><button data-st="models" aria-current="true">◆ AI models &amp; keys</button><button data-st="routing">⇄ Model routing</button><button data-st="skills">✦ Skills</button><button data-st="mcplist">⌁ MCP servers</button><button data-st="agentlist">☺ Agents</button><button data-st="integrations">⇆ Integrations</button>
           <button data-st="security">🛡 Security</button><button data-st="notify">🔔 Notifications</button><button data-st="storage">🗄 Storage &amp; backup</button><button data-st="advanced">⚒ Advanced</button><button data-st="health">♥ System health</button>
         </nav>
         <div class="st-body">
@@ -3001,6 +3017,11 @@ const sel = (opts, val, on) => { const s2 = el("select"); opts.forEach(([v, l]) 
 const sw = (on, f) => { const w = el("label", "sw"), i = el("input"); i.type = "checkbox"; i.checked = on; i.onchange = () => f(i.checked); w.append(i, el("span")); return w; };
 async function renderSt() {
   const box = $("stOther"), out = [];
+  if (["skills", "mcplist", "agentlist"].includes(stSec)) {
+    box.replaceChildren(el("div", "hint", "Loading the catalog…"));
+    try { await loadCatalog(); } catch (e) { box.replaceChildren(el("div", "ops-state err", `<b>Couldn't load the catalog</b>${esc(String(e.message || e))}`)); return; }
+    box.replaceChildren(catPage(stSec)); return;
+  }
   if (stSec === "general") {
     const views = [["overview", "Overview"], ["orgView", "Organization"], ["agentsView", "Agents"], ["projectsView", "Projects"], ["workflowView", "Workflows"], ["tasksView", "Tasks"], ["activity", "Activity"], ["runsView", "Runs"], ["summary", "Summary"]];
     out.push(card("Preferences", "Kept in this browser.",
@@ -3060,6 +3081,80 @@ async function renderSt() {
     out.push(card("System health", `Live checks, ${new Date((H.time || Date.now() / 1000) * 1000).toLocaleTimeString()}.`, l, b));
   }
   box.replaceChildren(...out);
+}
+
+// ---------- Settings: skills, MCP servers and agents, with Add ----------
+let catData = null, catShow = {}, catNew = null;
+async function loadCatalog(force) { if (!catData || force) { const r = await fetch("/catalog", { cache: "no-store" }); if (!r.ok) throw new Error(await r.text()); catData = await r.json(); } return catData; }
+function catPage(kind) {  // one section: search, a filter, the list, and Add
+  const box = el("div"), D = catData, defs = {
+    skills: { list: D.skills, title: "Skills", hint: `${D.skills.length} skills in the catalog. Agents open them while they work; a role gets one by naming it in the team file (skills: [...]).`, add: "+ Add skill", icon: "✦",
+      cats: [...new Set(D.skills.map(x => x.category))].sort(), cat: x => x.category, text: x => x.name + " " + x.about + " " + x.category, color: x => x.source === "ours" ? "var(--accent)" : "var(--accent2)",
+      tag: x => x.used_by.length ? `${x.used_by.length} role${x.used_by.length === 1 ? "" : "s"}` : x.source === "ours" ? "ours" : x.source, sub: x => x.used_by.length ? "used by " + x.used_by.slice(0, 4).join(", ") + (x.used_by.length > 4 ? "…" : "") : x.category },
+    mcplist: { list: D.mcp, title: "MCP servers", hint: `${D.mcp.length} servers: built in, or added here (saved in ${D.mcp_file}). A team turns one on in its team file (mcp: {name: true}) and gives it to roles (mcp: [name]).`, add: "+ Add MCP server", icon: "⌁",
+      cats: ["built in", "added", "on in this team"], cat: x => x.builtin ? "built in" : "added", catTest: (x, c) => c === "on in this team" ? x.on_in_team : (x.builtin ? "built in" : "added") === c, text: x => x.name + " " + x.about + " " + x.where, color: x => x.on_in_team ? "var(--ok)" : x.builtin ? "var(--primary)" : "var(--warn)",
+      tag: x => x.on_in_team ? "on in this team" : x.builtin ? "built in" : "added", sub: x => `${x.kind} · ${x.where.slice(0, 70)}${x.env.length ? " · needs " + x.env.join(", ") : ""}` },
+    agentlist: { list: [...D.roles.map(r => ({ ...r, team: true, about: r.role })), ...D.agents], title: "Agents", hint: `${D.roles.length} roles in this team and ${D.agents.length} agent profiles HR can hire from. A new profile is hireable at once; to make it a fixed role, add it in the team file.`, add: "+ Add agent", icon: "☺",
+      cats: ["in this team", "profiles", ...new Set(D.agents.map(x => x.department).filter(Boolean))].sort((a, b) => (a === "in this team" ? -1 : b === "in this team" ? 1 : 0) || (a === "profiles" ? -1 : b === "profiles" ? 1 : a.localeCompare(b))),
+      cat: x => x.team ? "in this team" : x.department, catTest: (x, c) => c === "in this team" ? x.team : c === "profiles" ? !x.team : (x.department || "") === c, text: x => x.name + " " + (x.role || "") + " " + (x.about || "") + " " + (x.department || "") + " " + (x.skills || []).join(" "),
+      color: x => x.team ? "var(--primary)" : color(x.department), tag: x => x.team ? "team role" : "profile", sub: x => `${x.department || ""}${(x.skills || []).length ? " · " + x.skills.slice(0, 3).join(", ") + ((x.skills || []).length > 3 ? "…" : "") : ""}${x.mcp && x.mcp.length ? " · MCP " + x.mcp.join(", ") : ""}` } }[kind];
+  const bar = el("div", "cat-bar"), q2 = el("div", "search"); q2.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" placeholder="Search ${defs.title.toLowerCase()}…" aria-label="Search ${defs.title}">`;
+  const f = el("select"); f.setAttribute("aria-label", "Filter"); f.append(new Option("All", ""), ...defs.cats.map(c => new Option(c, c)));
+  const add = el("button", "run-btn sm", defs.add); add.onclick = () => catAdd(kind);
+  bar.append(q2, f, add); box.append(card(defs.title, defs.hint, bar));
+  const grid = el("div", "cat-grid"), more = el("button", "ghost cat-more", ""); box.lastChild.append(grid, more);
+  const draw = () => { const qq = q2.querySelector("input").value.trim().toLowerCase(), c = f.value, lim = catShow[kind] || 60;
+    const list = defs.list.filter(x => (!qq || defs.text(x).toLowerCase().includes(qq)) && (!c || (defs.catTest ? defs.catTest(x, c) : defs.cat(x) === c)));
+    grid.replaceChildren(...list.slice(0, lim).map((x, k) => { const b = el("button", "cat" + (catNew && catNew === kind + ":" + x.name ? " new" : "")); b.style.setProperty("--c", defs.color(x)); b.style.setProperty("--k", Math.min(k, 30));
+      b.innerHTML = `<div class="top"><i>${defs.icon}</i><b title="${esc(x.name)}">${esc(x.name)}</b><span class="tag3">${esc(defs.tag(x))}</span></div><p>${esc(x.about || x.role || "")}</p><small>${esc(defs.sub(x))}</small>`;
+      b.onclick = () => catDetail(kind, x); return b; }));
+    if (!list.length) grid.append(el("div", "hint", "Nothing matches."));
+    more.hidden = list.length <= lim; more.textContent = `Show all ${list.length}`; more.onclick = () => { catShow[kind] = 9999; draw(); }; };
+  q2.querySelector("input").oninput = draw; f.onchange = draw; draw();
+  return box;
+}
+async function catDetail(kind, x) {
+  const box = el("div", "fsform");
+  if (kind === "skills") { box.append(el("div", "hint", `${esc(x.category)}${x.used_by.length ? ` · used by ${esc(x.used_by.join(", "))}` : " · not given to a role in this team yet"}`)); const pre = el("pre", "code"); pre.style.cssText = "max-height:50vh;overflow:auto;white-space:pre-wrap;font-size:12px;background:var(--bg2);padding:10px;border-radius:10px"; pre.textContent = "Loading…"; box.append(pre);
+    fetch(`/catalog?kind=skill&file=${encodeURIComponent(x.name)}`).then(r => r.ok ? r.text() : Promise.reject(r.statusText)).then(t => pre.textContent = t).catch(e => pre.textContent = "Couldn't load it: " + e); }
+  else if (kind === "mcplist") { box.innerHTML = `<dl class="ad-kv"><dt>About</dt><dd>${esc(x.about || "–")}</dd><dt>Kind</dt><dd>${esc(x.kind)}</dd><dt>${x.kind === "remote" ? "URL" : "Command"}</dt><dd><code>${esc(x.where)}</code></dd><dt>Needs</dt><dd>${esc(x.env.join(", ") || "nothing")}</dd>
+      <dt>This team</dt><dd>${x.on_in_team ? `on${x.used_by.length ? `, given to ${esc(x.used_by.join(", "))}` : ""}` : "off"}</dd></dl>`;
+    const snip = el("pre", "code"); snip.style.cssText = "white-space:pre-wrap;font-size:12px;background:var(--bg2);padding:10px;border-radius:10px"; snip.textContent = `# in the team file\nmcp:\n  ${x.name}: true\nroles:\n  some_role:\n    mcp: [${x.name}]`;
+    box.append(el("div", "hint", "To turn it on for a team, add this to its team file (Edit team YAML):"), snip); }
+  else { box.innerHTML = `<dl class="ad-kv"><dt>Role</dt><dd>${esc(x.role || "–")}</dd><dt>Department</dt><dd>${esc(x.department || "–")}</dd><dt>About</dt><dd>${esc(x.about || "–")}</dd><dt>Skills</dt><dd>${esc((x.skills || []).join(", ") || "none")}</dd>${x.mcp ? `<dt>MCP</dt><dd>${esc(x.mcp.join(", ") || "none")}</dd>` : ""}<dt>Kind</dt><dd>${x.team ? "a role in this team" : "a profile HR can hire"}</dd></dl>`;
+    if (x.team) { const b = el("button", "ghost sm", "Agent details"); b.onclick = () => { $("fsDlg").close(); openAgent(x.name); }; box.append(b); } }
+  fsAsk(x.name, kind === "skills" ? "Skill" : kind === "mcplist" ? "MCP server" : x.team ? "Team role" : "Agent profile", box, async () => true, "Close");
+}
+function catAdd(kind) {
+  const f = el("div", "fsform"), D = catData;
+  const field = (label, html) => { f.insertAdjacentHTML("beforeend", `<label>${label}</label>${html}`); };
+  if (kind === "skills") {
+    field("Name", `<input id="caName" placeholder="e.g. release-notes" maxlength="60" required>`); field("One-line description (agents see this to decide when to open it)", `<input id="caDesc" maxlength="200" required>`);
+    field("Instructions", `<textarea id="caBody" placeholder="# How to do it&#10;1. …&#10;2. …" required></textarea>`);
+  } else if (kind === "mcplist") {
+    field("Name", `<input id="caName" placeholder="e.g. company-docs" maxlength="41" required>`); field("What it's for", `<input id="caDesc" maxlength="300">`);
+    f.insertAdjacentHTML("beforeend", `<label>Kind</label><div class="seg2"><label><input type="radio" name="caKind" value="local" checked> Local: a command</label><label><input type="radio" name="caKind" value="remote"> Remote: an https URL</label></div>`);
+    field("Command or URL", `<input id="caWhere" placeholder="npx -y some-mcp-server   or   https://example.com/mcp" required>`); field("Environment variables it needs (names only, comma-separated; set their values on the server)", `<input id="caEnv" placeholder="e.g. DOCS_TOKEN">`);
+    f.append(el("div", "hint", "A local server runs as a command on this computer, inside the project sandbox, when a run turns it on. Only add servers you trust."));
+  } else {
+    field("Name", `<input id="caName" placeholder="e.g. Release Manager" maxlength="60" required>`); field("Role", `<input id="caRole" placeholder="what they do, in a few words" required>`);
+    field("Department", `<select id="caDept">${["General", ...new Set(D.agents.map(a => a.department).filter(Boolean))].map(d => `<option>${esc(d)}</option>`).join("")}</select>`);
+    field("One-line description (HR reads this when hiring)", `<input id="caDesc" maxlength="200" required>`);
+    field("Skills", `<input id="caSkQ" placeholder="filter skills…"><div class="pick" id="caPick">${D.skills.map(sk => `<label data-n="${esc(sk.name)}"><input type="checkbox" value="${esc(sk.name)}">${esc(sk.name)}</label>`).join("")}</div>`);
+    field("Instructions", `<textarea id="caBody" placeholder="You own … Read … before you start. Save your work as files." required></textarea>`);
+  }
+  fsAsk(kind === "skills" ? "Add a skill" : kind === "mcplist" ? "Add an MCP server" : "Add an agent", kind === "agentlist" ? "A new profile HR can hire from at once." : "", f, async () => {
+    const v = id => (f.querySelector("#" + id)?.value || "").trim();
+    let body;
+    if (kind === "skills") body = { kind: "skill", name: v("caName"), description: v("caDesc"), body: v("caBody") };
+    else if (kind === "mcplist") { const remote = f.querySelector('input[name="caKind"]:checked').value === "remote"; body = { kind: "mcp", name: v("caName").toLowerCase(), about: v("caDesc"), [remote ? "url" : "command"]: v("caWhere"), env: v("caEnv").split(/[\s,]+/).filter(Boolean) }; }
+    else body = { kind: "agent", name: v("caName"), role: v("caRole"), department: v("caDept"), description: v("caDesc"), skills: [...f.querySelectorAll("#caPick input:checked")].map(i => i.value), instructions: v("caBody") };
+    const r = await fetch("/catalog", { method: "POST", body: JSON.stringify(body) });
+    if (!r.ok) { $("fsDlgErr").textContent = await r.text(); return false; }
+    const made = await r.json(); catNew = kind + ":" + (made.name || body.name); await loadCatalog(true); renderSt();
+    toast("var(--ok)", "✓", kind === "skills" ? "Skill added" : kind === "mcplist" ? "MCP server added" : "Agent added", made.path ? made.path.split("/").slice(-2).join("/") : body.name); return true;
+  }, "Add");
+  const fq = f.querySelector("#caSkQ"); if (fq) fq.oninput = () => f.querySelectorAll("#caPick label").forEach(l => l.hidden = !l.dataset.n.includes(fq.value.trim().toLowerCase()));
 }
 document.querySelectorAll("#stNav button").forEach(b => b.onclick = () => showSt(b.dataset.st));
 applyPrefs();

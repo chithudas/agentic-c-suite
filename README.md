@@ -154,7 +154,12 @@ live approval opens. **Settings** has nine sections: General (landing page, time
 Model routing (the tiers per provider, fallback, and a routing log with each model choice and its reason),
 Integrations (MCP servers and their status), Security, Notifications (which live toasts you get), Storage and backup,
 Advanced (runtime limits and the variables that set them) and System health (live checks from `GET /health`).
-Press **Ctrl+K** anywhere for the command palette: pages, actions, projects, runs and agents.
+Settings also lists the whole catalog, each with search, a filter and details: **Skills** (all 150, which roles use
+each, and the skill's text), **MCP servers** (built in or added, which are on in this team, and the snippet to turn one
+on) and **Agents** (this team's roles and the profiles HR hires from). **+ Add** creates a new skill
+(`agentic_os/skills/<name>/SKILL.md`), agent profile (`agentic_os/agents/<name>.md`, hireable at once) or MCP server
+(saved in `~/.config/agentic-os/mcp.json`, then usable by name in a team file like a built-in one). API additions:
+`GET /catalog` and `POST /catalog` (refused in read-only mode). Press **Ctrl+K** anywhere for the command palette: pages, actions, projects, runs and agents.
 
 **Memory** shows what each agent remembers (the last 10 tasks and answers it carries into its next task), with a search
 across every agent's memory; **Handovers**, every hand-off from one agent to another with the brief and what came back,
