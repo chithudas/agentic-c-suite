@@ -111,10 +111,11 @@ def gateway_config(providers, token_env=TOKEN, keys=None):
 
 
 def read_providers(folder):
-    path = Path(folder) / "providers.yaml"
+    import agentic_os
     out = {"claude": {"label": "Claude", "signup": "https://console.anthropic.com/settings/keys"}}
-    if path.exists():
-        out.update(yaml.safe_load(path.read_text()) or {})
+    text = agentic_os.providers_text(folder)
+    if text:
+        out.update(yaml.safe_load(text) or {})
     return out
 
 

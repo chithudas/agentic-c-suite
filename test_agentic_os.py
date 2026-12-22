@@ -349,6 +349,7 @@ try:
     assert "function renderKanban(" in _main and "function renderTimeline(" in _main and "function openTask(" in _main and 'id="tkNew"' in _main and ".tml {" in _main  # task command center
     assert 'id="financeView"' in _main and "function renderFinance(" in _main and 'class="wf-actions"' in _main and "pedit" in _main  # finance, pinned run actions, editable prompts
     assert "function rerun(" in _main and "const runOpen" in _main  # runs unfold to their prompt; Run again fills the form
+    assert 'fetch("/providers"' in _main  # Settings shows providers.yaml from the database
     assert 'id="workflow"' in _main and 'data-st="workflowlist"' in _main and "workflow: $(\"workflow\").value" in _main and "function pickWorkflow(" in _main  # workflows: Settings section and run picker
     assert 'id="wfg"' in _main and "function renderWfMap(" in _main and "function qaVerdict(" in _main and 'id="wdTable"' in _main  # workflow command center
     assert 'id="agTable"' in _main and "function exportTasks(" in _main and 'data-t="memory"' in _main and 'id="cwCollapse"' in _main  # agent operations center, create AI workforce
@@ -397,6 +398,17 @@ try:
     assert any(r["name"] == "fetch" and r["source"] == "builtin" for r in H.store.catalog("mcp"))  # built-ins are in the table too
     assert http_error(lambda: post("/catalog", {"kind": "mcp", "name": "fetch", "command": "x"})) == 400 and http_error(lambda: post("/catalog", {"kind": "mcp", "name": "http-one", "url": "http://x"})) == 400
     assert "Read the diff" in urllib.request.urlopen(base + "/catalog?kind=skill&file=release-notes").read().decode()
+    # providers.yaml is kept in the database: taken in from disk, read from there by the gateway and runs, and an edit
+    # to the file on disk is taken in as the newer version
+    import agentic_os.settings as _sett
+    _pf = tmp / "providers.yaml"; _pf.write_text("pv1:\n  label: From disk\n  simple: a\n  standard: b\n  complex: c\n"); os.utime(_pf, (time.time() - 60, time.time() - 60))
+    _pv = get_json("/providers"); assert _pv["stored"] == "database" and "From disk" in _pv["yaml"] and "From disk" in H.store.config("providers.yaml")
+    H.store.save_config("providers.yaml", "pv1:\n  label: From the DB\n  simple: a\n  standard: b\n  complex: c\n")
+    assert _sett.read_providers(tmp)["pv1"]["label"] == "From the DB"  # the database wins over an older file
+    agentic_os.load_providers(tmp); assert agentic_os.LABELS["pv1"] == "From the DB"
+    time.sleep(1.2); _pf.write_text("pv1:\n  label: Edited on disk\n  simple: a\n  standard: b\n  complex: c\n"); os.utime(_pf, (time.time() + 5, time.time() + 5))
+    assert _sett.read_providers(tmp)["pv1"]["label"] == "Edited on disk"  # an outside edit is taken in
+    _pf.unlink(); H.store.save_config("providers.yaml", ""); [d.pop("pv1", None) for d in (agentic_os.TIER_SETS, agentic_os.LABELS)]
     # workflows: ours are seeded into the database, more can be added, and unknown skills or servers are refused
     _wfs = get_json("/catalog")["workflows"]; assert any(w["name"] == "saas-mvp" and w["source"] == "ours" and w["steps"][0]["skills"] for w in _wfs)
     post("/catalog", {"kind": "workflow", "name": "Release Flow", "about": "Ship a release", "steps": [{"what": "Write notes", "skills": ["release-notes"], "mcp": ["git"]}, {"what": ""}]})

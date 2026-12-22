@@ -30,6 +30,8 @@ class Store:
                     name TEXT PRIMARY KEY, topic TEXT, created REAL, updated REAL);
                 CREATE TABLE IF NOT EXISTS teams (
                     file TEXT PRIMARY KEY, yaml TEXT, source TEXT, created REAL, updated REAL);
+                CREATE TABLE IF NOT EXISTS config (
+                    name TEXT PRIMARY KEY, text TEXT, source TEXT, created REAL, updated REAL);
                 CREATE TABLE IF NOT EXISTS catalog (
                     kind TEXT, name TEXT, source TEXT, data TEXT, body TEXT, created REAL, updated REAL,
                     PRIMARY KEY (kind, name));
@@ -71,6 +73,25 @@ class Store:
     def save_team(self, name, text, source="you"):
         now = time.time()
         self._exec("""INSERT INTO teams VALUES (?,?,?,?,?) ON CONFLICT(file) DO UPDATE SET yaml = excluded.yaml,
+                      source = excluded.source, updated = excluded.updated""", (name, text, source, now, now))
+
+    # settings files (providers.yaml): kept here like the teams, with the same rule for edits made on disk
+    def sync_config(self, name, text, mtime):
+        """A settings file from disk: added if new; taken in if the file changed after it was last saved here."""
+        now = time.time()
+        row = (self._all("SELECT text, updated FROM config WHERE name = ?", (name,)) or [None])[0]
+        if row is None:
+            self._exec("INSERT INTO config VALUES (?,?,?,?,?)", (name, text, "file", mtime, mtime))
+        elif mtime > (row["updated"] or 0) + 1 and text != row["text"]:
+            self._exec("UPDATE config SET text = ?, source = 'file', updated = ? WHERE name = ?", (text, now, name))
+
+    def config(self, name):
+        r = self._all("SELECT text FROM config WHERE name = ?", (name,))
+        return r[0]["text"] if r else None
+
+    def save_config(self, name, text, source="you"):
+        now = time.time()
+        self._exec("""INSERT INTO config VALUES (?,?,?,?,?) ON CONFLICT(name) DO UPDATE SET text = excluded.text,
                       source = excluded.source, updated = excluded.updated""", (name, text, source, now, now))
 
     # the catalog: skills, agent profiles and MCP servers the app knows; seeded from the bundled files, then added to

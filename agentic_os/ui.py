@@ -227,14 +227,37 @@ def _is_team(f):
     return isinstance(cfg, dict) and bool(cfg.get("roles"))
 
 
+def open_store(yaml_path):
+    """The database beside the team file."""
+    folder = Path(yaml_path).resolve().parent
+    db, old = folder / "agentic-os.db", folder / "agentdas.db"
+    if not db.exists() and old.exists():
+        old.rename(db)  # history from before the rename comes along
+    return Store(db)
+
+
+def keep_providers(store, folder):
+    """providers.yaml lives in the database from here on: taken in from disk (and again whenever the file is edited
+    there), and read from the database by the gateway, the Settings page and every run."""
+    folder = Path(folder).resolve()
+
+    def source(f):
+        if Path(f).resolve() != folder:
+            return None
+        p = folder / "providers.yaml"
+        if p.exists():
+            store.sync_config("providers.yaml", p.read_text(), p.stat().st_mtime)
+        return store.config("providers.yaml")
+    source(folder)
+    agentic_os.PROVIDERS_SOURCE = source
+
+
 def make_handler(yaml_path, store=None, gateway=None):
     """gateway: a settings.Gateway to manage keys and the model gateway from the Settings tab (None in tests)."""
     yaml_path = Path(yaml_path).resolve()
-    db, old = yaml_path.parent / "agentic-os.db", yaml_path.parent / "agentdas.db"
-    if not store and not db.exists() and old.exists():
-        old.rename(db)  # history from before the rename comes along
-    store = store or Store(db)
+    store = store or open_store(yaml_path)
     store.mark_interrupted()
+    keep_providers(store, yaml_path.parent)
     from agentic_os import talent as _talent
     _talent.use_store(store)
     store.sync_teams([(f.name, f.read_text(), f.stat().st_mtime) for f in sorted(yaml_path.parent.glob("*.yaml")) if _is_team(f)])
@@ -413,6 +436,8 @@ def make_handler(yaml_path, store=None, gateway=None):
                 path = yaml_path.parent / name
                 text = team_text(name)
                 return self._json({"file": name, "yaml": text, "config": config(path, text) | {"file": name}})
+            if url.path == "/providers":  # providers.yaml as the database holds it (model names and key variable names, no keys)
+                return self._json({"file": "providers.yaml", "yaml": agentic_os.providers_text(yaml_path.parent), "stored": "database"})
             if url.path == "/teams":  # every team file in the database, for Settings
                 sync_disk()
                 out = []
@@ -847,11 +872,13 @@ def serve(yaml_path="agents.yaml", port=8000, open_browser=True):
     # Localhost only: the page can run tools.py, write files, overwrite the YAML file and set API keys.
     from agentic_os.settings import Gateway
     gateway = None
+    store = open_store(yaml_path)
+    keep_providers(store, Path(yaml_path).resolve().parent)  # before the gateway reads its models
     if not os.environ.get("AGENTIC_OS_GATEWAY_URL"):  # set = you run your own gateway; keys stay yours to manage
         gateway = Gateway(Path(yaml_path).resolve().parent)
         gateway.load()
         gateway.start()
-    srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(yaml_path, gateway=gateway))
+    srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(yaml_path, store=store, gateway=gateway))
     url = f"http://127.0.0.1:{srv.server_port}"
     print(f"agentic-os UI on {url}  (Ctrl+C to stop; runs and memory are saved in agentic-os.db)")
     if open_browser:

@@ -3055,7 +3055,10 @@ async function renderSt() {
   } else if (stSec === "routing") {
     const H = await getHealth(), provs = Object.entries(CFG.providers || {});
     const t = el("table", "cmp"); t.innerHTML = `<tr><th>Provider</th><th>Simple</th><th>Standard</th><th>Complex</th></tr>` + provs.map(([k, p]) => `<tr><td><b>${esc(p.label || k)}</b>${k === CFG.default_provider ? ' <span class="sub">default</span>' : ""}</td>${(p.models || []).map(m => `<td class="sub">${esc(short(m))}</td>`).join("")}</tr>`).join("");
-    out.push(card("Smart routing by task complexity", "A quick, cheap call rates each task simple, standard or complex and sends it to that tier; a task that fails or is cut off can move up a tier. Models come from providers.yaml beside the team file.", t));
+    const pv = el("button", "ghost sm", "View providers.yaml"); pv.onclick = async () => { const pre = el("pre", "code"); pre.style.cssText = "max-height:55vh;overflow:auto;white-space:pre-wrap;font-size:12px;background:var(--bg2);padding:10px;border-radius:10px"; pre.textContent = "Loading…";
+      fetch("/providers", { cache: "no-store" }).then(r => r.ok ? r.json() : Promise.reject(r.statusText)).then(d => pre.textContent = d.yaml || "(empty)").catch(e => pre.textContent = "Couldn't load it: " + e);
+      fsAsk("providers.yaml", "kept in the database (agentic-os.db); an edit to the file on disk is taken in as the newer version", pre, async () => true, "Close"); };
+    out.push(card("Smart routing by task complexity", "A quick, cheap call rates each task simple, standard or complex and sends it to that tier; a task that fails or is cut off can move up a tier. Models come from providers.yaml, kept in the database.", t, pv));
     out.push(card("Fallback", "", srow("When a model is down", `it's skipped for ${Math.round((H.limits.model_down_s || 600) / 60)} minutes and its tasks go to the next tier that is up`, null),
       srow("Retries through the gateway", `${H.limits.gateway_retries ?? "–"} attempts with backoff`, null), srow("Per-run model choice", "Create AI Workforce → Models, or the team file's model:", null)));
     const recent = tasks.filter(t2 => t2.model).slice(-15).reverse(), l = el("div", "ad-list");
