@@ -106,7 +106,11 @@ executive with its team to unfold, specialists, QA, your approval, done) whose l
 Run intelligence (duration, active agents, hiring, skill and MCP use, success rate, retries, tokens); a searchable,
 sortable delegation table; every QA check with its PASS or FAIL verdict and failed check ids; every approval round and
 change request, with Approve going through the same gate as the approval bar; and Pause, Resume, Retry failed and View
-traces. The full skills and MCP tables are one click below. The menu on the left folds to icons with **Collapse**, and **☰ Setup** hides the
+traces. The full skills and MCP tables are one click below.
+
+In **Runs**, click a run to unfold its prompt (with Copy prompt), its settings and attached files, and for the open run
+every change request you sent it. **Run again** loads that prompt and settings into Create AI Workforce so you can check
+them and press Run; nothing starts by itself. The menu on the left folds to icons with **Collapse**, and **☰ Setup** hides the
 run setup column when you want the whole width; both are remembered. Motion is switched off if your system asks for
 reduced motion.
 

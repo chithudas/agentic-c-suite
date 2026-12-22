@@ -336,13 +336,21 @@ body.rail-min #railToggle svg { transform: scaleX(-1) }
 .ftools .fpath { margin: 0; flex: 1 }
 .ftools .ghost { padding: 6px 12px; font-size: 13px; text-decoration: none }
 .fedit { width: 100%; min-height: 60vh; font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 12px; resize: vertical }
-.rrow { display: grid; grid-template-columns: 150px 1fr auto auto auto; gap: 12px; align-items: center; padding: 12px 14px;
+.rrow { display: grid; grid-template-columns: 22px 160px minmax(0, 1fr) 140px 250px; gap: 12px; align-items: center; padding: 12px 14px; cursor: pointer; transition: border-color .16s, background .16s;
         background: var(--panel); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px }
 .rrow.current { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)) }
 .rrow .when { font-size: 12.5px; color: var(--mute); font-variant-numeric: tabular-nums }
 .rrow .what { min-width: 0 } .rrow .what .n { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .rrow .what .r { font-size: 12px; color: var(--faint) }
-.rrow .acts { display: flex; gap: 6px } .rrow .acts button { padding: 6px 12px; font-size: 13px }
+.rrow .acts { display: flex; gap: 6px; justify-content: flex-end; align-items: center } .rrow .acts button { padding: 6px 12px; font-size: 13px; border-radius: 10px; white-space: nowrap }
+.rrow .acts .run-btn { padding: 6px 14px } .rrow > .st-chip { justify-self: start }
+.rrow:hover { border-color: color-mix(in srgb, var(--primary) 40%, var(--line)) }
+.rrow .car { color: var(--faint); font-size: 11px; transition: transform .2s var(--ease) } .rrow.open .car { transform: rotate(90deg) }
+.rdet { grid-column: 1 / -1; cursor: default; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 2px; display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; animation: unfold .22s var(--ease) both; transform-origin: top }
+.rdet h4 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--faint) }
+.rdet .prompt { white-space: pre-wrap; word-break: break-word; font-size: 13px; line-height: 1.55; max-height: 320px; overflow: auto; padding: 10px 12px; border-radius: 10px; background: var(--bg2); border: 1px solid var(--line) }
+.rdet dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; font-size: 12.5px } .rdet dt { color: var(--mute) } .rdet dd { margin: 0; min-width: 0; word-break: break-word }
+.rdet .copy { margin-top: 8px; font-size: 12px; padding: 5px 10px }
 .ptools { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 20px 0 }
 .pform { display: flex; flex-direction: column; gap: 8px; margin: 12px 20px 0; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); max-width: 560px }
 .pform[hidden] { display: none }
@@ -429,7 +437,7 @@ header .stat { white-space: nowrap }
   .head { flex-wrap: wrap; row-gap: 6px }
   .tasks { grid-template-columns: minmax(0, 1fr) }
   .md th, .md td { min-width: 8em; overflow-wrap: normal }
-  .rrow { display: flex; flex-wrap: wrap; gap: 8px 10px; padding: 12px }
+  .rrow { display: flex; flex-wrap: wrap; gap: 8px 10px; padding: 12px } .rrow .car { display: none } .rdet { grid-template-columns: 1fr; flex-basis: 100% }
   .rrow .when { flex-basis: 100% } .rrow .what { flex: 1 1 100%; min-width: 0 } .rrow .acts { margin-left: auto }
   .rrow .what .n { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical }
   .ptools { flex-wrap: wrap; padding: 12px 12px 0 } .pform { margin: 10px 12px 0 }
@@ -2805,14 +2813,17 @@ function renderRuns(active) {
   if (!runsList.length) { box.append(el("div", "empty", "<div class='big'>No runs yet</div>Press Run to start one.")); return; }
   const labels = STATUS_LABELS;
   for (const run of runsList) {
-    const row = el("div", "rrow" + (run.id === currentRun ? " current" : ""));
+    const row = el("div", "rrow" + (run.id === currentRun ? " current" : "") + (runOpen.has(run.id) ? " open" : ""));
     const o = run.options || {};
     const scope = [o.lite ? "Lite" : "Full", o.only_departments ? `${o.only_departments.length} depts` : "", o.model_mode || "",
                    o.attachments?.length ? `${o.attachments.length} file${o.attachments.length > 1 ? "s" : ""} attached` : ""].filter(Boolean).join(" · ");
-    row.innerHTML = `<div class="when">${esc(new Date(run.created * 1000).toLocaleString())}</div>
+    row.innerHTML = `<span class="car" aria-hidden="true">▶</span><div class="when">${esc(new Date(run.created * 1000).toLocaleString())}</div>
       <div class="what"><div class="n">${esc(o.topic || CFG.topic || "(topic from YAML)")}</div>
       <div class="r">${esc(o.project || "")}${scope ? " · " + esc(scope) : ""} · ${run.tasks} tasks${run.error ? " · " + esc(run.error.slice(0, 80)) : ""}</div></div>`;
-    row.append(chip({ s: run.status, label: labels[run.status] || run.status }), el("span"));
+    row.append(chip({ s: run.status, label: labels[run.status] || run.status }));
+    row.tabIndex = 0; row.setAttribute("aria-expanded", String(runOpen.has(run.id))); row.title = "Show the prompt and settings";
+    row.onclick = e => { if (e.target.closest("button, .rdet")) return; runOpen.has(run.id) ? runOpen.delete(run.id) : runOpen.add(run.id); renderRuns(active); };
+    row.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target === row) { e.preventDefault(); row.click(); } };
     const acts = el("div", "acts");
     const view = el("button", "ghost", run.id === currentRun ? "Viewing" : "View");
     view.onclick = () => attach(run.id);
@@ -2823,8 +2834,37 @@ function renderRuns(active) {
       res.onclick = () => resume(run.id); acts.append(res);
     }
     if (run.id === active) { const st = el("button", "ghost stop-btn", "Stop"); st.onclick = () => stopRun(run.id); acts.append(st); }
-    row.append(acts); box.append(row);
+    const again = el("button", "ghost", "Run again"); again.title = "Load this run's prompt and settings into Create AI Workforce, to check and run";
+    again.onclick = () => rerun(run); acts.append(again);
+    row.append(acts);
+    if (runOpen.has(run.id)) {
+      const det = el("div", "rdet"), files = (o.attachments || []).map(f => String(f).split("/").pop());
+      det.innerHTML = `<div><h4>Prompt</h4><div class="prompt">${esc(o.topic || CFG.topic || "(the topic in the team file)")}</div></div>
+        <div><h4>Settings</h4><dl><dt>Project</dt><dd>${esc(o.project || "–")}</dd><dt>Team size</dt><dd>${o.lite ? "Lite · heads only" : "Full team"}</dd>
+          <dt>Departments</dt><dd>${esc(o.only_departments ? o.only_departments.join(", ") : "all")}</dd><dt>Models</dt><dd>${esc(o.model_mode || "team default")}</dd>
+          <dt>Files</dt><dd>${files.length ? esc(files.join(", ")) : "none"}</dd><dt>Run id</dt><dd>${esc(run.id)}</dd>
+          <dt>Started</dt><dd>${esc(new Date(run.created * 1000).toLocaleString())}</dd><dt>Last change</dt><dd>${esc(new Date(run.updated * 1000).toLocaleString())}</dd>
+          ${run.error ? `<dt>Error</dt><dd style="color:var(--bad)">${esc(run.error)}</dd>` : ""}</dl></div>`;
+      const cp = el("button", "ghost copy", "Copy prompt"); cp.onclick = async () => { try { await navigator.clipboard.writeText(o.topic || ""); cp.textContent = "Copied ✓"; } catch { cp.textContent = "Couldn't copy"; } setTimeout(() => cp.textContent = "Copy prompt", 1600); };
+      det.firstElementChild.append(cp);
+      const crs = run.id === currentRun ? decisions.filter(d => !d.approved && d.feedback) : [];  // your later prompts: change requests, known for the open run
+      if (crs.length) { const h = el("h4", "", `Your change requests (${crs.length})`); h.style.marginTop = "14px"; det.firstElementChild.append(h);
+        crs.forEach((d, i) => { const c = el("div", "prompt"); c.style.marginBottom = "8px"; c.style.maxHeight = "180px";
+          c.textContent = `#${i + 1} · ${new Date(d.t).toLocaleString()}\n\n${d.feedback}`; det.firstElementChild.append(c); }); }
+      else if (run.id !== currentRun) det.firstElementChild.append(el("div", "hint", "View this run to also see the change requests you sent it."));
+      row.append(det);
+    }
+    box.append(row);
   }
+}
+const runOpen = new Set();  // runs whose prompt is unfolded in the Runs tab
+function rerun(run) {  // fill Create AI Workforce with a run's prompt and settings; you check them and press Run (nothing starts here)
+  const o = run.options || {};
+  $("topic").value = o.topic || ""; if (o.project && CFG.has_workspace) $("project").value = o.project;
+  setMode(!!o.lite); selected = new Set(o.only_departments && o.only_departments.length ? o.only_departments.filter(d => depts.includes(d)) : depts); renderDepts();
+  if (o.model_mode) { const v = o.model_mode, pvv = provOf(v); if (PROV[pvv]) { pv.value = pvv; fillModes(v); modelHint(); } }
+  narrow.matches ? drawer(true) : setupShown(true); $("topic").focus();
+  toast("var(--primary)", "↻", "Loaded into Create AI Workforce", (o.attachments || []).length ? "Attach that run's files again if you still need them, then press Run." : "Check the prompt and settings, then press Run.");
 }
 async function resume(runId) {
   const r = await fetch("/resume", { method: "POST", body: JSON.stringify({ run: runId }) });
