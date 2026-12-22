@@ -79,7 +79,14 @@ The page opens on the **Overview**: a command center with an animated start-up, 
 done and anything needing your attention, a live mini org chart, an activity chart, each department's share of the work,
 recent events and quick actions. Every number comes from the run itself. Search agents, projects and files from the top
 bar (press `/`), and the bell keeps the approvals, results, hires and failures that also pop up as toasts. Approving a
-final result gets a small celebration. The menu on the left folds to icons with **Collapse**, and **☰ Setup** hides the
+final result gets a small celebration.
+
+**Organization** shows you at the top, the CEAO under you and one column per department listing its people (with
+**+ more** to unfold long teams). Point at anyone for a card with how long they've been working, which LLM they're on,
+their tasks and tokens, and their skills and MCP servers (the ones used this run lit up). Click anyone for a side panel
+with Overview, Tasks, Activity, Tools and Model tabs. Switch to **Department** (the detailed chart with who worked for
+whom), **Workload** (tasks and tokens per agent) or **Performance** (each department's success rate and the latest
+results). Zoom, fit to screen, full screen and drag to pan work on the charts. The menu on the left folds to icons with **Collapse**, and **☰ Setup** hides the
 run setup column when you want the whole width; both are remembered. Motion is switched off if your system asks for
 reduced motion.
 

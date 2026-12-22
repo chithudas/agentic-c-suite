@@ -31,8 +31,8 @@ Branch `ui/platinum-redesign`. The goal is to turn the run page into an AI workf
 
 1. **Design tokens and navigation shell**: navy surfaces, a blue primary, violet for orchestration, and a collapsible left navigation that replaces the tab row. Every view and id is unchanged.
 2. **Overview** (done): an animated hero and boot loader, KPI cards that count up, a mini org tree, an activity chart, a department donut, recent events, quick actions, header search, the notification bell, toasts, and a celebration when you approve a result.
-3. **Org canvas controls**: pan and zoom, fit to screen, full screen, search and a status filter.
-4. **Agent drawer**: click an agent to see its overview, tasks, activity, tools and model, from the stream.
+3. **Org canvas** (done): the platinum hierarchy (owner, CEAO, department columns with + more), Hierarchy, Department, Workload and Performance views, zoom, fit, full screen, drag to pan, a loading screen and hover cards with skills, MCP, running time and LLM.
+4. **Agent drawer** (done): click an agent to see its overview (success ring, current task), tasks, activity, tools and model, from the stream.
 5. **Department headers**: the head, counts (active, idle, failed) and workload, with each department expandable on its own.
 6. **Motion pass** to the spec's timings (180–280 ms, a pulse only while running), with reduced motion respected.
 7. **Approvals history and token finance view**.

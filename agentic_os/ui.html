@@ -19,6 +19,7 @@
           --ink:#151821; --mute:#5d6578; --faint:#9aa1b2; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 4px 16px rgba(16,24,40,.06); }
 }
 * { box-sizing: border-box }
+[hidden] { display: none !important }  /* a display rule never overrides hidden */
 html, body { height: 100% }
 body { margin: 0; background: var(--bg); color: var(--ink);
        font: 14px/1.55 "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -478,6 +479,7 @@ header .file { display: none }
 .sys i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 0 currentColor; animation: sysPulse 2s ease-out infinite }
 .sys.off { color: var(--bad) } .sys.off i { animation: none } .sys.wait { color: var(--mute) }
 @keyframes sysPulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 60%, transparent) } 100% { box-shadow: 0 0 0 8px transparent } }
+header { position: relative; z-index: 85 }  /* its dropdowns (bell, search) sit above the page, not behind it */
 .bell-wrap { position: relative }
 .icon-btn { position: relative; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; transition: border-color .16s }
 .icon-btn:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--line)) }
@@ -630,7 +632,150 @@ header .file { display: none }
 @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) } .ov-grid { grid-template-columns: minmax(0, 1fr) } .ov-org { grid-row: auto } }
 @media (max-width: 900px) { .search { order: 6; flex: 1 1 100% } .sys span { display: none } .rail-brand, .rail-card { display: none } .mt-depts { grid-template-columns: repeat(2, minmax(0, 1fr)) } .mt-bus, .mt-dept::before { display: none } .notif { position: fixed; left: 8px; right: 8px; top: 110px; width: auto } }
 @media (max-width: 640px) { .hero { padding: 18px } .hero h1 { font-size: 24px } .plat { display: none } .kpi .v { font-size: 22px } .donut { flex-direction: column } }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important } aside, .app, .tab, .boot-bar i, .donut circle { transition: none !important }
+
+/* ---------- org chart: platinum ---------- */
+#orgView { position: relative }
+.org-kpis { margin-top: 0 } .org-kpis .kpi { padding: 10px 14px; gap: 12px; border-radius: 14px } .org-kpis .kpi .ic { width: 38px; height: 38px; border-radius: 10px } .org-kpis .kpi .ic svg { width: 20px; height: 20px }
+.org-kpis .kpi .v { font-size: 22px } .org-kpis .kpi .s { display: none }
+.org-tools { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 14px 0 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); animation: rise .25s .15s var(--ease) both }
+.org-tools .spacer { flex: 1 } .ot-title { display: flex; align-items: center; gap: 8px } .ot-title b { font-size: 15px }
+.modes { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--bg2); border: 1px solid var(--line) }
+.modes button { border: 0; background: none; color: var(--mute); font-weight: 600; font-size: 13px; padding: 6px 12px; border-radius: 8px; cursor: pointer; transition: background .16s, color .16s }
+.modes button[aria-pressed=true] { color: #fff; background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 60%, var(--accent))); box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 35%, transparent) }
+.zoom { display: flex; align-items: center; gap: 6px } .zoom #zPct { min-width: 42px; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--mute) }
+.zoom button { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); cursor: pointer; font-weight: 700; transition: border-color .16s }
+.zoom button:hover { border-color: color-mix(in srgb, var(--primary) 50%, var(--line)) } .zoom svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round }
+#orgView.panning { cursor: grabbing; user-select: none }
+#orgView:fullscreen { background: var(--bg); padding: 20px; overflow: auto }
+.org { padding: 10px 0 40px }
+/* loader */
+.org-loader { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center;
+              background: radial-gradient(500px 300px at 50% 40%, color-mix(in srgb, var(--primary) 22%, transparent), transparent 70%), var(--bg); transition: opacity .35s }
+.org-loader.out { opacity: 0 }
+.org-loader[hidden], .adrawer[hidden], .atip[hidden], .search-res[hidden], .notif[hidden] { display: none }  /* their display rules must not override hidden */
+.org-loader .neon { width: 150px; height: 112px; fill: none; stroke: #60a5fa; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
+                    filter: drop-shadow(0 0 4px #3b82f6) drop-shadow(0 0 14px #3b82f6); stroke-dasharray: 160; stroke-dashoffset: 160; animation: draw 1.2s var(--ease) forwards, neonPulse 2s 1.2s ease-in-out infinite }
+.org-loader h2 { margin: 12px 0 0; font-size: 34px; letter-spacing: -.02em } .org-loader p { margin: 0; font-size: 17px; opacity: .85 }
+.ol-spin { width: 44px; height: 44px; margin-top: 18px; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--accent2) 20%, transparent); border-top-color: var(--accent2); box-shadow: 0 0 18px color-mix(in srgb, var(--accent2) 45%, transparent); animation: spin .9s linear infinite }
+.ol-t { margin-top: 10px; font-weight: 600 }
+@keyframes neonPulse { 0%, 100% { filter: drop-shadow(0 0 4px #3b82f6) drop-shadow(0 0 14px #3b82f6) } 50% { filter: drop-shadow(0 0 6px #60a5fa) drop-shadow(0 0 26px #3b82f6) } }
+/* hierarchy */
+.org.mode-hier { align-items: center }
+.hz { display: flex; flex-direction: column; align-items: center; width: 100% }
+.hz-owner { display: flex; align-items: center; gap: 12px; padding: 12px 16px; width: 300px; border-radius: 14px; border: 1px solid var(--line); background: linear-gradient(160deg, var(--panel2), var(--panel)); box-shadow: var(--shadow) }
+.hz-owner .av { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; color: #fff; background: linear-gradient(135deg, #f59e0b, #b45309); box-shadow: 0 0 16px color-mix(in srgb, #f59e0b 40%, transparent) }
+.hz-owner b { display: block } .hz-owner small { color: var(--mute) }
+.pill-on { margin-left: auto; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); border: 1px solid color-mix(in srgb, var(--ok) 40%, transparent) }
+.pill-on.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); border-color: color-mix(in srgb, var(--warn) 40%, transparent) }
+.hz-v { width: 2px; height: 24px; background: linear-gradient(var(--accent2), var(--primary)) }
+.onode.hz-ceao { width: 330px; padding: 12px 16px; border-color: color-mix(in srgb, var(--primary) 70%, var(--line)); background: linear-gradient(160deg, color-mix(in srgb, var(--primary) 14%, var(--panel2)), var(--panel));
+                 box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 35%, transparent), 0 0 30px color-mix(in srgb, var(--primary) 28%, transparent) }
+.hz-bus { position: relative; width: 100%; height: 24px }
+.hz-bus::before { content: ""; position: absolute; top: 0; left: calc(100% / var(--n) / 2); right: calc(100% / var(--n) / 2); height: 2px; background: linear-gradient(90deg, var(--accent2), var(--primary), var(--accent)) }
+.hz-bus.flow::before { background: linear-gradient(90deg, var(--accent2) 50%, transparent 0) 0 0 / 10px 2px repeat-x; animation: orgFlowX .8s linear infinite }
+.hz-cols { display: grid; grid-template-columns: repeat(var(--n), minmax(168px, 1fr)); gap: 12px; width: 100% }
+.hz-col { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 8px 6px; border-radius: 14px; border: 1px solid var(--line); min-width: 0;
+          background: linear-gradient(180deg, color-mix(in srgb, var(--c) 9%, var(--panel)), var(--panel) 40%); transition: border-color .2s, box-shadow .2s, transform .2s }
+.hz-col::before { content: ""; position: absolute; top: -25px; left: 50%; width: 2px; height: 24px; background: color-mix(in srgb, var(--c) 70%, var(--primary)) }
+.hz-col:hover { transform: translateY(-2px) }
+.hz-col.busy { border-color: color-mix(in srgb, var(--c) 55%, var(--line)); box-shadow: 0 0 24px color-mix(in srgb, var(--c) 20%, transparent) }
+.hz-col.sel { border-color: color-mix(in srgb, var(--accent) 85%, white); box-shadow: 0 0 0 1px var(--accent), 0 0 34px color-mix(in srgb, var(--accent) 45%, transparent) }
+.hz-col.off { opacity: .45 }
+.onode.hz-head { flex-direction: column; text-align: center; gap: 5px; padding: 6px 4px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--line); border-radius: 10px 10px 4px 4px }
+.onode.hz-head .avatar { width: 44px; height: 44px; border-radius: 12px; color: var(--c); background: color-mix(in srgb, var(--c) 18%, var(--panel2)); box-shadow: 0 0 18px color-mix(in srgb, var(--c) 30%, transparent) }
+.onode.hz-head .avatar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.onode.hz-head .who { display: flex; flex-direction: column; align-items: center; min-width: 0; max-width: 100% } .onode.hz-head .who .n { font-weight: 800; font-size: 14px }
+.onode.hz-head .who .r { color: color-mix(in srgb, var(--c) 80%, var(--ink)); font-size: 12px } .onode.hz-head .cnt { font-size: 11px; color: var(--mute) }
+.onode.hz-head .tok, .onode.hz-head .kind { display: none } .onode.hz-head .st-chip { font-size: 10px }
+.onode.hz-row { padding: 5px 6px; gap: 8px; border-radius: 8px } .onode.hz-row .avatar { width: 22px; height: 22px; font-size: 9px; border-radius: 7px }
+.onode.hz-row .who { min-width: 0; flex: 1 } .onode.hz-row .who .n { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.onode.hz-row .who .r, .onode.hz-row .tok, .onode.hz-row .kind { display: none }
+.onode.hz-row .st-chip { font-size: 0; width: 8px; height: 8px; min-width: 0; padding: 0; border-radius: 50%; background: var(--faint); flex: none } .onode.hz-row .st-chip .spin { display: none }
+.onode.hz-row.st-working .st-chip { background: var(--accent2); box-shadow: 0 0 8px var(--accent2) } .onode.hz-row.st-waiting .st-chip { background: var(--primary) } .onode.hz-row.st-approval .st-chip { background: var(--warn) }
+.onode.hz-row.st-done .st-chip { background: var(--ok) } .onode.hz-row.st-failed .st-chip { background: var(--bad) } .onode.hz-row.st-queued .st-chip { background: color-mix(in srgb, var(--warn) 60%, transparent) }
+.onode.sel { background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: color-mix(in srgb, var(--accent) 60%, transparent) }
+.hz-more { border: 0; background: none; color: var(--primary); font-size: 12px; font-weight: 700; padding: 6px; cursor: pointer; text-align: left }
+.org.intro .hz-owner { animation: drop .3s var(--ease) both; animation-delay: var(--t0, 0ms) }
+.org.intro .hz-v { transform-origin: top; animation: growY .22s var(--ease) both; animation-delay: calc(var(--t0, 0ms) + .15s) }
+.org.intro .hz-ceao { animation: drop .3s var(--ease) both; animation-delay: calc(var(--t0, 0ms) + .25s) }
+.org.intro .hz-v.b { animation-delay: calc(var(--t0, 0ms) + .45s) }
+.org.intro .hz-bus::before { transform-origin: center; animation: growX .3s var(--ease) both; animation-delay: calc(var(--t0, 0ms) + .55s) }
+.org.intro .hz-col { animation: drop .32s var(--ease) both; animation-delay: calc(var(--t0, 0ms) + .65s + var(--i) * 55ms) }
+.org.intro .hz-col .onode { animation: rise .25s var(--ease) both; animation-delay: calc(var(--t0, 0ms) + .8s + var(--i) * 55ms + var(--j, 0) * 35ms) }
+/* workload */
+.wl { width: 100%; display: flex; flex-direction: column; gap: 6px }
+.wl-row { display: grid; grid-template-columns: minmax(180px, 1.2fr) 2fr 90px 110px; gap: 14px; align-items: center; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; transition: border-color .16s, transform .16s }
+.wl-row:hover { border-color: color-mix(in srgb, var(--c) 50%, var(--line)); transform: translateX(2px) }
+.wl-row .onode { padding: 0; pointer-events: none } .wl-row .onode .st-chip, .wl-row .onode .tok, .wl-row .onode .kind { display: none }
+.wl-bar { display: flex; height: 10px; border-radius: 6px; overflow: hidden; background: var(--panel2) } .wl-bar i { display: block; height: 100%; transform-origin: left }
+.wl-bar .d { background: var(--ok) } .wl-bar .f { background: var(--bad) } .wl-bar .w { background: var(--accent2) } .wl-bar .o { background: var(--faint) }
+.wl-row .num { font-size: 13px; font-variant-numeric: tabular-nums; text-align: right } .wl-row .num small { display: block; color: var(--faint); font-size: 11px }
+.wl-h { display: grid; grid-template-columns: minmax(180px, 1.2fr) 2fr 90px 110px; gap: 14px; padding: 0 12px; font-size: 11px; font-weight: 700; color: var(--faint); text-transform: uppercase; letter-spacing: .06em }
+.wl-h span:nth-child(n+3) { text-align: right }
+.org.intro .wl-row { animation: rise .25s var(--ease) both; animation-delay: calc(var(--t0, 0ms) + var(--i) * 30ms) }
+.org.intro .wl-bar i { animation: growX .5s var(--ease) both; animation-delay: calc(var(--t0, 0ms) + .2s + var(--i) * 30ms) }
+/* performance */
+.pf { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px }
+.pf-rings { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px }
+.pf-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 8px; border-radius: 14px; border: 1px solid var(--line); background: linear-gradient(180deg, color-mix(in srgb, var(--c) 8%, var(--panel)), var(--panel)); text-align: center }
+.pf-card svg { width: 84px; height: 84px; transform: rotate(-90deg); overflow: visible }
+.pf-card circle { fill: none; stroke-width: 7; stroke-linecap: round } .pf-card .bg { stroke: var(--panel2) } .pf-card .fg { stroke: var(--c); filter: drop-shadow(0 0 5px var(--c)) }
+.pf-card .pct { margin-top: -58px; height: 40px; font-weight: 800; font-size: 17px } .pf-card b { margin-top: 12px; font-size: 13px } .pf-card small { color: var(--mute); font-size: 11px }
+.pf-recent { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 14px }
+.pf-recent h3 { margin: 0 0 8px; font-size: 15px }
+.pf-ex { display: grid; grid-template-columns: minmax(0, 1fr) 140px 90px 80px; gap: 12px; align-items: center; padding: 8px 4px; border-bottom: 1px solid var(--line); font-size: 13px; cursor: pointer }
+.pf-ex:last-child { border-bottom: 0 } .pf-ex:hover { background: var(--panel2) } .pf-ex span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .pf-ex small { color: var(--faint) }
+.pf-ok, .pf-bad { justify-self: end; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px }
+.pf-ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent) } .pf-bad { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent) }
+.org.intro .pf-card { animation: rise .28s var(--ease) both; animation-delay: calc(var(--t0, 0ms) + var(--i) * 50ms) }
+.org.intro .pf-card .fg { animation: ringIn .9s var(--ease) both; animation-delay: calc(var(--t0, 0ms) + .2s + var(--i) * 50ms) }
+@keyframes ringIn { from { stroke-dashoffset: var(--C) } }
+/* agent drawer */
+.adrawer { position: fixed; top: 64px; right: 12px; bottom: 40px; z-index: 70; width: min(440px, calc(100vw - 24px)); display: flex; flex-direction: column; border-radius: 18px;
+           background: color-mix(in srgb, var(--panel) 94%, transparent); backdrop-filter: blur(14px); border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--line));
+           box-shadow: 0 30px 80px rgba(0,0,0,.5), 0 0 40px color-mix(in srgb, var(--primary) 15%, transparent); transform: translateX(110%); transition: transform .26s var(--ease) }
+.adrawer.open { transform: none }
+.ad-head { display: flex; align-items: center; gap: 12px; padding: 16px 16px 10px }
+.ad-av { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; font-weight: 800; color: #fff; background: linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 50%, #000)); box-shadow: 0 0 20px color-mix(in srgb, var(--c) 40%, transparent) }
+.ad-who { flex: 1; min-width: 0 } .ad-who b { display: block; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .ad-who small { color: var(--primary); font-weight: 600 }
+.ad-x { width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel2); font-size: 18px; cursor: pointer }
+.ad-tabs { display: flex; gap: 2px; padding: 0 12px; border-bottom: 1px solid var(--line) }
+.ad-tabs button { border: 0; background: none; color: var(--mute); font-weight: 600; font-size: 13px; padding: 9px 9px; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer }
+.ad-tabs button[aria-selected=true] { color: var(--ink); border-color: var(--primary) }
+.ad-body { flex: 1; overflow: auto; padding: 14px 16px }
+.ad-body > * { animation: rise .2s var(--ease) both }
+.ad-grid { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center }
+.ad-kv { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-size: 13px } .ad-kv dt { color: var(--mute) } .ad-kv dd { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis }
+.ad-kv a { color: var(--primary); cursor: pointer }
+.ad-ring { text-align: center } .ad-ring svg { width: 96px; height: 96px; transform: rotate(-90deg) } .ad-ring circle { fill: none; stroke-width: 8; stroke-linecap: round }
+.ad-ring .bg { stroke: var(--panel2) } .ad-ring .fg { stroke: var(--ok); filter: drop-shadow(0 0 6px var(--ok)); transition: stroke-dashoffset .9s var(--ease) }
+.ad-ring .pct { margin-top: -62px; height: 46px; font-size: 20px; font-weight: 800 } .ad-ring small { color: var(--mute); font-size: 12px }
+.ad-sec { margin-top: 16px } .ad-sec h4 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--faint) }
+.ad-cur { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); font-size: 13px }
+.ad-cur .bar { height: 4px; margin-top: 8px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--accent2) 15%, transparent) }
+.ad-cur .bar i { display: block; height: 100%; width: 40%; background: linear-gradient(90deg, transparent, var(--accent2), transparent); animation: indet 1.4s ease-in-out infinite }
+@keyframes indet { from { transform: translateX(-100%) } to { transform: translateX(250%) } }
+.ad-list { display: flex; flex-direction: column } .ad-li { display: flex; gap: 10px; align-items: flex-start; padding: 7px 2px; border-bottom: 1px solid var(--line); font-size: 13px; cursor: default }
+.ad-li:last-child { border-bottom: 0 } .ad-li.click { cursor: pointer } .ad-li.click:hover { background: var(--panel2) }
+.ad-li i { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex: none; background: var(--c, var(--faint)) } .ad-li .tx { flex: 1; min-width: 0 } .ad-li .tx div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .ad-li small { color: var(--faint) }
+.ad-tags { display: flex; flex-wrap: wrap; gap: 6px }
+.ad-foot { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line) } .ad-foot button { flex: 1; padding: 9px 10px; font-size: 13px }
+@media (max-width: 900px) { .adrawer { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 80dvh; border-radius: 18px 18px 0 0; transform: translateY(105%) } .wl-row, .wl-h { grid-template-columns: 1fr 1fr } .wl-row .num, .wl-h span:nth-child(n+3) { display: none } .pf-ex { grid-template-columns: 1fr 70px } .pf-ex > :nth-child(2), .pf-ex > :nth-child(3) { display: none } .org-tools { gap: 8px } }
+
+/* hover card: an agent's live details */
+.atip { position: fixed; z-index: 95; width: 320px; padding: 14px; border-radius: 14px; pointer-events: none; font-size: 13px;
+        background: color-mix(in srgb, var(--panel) 96%, transparent); backdrop-filter: blur(12px); border: 1px solid color-mix(in srgb, var(--c, var(--primary)) 50%, var(--line));
+        box-shadow: 0 20px 50px rgba(0,0,0,.5), 0 0 26px color-mix(in srgb, var(--c, var(--primary)) 20%, transparent); animation: pop .14s var(--ease) }
+.atip-h { display: flex; align-items: center; gap: 10px; margin-bottom: 10px } .atip-h .av { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 12px; background: linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 50%, #000)) }
+.atip-h b { display: block } .atip-h small { color: var(--mute) } .atip-h .st-chip { margin-left: auto }
+.atip-row { display: grid; grid-template-columns: 74px 1fr; gap: 8px; padding: 5px 0; border-top: 1px solid var(--line) } .atip-row > span:first-child { color: var(--faint); font-size: 12px }
+.atip-run { color: var(--accent2); font-weight: 700; font-variant-numeric: tabular-nums }
+.atip .tg { display: inline-block; margin: 0 4px 4px 0; padding: 1px 7px; border-radius: 999px; font-size: 11px; border: 1px solid var(--line); color: var(--mute) }
+.atip .tg.on { color: var(--ink); border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); background: color-mix(in srgb, var(--accent) 16%, transparent) }
+.atip .tg.mcp.on { border-color: color-mix(in srgb, var(--accent2) 60%, var(--line)); background: color-mix(in srgb, var(--accent2) 14%, transparent) }
+.atip .muted { color: var(--faint) }
+@media (hover: none) { .atip { display: none } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important } aside, .app, .tab, .boot-bar i, .donut circle, .adrawer, .ad-ring .fg { transition: none !important } .org-loader .neon { stroke-dashoffset: 0 }
   .chart .line { stroke-dashoffset: 0 } .chart .area { opacity: 1 } .cel-check circle, .cel-check path { stroke-dashoffset: 0 } .toast::after { display: none } }
 </style>
 </head>
@@ -790,6 +935,31 @@ header .file { display: none }
       <div class="pgrid" id="projects"></div>
     </section>
     <section class="view" id="orgView" role="tabpanel" hidden>
+      <div class="org-loader" id="orgLoader" hidden role="status" aria-live="polite">
+        <svg class="neon" viewBox="0 0 160 120" aria-hidden="true">
+          <circle cx="80" cy="22" r="9"/><path d="M64 46a16 12 0 0 1 32 0z"/>
+          <path d="M80 50v14M30 64h100M30 64v12M80 64v12M130 64v12"/>
+          <circle cx="30" cy="86" r="7.5"/><path d="M17 106a13 10 0 0 1 26 0z"/>
+          <circle cx="80" cy="86" r="7.5"/><path d="M67 106a13 10 0 0 1 26 0z"/>
+          <circle cx="130" cy="86" r="7.5"/><path d="M117 106a13 10 0 0 1 26 0z"/>
+        </svg>
+        <h2>Agentic C-Suite</h2><p>Your AI Workforce. Supercharged.</p>
+        <div class="ol-spin"></div><div class="ol-t">Loading Organization Chart…</div>
+      </div>
+      <div class="kpis org-kpis" id="orgKpis"></div>
+      <div class="org-tools">
+        <div class="ot-title"><b>Organization View</b><span class="live" id="orgLive" hidden>Live</span></div>
+        <div class="modes" role="group" aria-label="Chart view">
+          <button data-mode="hier" aria-pressed="true">Hierarchy</button><button data-mode="dept" aria-pressed="false">Department</button><button data-mode="load" aria-pressed="false">Workload</button><button data-mode="perf" aria-pressed="false">Performance</button>
+        </div>
+        <span class="spacer"></span>
+        <div class="zoom" role="group" aria-label="Zoom">
+          <span class="hint">Zoom</span>
+          <button id="zOut" aria-label="Zoom out">−</button><span id="zPct">100%</span><button id="zIn" aria-label="Zoom in">+</button>
+          <button id="zFit" aria-label="Fit to screen" title="Fit to screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+          <button id="zFull" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button>
+        </div>
+      </div>
       <div class="org" id="org"></div>
       <div id="orgFx" aria-hidden="true"></div>
     </section>
@@ -847,6 +1017,15 @@ header .file { display: none }
 </div>
 <div class="scrim" id="scrim"></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="atip" id="atip" role="tooltip" hidden></div>
+<div class="adrawer" id="adrawer" role="complementary" aria-label="Agent details" hidden>
+  <div class="ad-head"><div class="ad-av" id="adAv"></div><div class="ad-who"><b id="adName"></b><small id="adId"></small></div><span id="adChip"></span><button class="ad-x" id="adClose" aria-label="Close">×</button></div>
+  <div class="ad-tabs" role="tablist" id="adTabs">
+    <button role="tab" data-t="overview">Overview</button><button role="tab" data-t="tasks">Tasks</button><button role="tab" data-t="activity">Activity</button><button role="tab" data-t="tools">Tools</button><button role="tab" data-t="model">Model</button>
+  </div>
+  <div class="ad-body" id="adBody"></div>
+  <div class="ad-foot"><button class="ghost" id="adAct">Open in Activity</button><button class="ghost" id="adShow">Show in chart</button><button class="run-btn" id="adTasks">All tasks</button></div>
+</div>
 <div class="celebrate" id="celebrate" hidden role="dialog" aria-label="Result approved">
   <canvas id="confetti" aria-hidden="true"></canvas>
   <div class="cel-box">
@@ -935,18 +1114,19 @@ function estimate() {
 function setMode(isLite) { lite = isLite; $("modeLite").setAttribute("aria-pressed", isLite); $("modeFull").setAttribute("aria-pressed", !isLite); estimate(); }
 $("modeLite").onclick = () => setMode(true); $("modeFull").onclick = () => setMode(false);
 $("toggleAll").onclick = () => { selected = selected.size === depts.length ? new Set() : new Set(depts); renderDepts(); };
-document.querySelectorAll(".tab").forEach(t => t.onclick = () => showTab(t.dataset.view, true));
+let userPicked = false, booting = true;
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => { userPicked = true; showTab(t.dataset.view, true); });
 function showTab(id, force) {
   if (replaying && !force) return;  // old events in a replay don't move you around; only live ones and your clicks do
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.view === id));
   document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== id);
-  if (id === "orgView") { orgIntro = true; renderOrg(); }  // the entrance each time you open the tab
+  if (id === "orgView") { orgIntro = true; $("orgKpis").dataset.built = ""; renderOrg(); }  // the entrance each time you open the tab
   if (id === "tasksView") renderTasks();
   if (id === "agentsView") renderAgents();
   if (id === "workflowView") { renderWorkflow(); refreshMcpStatus(); }
   if (id === "settingsView") loadSettings();
   if (id === "projectsView") refreshProjects();
-  if (id === "overview") { kpiBuilt = false; ovOrgSig = actSig = deptSig = ""; renderOverview(); }  // the entrance each time you open it
+  if (id === "overview") { $("kpis").dataset.built = $("orgKpis").dataset.built = ""; ovOrgSig = actSig = deptSig = ""; renderOverview(); }  // the entrance each time you open it
 }
 function applyConfig(c) {
   depts = c.departments || []; CFG.team = c.team || {}; if (c.setup) CFG.setup = c.setup; selected = new Set(depts); org = c.org || { top: null, nodes: [] };
@@ -1058,7 +1238,7 @@ function onode(n, cls = "") {
   if (live) { const st = state(n.name); b.classList.add(`st-${st.s}`); b.append(chip(st)); }
   if (seenNodes && !seenNodes.has(n.name)) { seenNodes.add(n.name); if (performance.now() - introAt > 2000) b.classList.add("pop"); }
   b.setAttribute("aria-label", `${n.name}, ${live ? state(n.name).label : "not in this run"}${pay[n.name] ? `, ${pay[n.name]} tokens` : ""}`);
-  b.onclick = () => jumpTo(n.name);
+  b.onclick = () => openAgent(n.name);
   return b;
 }
 // ---------- org chart effects: handoffs, results, finished work, hires (live events only, not replays) ----------
@@ -1107,20 +1287,33 @@ function sparks(e, c) {  // a burst for someone new
 const fxColor = name => { const n = nodeByName(name) || personNode(name); return color(n?.department); };
 let orgIntro = true, introAt = -1e9, seenNodes = null;  // orgIntro: start the entrance on the next visible render
 const ACTIVE = new Set(["working", "waiting", "approval"]);
-function renderOrg() {
-  if (replaying) return;  // drawn once the saved history is in (caughtUp)
-  const box = $("org"); box.replaceChildren();
-  if (!org.nodes.length) { box.append(el("div", "empty", "This YAML has no roles.")); return; }
+let orgMode = localStorage.getItem("orgMode") || "hier";
+function orgStart(box) {  // the entrance, shared by every view: a rebuild part-way through carries on from the same point
   const now = performance.now();
   if (orgIntro && !$("orgView").hidden) {
     orgIntro = false; introAt = now; seenNodes = new Set();
     setTimeout(() => { if (performance.now() - introAt >= 2000) box.classList.remove("intro"); }, 2050);  // finished: drop it
   }
-  const intro = now - introAt < 2000;  // the entrance; a rebuild part-way through carries on from the same point
-  box.classList.toggle("intro", intro);
+  box.classList.toggle("intro", now - introAt < 2000);
   box.classList.toggle("live", running);
   box.style.setProperty("--t0", `-${Math.round(now - introAt)}ms`);
   box.style.setProperty("--phase", `-${Math.round(now % 1600)}ms`);  // loops stay in step across rebuilds
+}
+function renderOrg() {
+  if (replaying) return;  // drawn once the saved history is in (caughtUp)
+  const box = $("org"); box.className = `org mode-${orgMode}`; box.replaceChildren();
+  box.style.zoom = zoomable() ? orgZoom : 1; document.querySelector(".zoom").hidden = !zoomable();
+  document.querySelectorAll(".modes button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === orgMode)));
+  $("orgLive").hidden = !runActive;
+  if (!$("orgView").hidden) renderKpis("orgKpis");
+  if (!org.nodes.length) { box.append(el("div", "empty", "This YAML has no roles.")); return; }
+  orgStart(box);
+  if (orgMode === "dept") renderOrgDept(box); else if (orgMode === "load") renderOrgLoad(box); else if (orgMode === "perf") renderOrgPerf(box); else renderOrgHier(box);
+  if (drawerAgent) box.querySelectorAll(`.onode[data-name="${CSS.escape(drawerAgent)}"]`).forEach(e => { e.classList.add("sel"); e.closest(".hz-col")?.classList.add("sel"); });
+  if (!seenNodes) seenNodes = new Set();
+  box.querySelectorAll(".onode .n").forEach(e => seenNodes.add(e.textContent));
+}
+function renderOrgDept(box) {
   const busy = n => ACTIVE.has(state(n).s);
   const top = org.top && nodeBy(org.top);
   if (tasks.some(t => t.parent != null)) {
@@ -1157,9 +1350,250 @@ function renderOrg() {
     rest.forEach(h => card.append(withExtras(hireNode(h)))); grid.append(card);
   }
   box.append(grid);
-  if (!seenNodes) seenNodes = new Set();
-  box.querySelectorAll(".onode .n").forEach(e => seenNodes.add(e.textContent));
 }
+
+// Hierarchy: you, the CEAO, then one column per department listing its people (the platinum view)
+const colOpen = {};
+function deptPeople(d, heads) {  // everyone in a department: the YAML team, parallel copies, hires and anyone who took its work
+  const seen = new Set(heads.map(h => h.name)), out = [];
+  const add = n => { if (n && !seen.has(n.name)) { seen.add(n.name); out.push(n); } };
+  const members = org.top ? org.nodes.filter(n => n.department === d) : org.nodes;
+  members.forEach(m => { add(m); copiesOf(m).forEach(add); });
+  hires.filter(h => members.some(m => m.name === h.manager || copyRe(m.name).test(h.manager))).forEach(h => add(hireNode(h)));
+  tasks.filter(t => t.department === d).forEach(t => add(personNode(t.agent)));
+  return out;
+}
+function renderOrgHier(box) {
+  const top = org.top && nodeBy(org.top), wrap = el("div", "hz"), working = tasks.some(x => x.status === "working");
+  const own = el("div", "hz-owner");
+  own.innerHTML = `<div class="av">♛</div><div><b>CEO / Human Owner</b><small>You · strategic control</small></div><span class="pill-on${awaiting ? " warn" : ""}">${awaiting ? "Your approval" : "Online"}</span>`;
+  wrap.append(own, el("div", "hz-v"));
+  if (top) { wrap.append(onode(top, "ceo hz-ceao")); copiesOf(top).forEach(c => wrap.append(onode(c, "hz-ceao"))); wrap.append(el("div", "hz-v b")); }
+  const groups = top ? depts : ["Team"], placed = new Set();
+  const cols = el("div", "hz-cols"), bus = el("div", "hz-bus" + (running && working ? " flow" : ""));
+  groups.forEach((d, i) => {
+    const heads = top ? org.nodes.filter(n => n.department === d && n.boss === org.top) : [];
+    const col = el("div", "hz-col"); col.style.setProperty("--c", color(top ? d : null)); col.style.setProperty("--i", i);
+    if (top && !selected.has(d)) col.classList.add("off");
+    const people = deptPeople(d, heads); people.forEach(p => placed.add(p.name)); heads.forEach(h => placed.add(h.name));
+    const all = [...heads, ...people];
+    if (all.some(n => ACTIVE.has(state(n.name).s))) col.classList.add("busy");
+    const lead = heads[0];
+    if (lead) {
+      const h = onode(lead, "hz-head"); h.querySelector(".avatar").innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${deptIcon(d + " " + lead.key)}</svg>`;
+      h.querySelector(".who .r").textContent = d; h.querySelector(".who").append(el("div", "cnt", `${all.length} agent${all.length === 1 ? "" : "s"}`)); col.append(h);
+    } else {
+      const h = el("div", "onode hz-head"); h.style.setProperty("--c", color(null));
+      h.innerHTML = `<div class="avatar"><svg viewBox="0 0 24 24" aria-hidden="true">${deptIcon(d)}</svg></div><div class="who"><div class="n">${esc(d)}</div><div class="cnt">${all.length} agents</div></div>`; col.append(h);
+    }
+    const rest = [...heads.slice(1), ...people], open = colOpen[d], shown = open ? rest : rest.slice(0, 5);
+    shown.forEach((p, j) => { const r = onode(p, "hz-row"); r.style.setProperty("--j", Math.min(j, 8)); col.append(r); });
+    if (rest.length > 5) { const m = el("button", "hz-more", open ? "Show less" : `+ ${rest.length - 5} more`); m.onclick = () => { colOpen[d] = !open; renderOrg(); }; col.append(m); }
+    cols.append(col);
+  });
+  const extra = hires.filter(h => !placed.has(h.name));
+  if (extra.length) {
+    const col = el("div", "hz-col"); col.style.setProperty("--c", "var(--warn)"); col.style.setProperty("--i", groups.length);
+    col.append(el("div", "onode hz-head", `<div class="avatar">★</div><div class="who"><div class="n">Hired this run</div><div class="cnt">${extra.length} agents</div></div>`));
+    extra.forEach(h => col.append(onode(hireNode(h), "hz-row"))); cols.append(col);
+  }
+  const n = cols.childElementCount; cols.style.setProperty("--n", n); bus.style.setProperty("--n", n);
+  if (top) wrap.append(bus);
+  wrap.append(cols); box.append(wrap);
+}
+
+// Workload: who carried the work, by tasks and tokens
+function everyone() {
+  const names = new Map();
+  org.nodes.filter(inRun).forEach(n => { names.set(n.name, n); copiesOf(n).forEach(c => names.set(c.name, c)); });
+  hires.forEach(h => names.set(h.name, hireNode(h)));
+  tasks.forEach(t => { if (!names.has(t.agent)) names.set(t.agent, personNode(t.agent)); });
+  return [...names.values()];
+}
+function renderOrgLoad(box) {
+  const rows = everyone().map(n => { const mine = tasks.filter(t => t.agent === n.name);
+    return { n, mine, d: mine.filter(t => t.status === "done").length, f: mine.filter(t => t.status === "failed").length, w: mine.filter(t => t.status === "working").length, tok: pay[n.name] || 0 }; })
+    .sort((a, b) => b.mine.length - a.mine.length || b.tok - a.tok);
+  const max = Math.max(1, ...rows.map(r => r.mine.length)), wl = el("div", "wl");
+  wl.append(el("div", "wl-h", "<span>Agent</span><span>Tasks: done · failed · working</span><span>Tasks</span><span>Tokens</span>"));
+  rows.forEach((r, i) => {
+    const row = el("div", "wl-row"); row.style.setProperty("--c", color(r.n.department)); row.style.setProperty("--i", Math.min(i, 30));
+    const o = onode(r.n); o.tabIndex = -1; row.append(o);
+    const bar = el("div", "wl-bar"), pct = v => `${100 * v / max}%`;
+    [["d", r.d], ["f", r.f], ["w", r.w], ["o", r.mine.length - r.d - r.f - r.w]].forEach(([c, v]) => { if (v > 0) { const s = el("i", c); s.style.width = pct(v); bar.append(s); } });
+    row.append(bar, el("div", "num", `${r.mine.length}<small>${r.d} done</small>`), el("div", "num", `${r.tok ? fmtTok(r.tok) : "–"}<small>tokens</small>`));
+    row.onclick = () => openAgent(r.n.name); wl.append(row);
+  });
+  box.append(wl);
+}
+
+// Performance: each department's success rate (done out of finished), then the latest finished tasks
+function renderOrgPerf(box) {
+  const pf = el("div", "pf"), rings = el("div", "pf-rings"), top = org.top && nodeBy(org.top);
+  const groups = [...(top ? [["Leadership", t => !t.department]] : []), ...(top ? depts : ["Team"]).map(d => [d, t => top ? t.department === d : true])];
+  const R = 34, C = 2 * Math.PI * R;
+  groups.forEach(([d, f], i) => {
+    const mine = tasks.filter(f), done = mine.filter(t => t.status === "done").length, fail = mine.filter(t => t.status === "failed").length, fin = done + fail;
+    const p = fin ? done / fin : null, head = d === "Leadership" ? top : org.nodes.find(n => n.department === d && n.boss === org.top);
+    const c = el("div", "pf-card"); c.style.setProperty("--c", d === "Leadership" ? "var(--primary)" : color(top ? d : null)); c.style.setProperty("--i", i);
+    c.innerHTML = `<svg viewBox="0 0 84 84" aria-hidden="true"><circle class="bg" cx="42" cy="42" r="${R}"/><circle class="fg" cx="42" cy="42" r="${R}" style="--C:${C.toFixed(1)}" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - (p ?? 0))).toFixed(1)}"/></svg>
+      <div class="pct">${p == null ? "–" : Math.round(p * 100) + "%"}</div><b>${esc(head ? head.name : d)}</b><small>${esc(d)} · ${mine.length} task${mine.length === 1 ? "" : "s"}${fail ? ` · ${fail} failed` : ""}</small>`;
+    c.title = p == null ? "No finished tasks yet" : `${done} done, ${fail} failed`; rings.append(c);
+  });
+  const rec = el("div", "pf-recent"); rec.append(el("h3", "", "Recent executions"));
+  const fin = tasks.filter(t => t.end && ["done", "failed"].includes(t.status)).sort((a, b) => b.end - a.end).slice(0, 10);
+  if (!fin.length) rec.append(el("div", "ov-empty", "Finished tasks appear here with their result."));
+  fin.forEach(t => { const r = el("div", "pf-ex");
+    r.innerHTML = `<span>${esc(t.text || "(task)")}</span><span><small>${esc(t.agent)}</small></span><small>${esc(ago(t.end / 1000))}</small><span class="${t.status === "done" ? "pf-ok" : "pf-bad"}">${t.status === "done" ? "Success" : "Failed"}</span>`;
+    r.onclick = () => openAgent(t.agent); rec.append(r); });
+  pf.append(rings, rec); box.append(pf);
+}
+
+// ---------- agent drawer: everything the run knows about one agent ----------
+let drawerAgent = null, drawerTab = "overview", drawerSig = "";
+function openAgent(name) {
+  drawerAgent = name; drawerTab = "overview"; drawerSig = ""; renderDrawer();
+  const d = $("adrawer"); d.hidden = false; requestAnimationFrame(() => d.classList.add("open")); renderOrg();
+}
+function closeAgent() {
+  const d = $("adrawer"); d.classList.remove("open"); drawerAgent = null; setTimeout(() => { if (!drawerAgent) d.hidden = true; }, reduced() ? 0 : 270); renderOrg();
+}
+function renderDrawer() {
+  if (!drawerAgent) return;
+  const name = drawerAgent, n = personNode(name), mine = tasks.filter(t => t.agent === name), st = state(name);
+  const sig = [name, drawerTab, mine.length, mine.map(t => t.status).join(""), st.s, pay[name] || 0, skillUse.length, mcpCalls.size].join("|");
+  if (sig === drawerSig) return; drawerSig = sig;
+  const c = color(n.department), cfgRole = (runSetup || CFG.setup || {}).roles?.find(r => r.name === name || (n.key && r.key === n.key));
+  $("adAv").style.setProperty("--c", c); $("adAv").textContent = initials(name);
+  $("adName").textContent = name; $("adId").textContent = n.key ? `ID: ${n.key}` : n.extra === "hired" ? "Hired this run" : n.extra === "copy" ? n.role : "";
+  $("adChip").replaceChildren(chip(st));
+  document.querySelectorAll("#adTabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.t === drawerTab)));
+  const body = $("adBody"), out = el("div");
+  const done = mine.filter(t => t.status === "done").length, fail = mine.filter(t => t.status === "failed").length, fin = done + fail;
+  const boss = n.boss ? nodeBy(n.boss) : null, myTaskIds = new Set(mine.map(t => t.id));
+  const li = (color, text, sub, click) => { const r = el("div", "ad-li" + (click ? " click" : "")); r.style.setProperty("--c", color); r.innerHTML = `<i></i><div class="tx"><div>${esc(text)}</div><small>${esc(sub)}</small></div>`; if (click) r.onclick = click; return r; };
+  const SC = { done: "var(--ok)", failed: "var(--bad)", working: "var(--accent2)", stopped: "var(--faint)" };
+  if (drawerTab === "overview") {
+    const R = 40, C = 2 * Math.PI * R, p = fin ? done / fin : 0, last = mine[mine.length - 1];
+    const models = [...new Set(mine.map(t => t.model).filter(Boolean))].map(short);
+    out.innerHTML = `<div class="ad-grid"><dl class="ad-kv">
+        <dt>Role</dt><dd>${esc(n.role || "–")}</dd><dt>Department</dt><dd>${esc(n.department || (n.key === org.top ? "Leadership" : "–"))}</dd>
+        <dt>Reports to</dt><dd>${boss ? `<a data-open="${esc(boss.name)}">${esc(boss.name)}</a>` : n.key === org.top ? "You (human owner)" : "–"}</dd>
+        <dt>Team</dt><dd>${n.manages && n.manages.length ? `${n.manages.length} direct report${n.manages.length === 1 ? "" : "s"}` : "–"}</dd>
+        <dt>Model</dt><dd>${esc(models.join(", ") || "not used yet")}</dd><dt>Tokens</dt><dd>${pay[name] ? fmtTok(pay[name]) : "–"}</dd></dl>
+      <div class="ad-ring"><svg viewBox="0 0 96 96"><circle class="bg" cx="48" cy="48" r="${R}"/><circle class="fg" cx="48" cy="48" r="${R}" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${C.toFixed(1)}" data-off="${(C * (1 - p)).toFixed(1)}"/></svg>
+        <div class="pct">${fin ? Math.round(p * 100) + "%" : "–"}</div><small>${fin ? "Success rate" : "No finished tasks"}</small></div></div>`;
+    const cur = el("div", "ad-sec"); cur.append(el("h4", "", "Current task"));
+    const w = [...mine].reverse().find(t => t.status === "working");
+    cur.append(el("div", "ad-cur", w ? `${esc(w.text)}<div class="hint">working for ${dur(Date.now() - w.t)} · given by ${esc(w.by)}</div><div class="bar"><i></i></div>` : last ? `Not working now. Last: ${esc(last.text)} <span class="hint">(${esc(last.status)})</span>` : "No tasks yet in this run."));
+    const act = el("div", "ad-sec"); act.append(el("h4", "", "Recent activity")); const l = el("div", "ad-list");
+    mine.slice(-4).reverse().forEach(t => l.append(li(SC[t.status] || "var(--faint)", t.text, `${t.status} · ${ago((t.end || t.t) / 1000)}`, () => jumpTo(name, t.id))));
+    if (!mine.length) l.append(el("div", "hint", "Nothing yet."));
+    act.append(l); out.append(cur, act);
+    requestAnimationFrame(() => requestAnimationFrame(() => { const fg = out.querySelector(".fg"); if (fg) fg.setAttribute("stroke-dashoffset", fg.dataset.off); }));
+  } else if (drawerTab === "tasks") {
+    const l = el("div", "ad-list");
+    [...mine].reverse().forEach(t => l.append(li(SC[t.status] || "var(--faint)", t.text, `${t.status} · from ${t.by} · ${t.end ? dur(t.end - t.t) : "running " + dur(Date.now() - t.t)}${t.model ? " · " + short(t.model) : ""}`, () => jumpTo(name, t.id))));
+    if (!mine.length) l.append(el("div", "hint", "No tasks yet in this run."));
+    out.append(l);
+  } else if (drawerTab === "activity") {
+    const ev = [];
+    mine.forEach(t => { ev.push([t.t, "var(--primary)", `Started: ${t.text}`]); if (t.end) ev.push([t.end, SC[t.status] || "var(--faint)", `${t.status === "done" ? "Finished" : t.status === "failed" ? "Failed" : "Ended"}: ${t.text}`]); });
+    hires.filter(h => h.name === name).forEach(h => ev.push([h.t, "var(--warn)", `Hired for ${h.manager}`]));
+    skillUse.filter(u => myTaskIds.has(u.id)).forEach(u => ev.push([u.t, "var(--accent)", `Opened skill ${u.skill}`]));
+    [...mcpCalls.values()].filter(m => myTaskIds.has(m.id)).forEach(m => ev.push([m.start, m.ok === false ? "var(--bad)" : "var(--accent2)", `MCP ${m.server} · ${m.tool}`]));
+    const l = el("div", "ad-list"); ev.sort((a, b) => b[0] - a[0]).slice(0, 60).forEach(([t, c, x]) => l.append(li(c, x, `${clock(t)} · ${ago(t / 1000)}`)));
+    if (!ev.length) l.append(el("div", "hint", "No activity yet in this run.")); out.append(l);
+  } else if (drawerTab === "tools") {
+    const used = new Map(); skillUse.filter(u => myTaskIds.has(u.id)).forEach(u => used.set(u.skill, (used.get(u.skill) || 0) + 1));
+    const calls = new Map(); [...mcpCalls.values()].filter(m => myTaskIds.has(m.id)).forEach(m => calls.set(`${m.server} · ${m.tool}`, (calls.get(`${m.server} · ${m.tool}`) || 0) + 1));
+    const sec = (h, items, empty) => { const s = el("div", "ad-sec"); s.append(el("h4", "", h)); const t = el("div", "ad-tags");
+      items.forEach(([k, v]) => t.append(tagEl(v ? `${k} ×${v}` : k))); if (!items.length) t.append(el("span", "hint", empty)); s.append(t); return s; };
+    out.append(sec("Skills used in this run", [...used], "None opened yet."), sec("MCP calls in this run", [...calls], "None made yet."),
+               sec("Skills configured", (cfgRole?.skills || []).map(k => [k]), "None configured."), sec("MCP servers configured", (cfgRole?.mcp || []).map(k => [k]), "None configured."));
+  } else {
+    const by = new Map(); mine.forEach(t => { if (t.model) { const k = modelLabel(t); by.set(k, (by.get(k) || 0) + 1); } });
+    const l = el("div", "ad-list"); [...by].sort((a, b) => b[1] - a[1]).forEach(([m, k]) => l.append(li("var(--primary)", m, `${k} task${k === 1 ? "" : "s"}`)));
+    if (!by.size) l.append(el("div", "hint", "No model calls yet."));
+    const esc2 = mine.filter(t => t.escalated).length;
+    out.innerHTML = `<dl class="ad-kv"><dt>Tokens</dt><dd>${pay[name] ? fmtTok(pay[name]) : "–"}</dd><dt>Escalated</dt><dd>${esc2} task${esc2 === 1 ? "" : "s"} moved to a stronger model</dd></dl>`;
+    const s = el("div", "ad-sec"); s.append(el("h4", "", "Models used"), l); out.append(s);
+    const why = [...mine].reverse().find(t => t.reason); if (why) { const w = el("div", "ad-sec"); w.append(el("h4", "", "Latest model choice"), el("div", "ad-cur", esc(why.reason))); out.append(w); }
+  }
+  out.querySelectorAll("[data-open]").forEach(a => a.onclick = () => openAgent(a.dataset.open));
+  body.replaceChildren(out);
+}
+document.querySelectorAll("#adTabs button").forEach(b => b.onclick = () => { drawerTab = b.dataset.t; renderDrawer(); });
+$("adClose").onclick = closeAgent;
+$("adAct").onclick = () => drawerAgent && jumpTo(drawerAgent);
+$("adTasks").onclick = () => showTab("tasksView", true);
+$("adShow").onclick = () => { const n = drawerAgent; if (!n) return; orgMode = "hier"; showTab("orgView", true);
+  requestAnimationFrame(() => { const e = fxNode(n); if (e) { e.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" }); e.classList.remove("flash"); void e.offsetWidth; e.classList.add("flash"); } }); };
+
+
+// ---------- hover card: skills, MCP, how long it has been running, which LLM ----------
+function agentInfo(name) {
+  const n = personNode(name), mine = tasks.filter(t => t.agent === name), ids = new Set(mine.map(t => t.id)), now = Date.now();
+  const base = n.extra === "copy" ? org.nodes.find(x => copyRe(x.name).test(name)) : null;
+  const cfgRole = (runSetup || CFG.setup || {}).roles?.find(r => r.name === (base ? base.name : name) || (n.key && r.key === n.key));
+  const usedSkills = new Map(); skillUse.filter(u => ids.has(u.id)).forEach(u => usedSkills.set(u.skill, (usedSkills.get(u.skill) || 0) + 1));
+  const usedMcp = new Map(); [...mcpCalls.values()].filter(m => ids.has(m.id)).forEach(m => usedMcp.set(m.server, (usedMcp.get(m.server) || 0) + 1));
+  const working = [...mine].reverse().find(t => t.status === "working"), withModel = [...mine].reverse().find(t => t.model);
+  return { n, mine, cfgRole, usedSkills, usedMcp, working, now, busy: mine.length ? busyMs(mine, now) : 0,
+           model: working?.model ? modelLabel(working) : withModel ? modelLabel(withModel) : null,
+           models: [...new Set(mine.map(t => t.model).filter(Boolean))].map(short) };
+}
+let tipFor = null, tipEl = null, tipTimer = null, tipTick = null;
+function tipHtml(name) {
+  const a = agentInfo(name), st = state(name), done = a.mine.filter(t => t.status === "done").length, fail = a.mine.filter(t => t.status === "failed").length;
+  const skills = [...new Set([...(a.cfgRole?.skills || []), ...a.usedSkills.keys()])], mcps = [...new Set([...(a.cfgRole?.mcp || []), ...a.usedMcp.keys()])];
+  const tags = (list, used, cls) => list.length ? list.map(k => `<span class="tg ${cls}${used.has(k) ? " on" : ""}" title="${used.has(k) ? "used in this run" : "configured"}">${esc(k)}${used.has(k) ? ` ×${used.get(k)}` : ""}</span>`).join("") : `<span class="muted">none</span>`;
+  const run = a.working ? `<span class="atip-run">${dur(a.now - a.working.t)}</span> on ${esc(a.working.text.slice(0, 70))}`
+    : a.mine.length ? `not working now · busy ${dur(a.busy)} in total` : `<span class="muted">no tasks yet</span>`;
+  return `<div class="atip-h"><div class="av">${esc(initials(name))}</div><div><b>${esc(name)}</b><small>${esc(a.n.role || "")}</small></div>${chip(st).outerHTML}</div>
+    <div class="atip-row"><span>Running</span><span>${run}</span></div>
+    <div class="atip-row"><span>LLM</span><span>${a.model ? `<b>${esc(a.model)}</b>${a.models.length > 1 ? `<br><span class="muted">also ${esc(a.models.filter(m => !a.model.startsWith(m)).join(", "))}</span>` : ""}` : `<span class="muted">not called yet</span>`}</span></div>
+    <div class="atip-row"><span>Tasks</span><span>${a.mine.length} · ${done} done${fail ? ` · ${fail} failed` : ""}${pay[name] ? ` · ${fmtTok(pay[name])} tokens` : ""}</span></div>
+    <div class="atip-row"><span>Skills</span><span>${tags(skills, a.usedSkills, "")}</span></div>
+    <div class="atip-row"><span>MCP</span><span>${tags(mcps, a.usedMcp, "mcp")}</span></div>`;
+}
+function placeTip() {
+  const t = $("atip"); if (!tipFor || !tipEl || !tipEl.isConnected) { const e = tipFor && document.querySelector(`.onode[data-name="${CSS.escape(tipFor)}"]`); if (e) tipEl = e; else return hideTip(); }
+  const r = tipEl.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
+  let x = r.right + 10; if (x + w > innerWidth - 8) x = r.left - w - 10; if (x < 8) x = Math.min(innerWidth - w - 8, Math.max(8, r.left));
+  let y = Math.min(innerHeight - h - 8, Math.max(64, r.top - 6)); t.style.left = x + "px"; t.style.top = y + "px";
+}
+function showTip(e) {
+  tipEl = e; tipFor = e.dataset.name; const t = $("atip"); t.style.setProperty("--c", color(personNode(tipFor).department));
+  t.innerHTML = tipHtml(tipFor); t.hidden = false; placeTip();
+  clearInterval(tipTick); tipTick = setInterval(() => { if (tipFor) { t.innerHTML = tipHtml(tipFor); placeTip(); } }, 1000);  // the clock keeps running
+}
+function hideTip() { clearTimeout(tipTimer); clearInterval(tipTick); tipFor = tipEl = null; $("atip").hidden = true; }
+document.addEventListener("mouseover", e => {
+  const o = e.target.closest?.(".onode[data-name]"); if (!o) { if (tipFor && !e.target.closest?.("#atip")) { clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, 120); } return; }
+  if (o.dataset.name === tipFor) { clearTimeout(tipTimer); tipEl = o; return; }
+  clearTimeout(tipTimer); tipTimer = setTimeout(() => showTip(o), tipFor ? 60 : 280);
+});
+addEventListener("scroll", () => tipFor && placeTip(), true);
+addEventListener("pointerdown", hideTip, true);
+// view modes, zoom, fit, full screen, drag to pan
+document.querySelectorAll(".modes button").forEach(b => b.onclick = () => { orgMode = b.dataset.mode; localStorage.setItem("orgMode", orgMode); orgIntro = true; renderOrg(); });
+let orgZoom = +localStorage.getItem("orgZoom") || 1;
+const zoomable = () => orgMode === "hier" || orgMode === "dept";  // the charts zoom; the Workload and Performance lists don't
+function setZoom(z) { orgZoom = Math.min(1.6, Math.max(.4, Math.round(z * 100) / 100)); $("org").style.zoom = zoomable() ? orgZoom : 1; $("zPct").textContent = Math.round(orgZoom * 100) + "%"; localStorage.setItem("orgZoom", orgZoom); }
+$("zIn").onclick = () => setZoom(orgZoom + .1); $("zOut").onclick = () => setZoom(orgZoom - .1);
+$("zFit").onclick = () => { const o = $("org"), v = $("orgView"); o.style.zoom = 1; const w = o.scrollWidth, avail = v.clientWidth - 48; setZoom(Math.min(1, avail / Math.max(1, w))); };
+$("zFull").onclick = () => document.fullscreenElement ? document.exitFullscreen() : $("orgView").requestFullscreen?.();
+$("orgView").addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); setZoom(orgZoom * (e.deltaY < 0 ? 1.08 : .93)); }, { passive: false });
+(function pan() {
+  const v = $("orgView"); let drag = null;
+  v.addEventListener("pointerdown", e => { if (e.button !== 0 || e.target.closest("button, a, input, select, .org-tools, .kpis")) return; drag = { x: e.clientX, y: e.clientY, l: v.scrollLeft, t: v.scrollTop, moved: false }; });
+  addEventListener("pointermove", e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return; drag.moved = true; v.classList.add("panning"); v.scrollLeft = drag.l - dx; v.scrollTop = drag.t - dy; });
+  addEventListener("pointerup", () => { drag = null; v.classList.remove("panning"); });
+})();
+setZoom(orgZoom);
+
 
 // A manager (a head, or a copy of one) that folds open to the people who took tasks from it, with how many.
 const orgOpen = {};  // manager name -> open or closed, as you left it
@@ -1314,7 +1748,7 @@ function renderCounts() {
   $("tPending").textContent = working + (runStarted ? queued : 0) + (awaiting ? 1 : 0);
   $("tAgents").textContent = new Set(tasks.map(t => t.agent)).size;
 }
-function renderNow() { renderOverview(); renderOrg(); if (!$("tasksView").hidden || running) renderTasks(); if (!$("agentsView").hidden) renderAgents(); if (!$("workflowView").hidden) renderWorkflow(); renderCounts(); }
+function renderNow() { renderOverview(); renderOrg(); renderDrawer(); if (!$("tasksView").hidden || running) renderTasks(); if (!$("agentsView").hidden) renderAgents(); if (!$("workflowView").hidden) renderWorkflow(); renderCounts(); }
 // A saved run replays thousands of events: draw once per frame, not once per event, or the page freezes.
 let renderQueued = false;
 // ---------- workflow: agents, skills and MCP servers, configured, used and in use now ----------
@@ -1509,11 +1943,12 @@ function renderWorkflow() {
   mt.append(mb); const mw = el("div", "awrap"); mw.append(mt); box.append(mw);
 }
 // While a run's saved history streams in, nothing is drawn: the page would replay every old round on screen first.
-let replaying = false, replayTimer = null;
+let replaying = false, replayTimer = null, loaderAt = 0;
 function renderAll() { if (replaying || renderQueued) return; renderQueued = true; requestAnimationFrame(() => { renderQueued = false; if (!replaying) renderNow(); }); }
 function caughtUp() {
   if (!replaying) return;
-  replaying = false; clearTimeout(replayTimer); bootStep("Organization loaded"); $("org").classList.remove("loading");
+  replaying = false; clearTimeout(replayTimer); bootStep("Organization loaded");
+  setTimeout(() => { $("orgLoader").classList.add("out"); setTimeout(() => $("orgLoader").hidden = true, 360); }, Math.max(0, 900 - (performance.now() - loaderAt))); $("org").classList.remove("loading");
   orgIntro = true; renderAll();  // the latest state, with the entrance
 }
 function jumpTo(name, id) {
@@ -1655,10 +2090,10 @@ function resetView() {
   $("tree").replaceChildren(); for (const k in cards) delete cards[k];
   $("summaryBody").replaceChildren(); $("summaryEmpty").hidden = false; $("emptyState").hidden = false;
   tasks = []; pay = {}; hires = []; awaiting = null; runStarted = true; skillUse = []; mcpCalls = new Map(); runFinal = false; revisions = 0; trackingTs = null; runSetup = null; runSetupMissing = false; $("approvalBar").hidden = true; document.title = "Agentic C-Suite";
-  firstTs = lastTs = null; feed = []; feedSeen = new Set(); kpiBuilt = false; ovOrgSig = actSig = deptSig = "";
+  firstTs = lastTs = null; feed = []; feedSeen = new Set(); $("kpis").dataset.built = $("orgKpis").dataset.built = ""; ovOrgSig = actSig = deptSig = "";
 }
 function setRunning(on) {
-  runActive = running = on;
+  runActive = running = on; $("orgLive").hidden = $("ovLive").hidden = !on;
   $("run").disabled = $("teamPick").disabled = on; $("run").textContent = on ? "Running…" : "Run"; $("stop").hidden = !on;
 }
 function endTasks(label) {  // tasks cut short by a stop or a crash
@@ -1716,14 +2151,14 @@ function handle(ev) {
   feedFrom(ev); liveNotice(ev);
 }
 async function attach(runId) {
-  replaying = true; $("org").classList.add("loading");  // hold drawing until the saved history is in
+  replaying = true; $("org").classList.add("loading"); $("orgLoader").hidden = false; $("orgLoader").classList.remove("out"); loaderAt = performance.now();  // hold drawing until the saved history is in
   resetView(); currentRun = runId;
   fetch(`/setup?run=${encodeURIComponent(runId)}`).then(r => r.ok ? r.json() : (runSetupMissing = true, null))
     .then(s => { runSetup = s; renderAll(); }).catch(() => { runSetupMissing = true; renderAll(); });
   const meta = runsList.find(r => r.id === runId);
   if (meta?.options?.project && CFG.has_workspace) { $("project").value = meta.options.project; }
   const live = ["running", "awaiting_approval"].includes(meta?.status);
-  setRunning(live); showTab("orgView", true); setStatus(live ? "Following run" : "Replaying saved run", "run"); renderAll();
+  setRunning(live); if (!booting) showTab("orgView", true); setStatus(live ? "Following run" : "Replaying saved run", "run"); renderAll();
   clearTimeout(replayTimer); replayTimer = setTimeout(caughtUp, 1500);  // no events at all
   clearInterval(timer);
   timer = setInterval(() => {
@@ -2139,7 +2574,7 @@ function renderNotes() {
 }
 function bell(open) {
   $("notif").hidden = !open; $("bell").setAttribute("aria-expanded", String(open));
-  if (open) { unread = 0; $("bellN").hidden = true; }
+  if (open) { unread = 0; $("bellN").hidden = true; $("toasts").replaceChildren(); }  // the list has them all: no toast on top of it
 }
 $("bell").onclick = e => { e.stopPropagation(); bell($("notif").hidden); };
 document.addEventListener("click", e => { if (!e.target.closest(".bell-wrap")) bell(false); if (!e.target.closest(".search")) $("qRes").hidden = true; });
@@ -2186,9 +2621,8 @@ const KI = {
   done: '<path d="M5 12l5 5 9-10"/>',
   attn: '<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17h.01"/>',
 };
-let kpiBuilt = false;
-function renderKpis() {
-  const box = $("kpis");
+function renderKpis(id = "kpis") {
+  const box = $(id);
   const nAgents = inRunNodes().length + hires.length;
   const working = tasks.filter(t => t.status === "working").length;
   const waiting = org.nodes.filter(n => state(n.name).s === "waiting").length;
@@ -2200,18 +2634,18 @@ function renderKpis() {
     ["done", "var(--accent)", doneT, "Tasks done", tasks.length ? `of ${tasks.length} handed out` : "none yet", "tasksView"],
     ["attn", "var(--warn)", attn, "Attention", awaiting ? "your approval is waiting" : failed ? `${failed} failed task${failed === 1 ? "" : "s"}` : "all clear", awaiting ? "summary" : "tasksView"],
   ];
-  if (!kpiBuilt) {
+  if (box.dataset.built !== "1") {
     box.replaceChildren();
     cards.forEach(([k, c, , l, , go], i) => {
       const b = el("button", "kpi"); b.style.setProperty("--c", c); b.style.setProperty("--i", i); b.dataset.k = k;
       b.innerHTML = `<div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${KI[k]}</svg></div><div><div class="v">0</div><div class="l">${l}</div><div class="s"></div></div>`;
       b.onclick = () => showTab(b.dataset.go); box.append(b);
     });
-    kpiBuilt = true;
+    box.dataset.built = "1";
   }
   cards.forEach(([k, , v, , sub, go]) => {
     const b = box.querySelector(`[data-k="${k}"]`); b.dataset.go = go;
-    countTo(b.querySelector(".v"), k, v); b.querySelector(".s").textContent = sub;
+    countTo(b.querySelector(".v"), id + k, v); b.querySelector(".s").textContent = sub;
     b.classList.toggle("hot", (k === "active" && v > 0) || (k === "attn" && !!awaiting));
   });
 }
@@ -2363,7 +2797,7 @@ function celebrate() {
 const celClose = () => $("celebrate").hidden = true;
 $("celGo").onclick = () => { celClose(); showTab("summary"); };
 $("celebrate").onclick = e => { if (e.target === $("celebrate") || e.target.id === "confetti") celClose(); };
-document.addEventListener("keydown", e => { if (e.key === "Escape") { celClose(); bell(false); $("qRes").hidden = true; } });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { celClose(); bell(false); $("qRes").hidden = true; if (drawerAgent && $("celebrate").hidden) closeAgent(); } });
 
 // search: agents, projects and files, from what the page already has
 function searchHits(qs) {
@@ -2433,7 +2867,8 @@ refreshRuns(true).then(r => {  // follow the active run (or the latest), and sta
   checkSys(); bootStep("Runs loaded");
   const id = r.active || (r.runs[0] && r.runs[0].id);
   if (id) attach(id); else bootStep("Ready");
-  showTab("overview", true);
+  if (!userPicked) showTab("overview", true);
+  booting = false;
 }, () => { checkSys(); bootStep(); bootStep(); });
 </script>
 </body>
