@@ -1230,6 +1230,7 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
 /* ---------- Settings: catalog of skills, MCP servers and agents ---------- */
 .cat-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px } .cat-bar .search { flex: 1 1 260px; height: 36px }
 .cat-bar select { height: 36px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); padding: 0 8px; width: auto }
+.wf-steps { margin: 8px 0 12px; padding-left: 20px; display: grid; gap: 8px } .wf-steps li { line-height: 1.4 } .wf-steps .wf-sub { font-size: 12px; color: var(--muted); margin-top: 2px }
 .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px }
 .cat { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; text-align: left; color: inherit; font: inherit; transition: transform .16s, border-color .16s, box-shadow .16s; animation: rise .22s var(--ease) both; animation-delay: calc(var(--k, 0) * 15ms) }
 .cat:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--c) 55%, var(--line)); box-shadow: 0 10px 24px color-mix(in srgb, var(--c) 14%, transparent) }
@@ -1319,6 +1320,11 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
     <div class="field company">
       <div class="label">Departments <a id="toggleAll">Select none</a></div>
       <div class="chips" id="depts"></div>
+    </div>
+    <div class="field">
+      <label class="label" for="workflow">Workflow</label>
+      <select id="workflow"><option value="">None: the team plans freely</option></select>
+      <div class="hint" id="workflowHint">A recipe of skills and MCP servers the team follows step by step (Settings → Workflows).</div>
     </div>
     <div class="field">
       <label class="label" for="provider">Provider</label>
@@ -1607,7 +1613,7 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
       <div class="ops-head pg-head"><div><h2>Settings</h2><div class="hint">Platform administration: preferences, models, routing, integrations, security and health</div></div><span class="spacer"></span></div>
       <div class="st-wrap">
         <nav class="panel st-nav" id="stNav" aria-label="Settings sections">
-          <button data-st="general">⚙ General</button><button data-st="models" aria-current="true">◆ AI models &amp; keys</button><button data-st="routing">⇄ Model routing</button><button data-st="teams">▤ Team files</button><button data-st="skills">✦ Skills</button><button data-st="mcplist">⌁ MCP servers</button><button data-st="agentlist">☺ Agents</button><button data-st="integrations">⇆ Integrations</button>
+          <button data-st="general">⚙ General</button><button data-st="models" aria-current="true">◆ AI models &amp; keys</button><button data-st="routing">⇄ Model routing</button><button data-st="teams">▤ Team files</button><button data-st="skills">✦ Skills</button><button data-st="mcplist">⌁ MCP servers</button><button data-st="agentlist">☺ Agents</button><button data-st="workflowlist">⇢ Workflows</button><button data-st="integrations">⇆ Integrations</button>
           <button data-st="security">🛡 Security</button><button data-st="notify">🔔 Notifications</button><button data-st="storage">🗄 Storage &amp; backup</button><button data-st="advanced">⚒ Advanced</button><button data-st="health">♥ System health</button>
         </nav>
         <div class="st-body">
@@ -3032,7 +3038,7 @@ async function renderSt() {
     box.replaceChildren(card("Team files", `${list.length} team${list.length === 1 ? "" : "s"} (company YAMLs), kept in the database. Saving in the Team YAML editor and new super teams go there, with a copy on disk so the command line can run them; a file you change on disk is picked up as the newer version.`, grid));
     return;
   }
-  if (["skills", "mcplist", "agentlist"].includes(stSec)) {
+  if (["skills", "mcplist", "agentlist", "workflowlist"].includes(stSec)) {
     box.replaceChildren(el("div", "hint", "Loading the catalog…"));
     try { await loadCatalog(); } catch (e) { box.replaceChildren(el("div", "ops-state err", `<b>Couldn't load the catalog</b>${esc(String(e.message || e))}`)); return; }
     box.replaceChildren(catPage(stSec)); return;
@@ -3112,7 +3118,10 @@ function catPage(kind) {  // one section: search, a filter, the list, and Add
     agentlist: { list: [...D.roles.map(r => ({ ...r, team: true, about: r.role })), ...D.agents], title: "Agents", hint: `${D.roles.length} roles in this team and ${D.agents.length} agent profiles HR can hire from${D.stored === "database" ? " (kept in the database)" : ""}. A new profile is hireable at once; to make it a fixed role, add it in the team file.`, add: "+ Add agent", icon: "☺",
       cats: ["in this team", "profiles", ...new Set(D.agents.map(x => x.department).filter(Boolean))].sort((a, b) => (a === "in this team" ? -1 : b === "in this team" ? 1 : 0) || (a === "profiles" ? -1 : b === "profiles" ? 1 : a.localeCompare(b))),
       cat: x => x.team ? "in this team" : x.department, catTest: (x, c) => c === "in this team" ? x.team : c === "profiles" ? !x.team : (x.department || "") === c, text: x => x.name + " " + (x.role || "") + " " + (x.about || "") + " " + (x.department || "") + " " + (x.skills || []).join(" "),
-      color: x => x.team ? "var(--primary)" : color(x.department), tag: x => x.team ? "team role" : "profile", sub: x => `${x.department || ""}${(x.skills || []).length ? " · " + x.skills.slice(0, 3).join(", ") + ((x.skills || []).length > 3 ? "…" : "") : ""}${x.mcp && x.mcp.length ? " · MCP " + x.mcp.join(", ") : ""}` } }[kind];
+      color: x => x.team ? "var(--primary)" : color(x.department), tag: x => x.team ? "team role" : "profile", sub: x => `${x.department || ""}${(x.skills || []).length ? " · " + x.skills.slice(0, 3).join(", ") + ((x.skills || []).length > 3 ? "…" : "") : ""}${x.mcp && x.mcp.length ? " · MCP " + x.mcp.join(", ") : ""}` },
+    workflowlist: { list: D.workflows || [], title: "Workflows", hint: `${(D.workflows || []).length} workflows: step-by-step recipes of skills and MCP servers. Pick one in Create AI Workforce and its steps go with the brief, so the team plans along them.`, add: "+ Add workflow", icon: "⇢",
+      cats: ["ours", "added"], cat: x => x.source === "ours" ? "ours" : "added", text: x => x.name + " " + (x.about || "") + " " + x.steps.map(st => st.what + " " + st.skills.join(" ") + " " + st.mcp.join(" ")).join(" "),
+      color: x => x.source === "ours" ? "var(--accent)" : "var(--warn)", tag: x => `${x.steps.length} steps`, sub: x => { const sk = new Set(x.steps.flatMap(st => st.skills)), mc = new Set(x.steps.flatMap(st => st.mcp)); return `${sk.size} skills${mc.size ? ` · MCP ${[...mc].join(", ")}` : ""}`; } } }[kind];
   const bar = el("div", "cat-bar"), q2 = el("div", "search"); q2.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" placeholder="Search ${defs.title.toLowerCase()}…" aria-label="Search ${defs.title}">`;
   const f = el("select"); f.setAttribute("aria-label", "Filter"); f.append(new Option("All", ""), ...defs.cats.map(c => new Option(c, c)));
   const add = el("button", "run-btn sm", defs.add); add.onclick = () => catAdd(kind);
@@ -3136,9 +3145,12 @@ async function catDetail(kind, x) {
       <dt>This team</dt><dd>${x.on_in_team ? `on${x.used_by.length ? `, given to ${esc(x.used_by.join(", "))}` : ""}` : "off"}</dd></dl>`;
     const snip = el("pre", "code"); snip.style.cssText = "white-space:pre-wrap;font-size:12px;background:var(--bg2);padding:10px;border-radius:10px"; snip.textContent = `# in the team file\nmcp:\n  ${x.name}: true\nroles:\n  some_role:\n    mcp: [${x.name}]`;
     box.append(el("div", "hint", "To turn it on for a team, add this to its team file (Edit team YAML):"), snip); }
+  else if (kind === "workflowlist") { box.append(el("div", "hint", esc(x.about || "")));
+    const ol = el("ol", "wf-steps"); x.steps.forEach(st => { const li = el("li", "", `<b>${esc(st.what)}</b>${st.skills.length ? `<div class="wf-sub">✦ ${st.skills.map(esc).join(", ")}</div>` : ""}${st.mcp.length ? `<div class="wf-sub">⌁ ${st.mcp.map(esc).join(", ")}</div>` : ""}`); ol.append(li); }); box.append(ol);
+    const use = el("button", "run-btn sm", "Use in Create AI Workforce"); use.onclick = () => { $("fsDlg").close(); pickWorkflow(x.name); }; box.append(use); }
   else { box.innerHTML = `<dl class="ad-kv"><dt>Role</dt><dd>${esc(x.role || "–")}</dd><dt>Department</dt><dd>${esc(x.department || "–")}</dd><dt>About</dt><dd>${esc(x.about || "–")}</dd><dt>Skills</dt><dd>${esc((x.skills || []).join(", ") || "none")}</dd>${x.mcp ? `<dt>MCP</dt><dd>${esc(x.mcp.join(", ") || "none")}</dd>` : ""}<dt>Kind</dt><dd>${x.team ? "a role in this team" : "a profile HR can hire"}</dd></dl>`;
     if (x.team) { const b = el("button", "ghost sm", "Agent details"); b.onclick = () => { $("fsDlg").close(); openAgent(x.name); }; box.append(b); } }
-  fsAsk(x.name, kind === "skills" ? "Skill" : kind === "mcplist" ? "MCP server" : x.team ? "Team role" : "Agent profile", box, async () => true, "Close");
+  fsAsk(x.name, kind === "skills" ? "Skill" : kind === "mcplist" ? "MCP server" : kind === "workflowlist" ? "Workflow" : x.team ? "Team role" : "Agent profile", box, async () => true, "Close");
 }
 function catAdd(kind) {
   const f = el("div", "fsform"), D = catData;
@@ -3151,6 +3163,10 @@ function catAdd(kind) {
     f.insertAdjacentHTML("beforeend", `<label>Kind</label><div class="seg2"><label><input type="radio" name="caKind" value="local" checked> Local: a command</label><label><input type="radio" name="caKind" value="remote"> Remote: an https URL</label></div>`);
     field("Command or URL", `<input id="caWhere" placeholder="npx -y some-mcp-server   or   https://example.com/mcp" required>`); field("Environment variables it needs (names only, comma-separated; set their values on the server)", `<input id="caEnv" placeholder="e.g. DOCS_TOKEN">`);
     f.append(el("div", "hint", "A local server runs as a command on this computer, inside the project sandbox, when a run turns it on. Only add servers you trust."));
+  } else if (kind === "workflowlist") {
+    field("Name", `<input id="caName" placeholder="e.g. api-launch" maxlength="60" required>`); field("What it's for", `<input id="caDesc" maxlength="300" required>`);
+    field("Steps, one per line: what to do | skills | MCP servers", `<textarea id="caBody" placeholder="Write the spec | spec-driven-development, writing-plans | fetch&#10;Build the API | fastapi-patterns, test-driven-development | context7, git" required></textarea>`);
+    f.append(el("div", "hint", `Skills and servers must be in the catalog (${D.skills.length} skills, ${D.mcp.length} servers); names are checked when you add it.`));
   } else {
     field("Name", `<input id="caName" placeholder="e.g. Release Manager" maxlength="60" required>`); field("Role", `<input id="caRole" placeholder="what they do, in a few words" required>`);
     field("Department", `<select id="caDept">${["General", ...new Set(D.agents.map(a => a.department).filter(Boolean))].map(d => `<option>${esc(d)}</option>`).join("")}</select>`);
@@ -3158,20 +3174,30 @@ function catAdd(kind) {
     field("Skills", `<input id="caSkQ" placeholder="filter skills…"><div class="pick" id="caPick">${D.skills.map(sk => `<label data-n="${esc(sk.name)}"><input type="checkbox" value="${esc(sk.name)}">${esc(sk.name)}</label>`).join("")}</div>`);
     field("Instructions", `<textarea id="caBody" placeholder="You own … Read … before you start. Save your work as files." required></textarea>`);
   }
-  fsAsk(kind === "skills" ? "Add a skill" : kind === "mcplist" ? "Add an MCP server" : "Add an agent", kind === "agentlist" ? "A new profile HR can hire from at once." : "", f, async () => {
+  fsAsk(kind === "skills" ? "Add a skill" : kind === "mcplist" ? "Add an MCP server" : kind === "workflowlist" ? "Add a workflow" : "Add an agent", kind === "agentlist" ? "A new profile HR can hire from at once." : "", f, async () => {
     const v = id => (f.querySelector("#" + id)?.value || "").trim();
     let body;
     if (kind === "skills") body = { kind: "skill", name: v("caName"), description: v("caDesc"), body: v("caBody") };
     else if (kind === "mcplist") { const remote = f.querySelector('input[name="caKind"]:checked').value === "remote"; body = { kind: "mcp", name: v("caName").toLowerCase(), about: v("caDesc"), [remote ? "url" : "command"]: v("caWhere"), env: v("caEnv").split(/[\s,]+/).filter(Boolean) }; }
+    else if (kind === "workflowlist") { const list = t => (t || "").split(/[\s,]+/).filter(Boolean);
+      body = { kind: "workflow", name: v("caName"), about: v("caDesc"), steps: v("caBody").split("\n").map(l => l.split("|")).filter(p => p[0].trim()).map(p => ({ what: p[0].trim(), skills: list(p[1]), mcp: list(p[2]) })) }; }
     else body = { kind: "agent", name: v("caName"), role: v("caRole"), department: v("caDept"), description: v("caDesc"), skills: [...f.querySelectorAll("#caPick input:checked")].map(i => i.value), instructions: v("caBody") };
     const r = await fetch("/catalog", { method: "POST", body: JSON.stringify(body) });
     if (!r.ok) { $("fsDlgErr").textContent = await r.text(); return false; }
     const made = await r.json(); catNew = kind + ":" + (made.name || body.name); await loadCatalog(true); renderSt();
-    toast("var(--ok)", "✓", kind === "skills" ? "Skill added" : kind === "mcplist" ? "MCP server added" : "Agent added", `${made.name || body.name}${made.stored === "database" || catData.stored === "database" ? " · saved in the database" : ""}`); return true;
+    toast("var(--ok)", "✓", kind === "skills" ? "Skill added" : kind === "mcplist" ? "MCP server added" : kind === "workflowlist" ? "Workflow added" : "Agent added", `${made.name || body.name}${made.stored === "database" || catData.stored === "database" ? " · saved in the database" : ""}`); return true;
   }, "Add");
   const fq = f.querySelector("#caSkQ"); if (fq) fq.oninput = () => f.querySelectorAll("#caPick label").forEach(l => l.hidden = !l.dataset.n.includes(fq.value.trim().toLowerCase()));
 }
 document.querySelectorAll("#stNav button").forEach(b => b.onclick = () => showSt(b.dataset.st));
+async function loadWorkflows() {  // the Create AI Workforce picker
+  try { const D = await loadCatalog(), sel = $("workflow"), keep = sel.value;
+    sel.replaceChildren(new Option("None: the team plans freely", ""), ...(D.workflows || []).map(w => new Option(`${w.name} · ${w.steps.length} steps`, w.name))); sel.value = keep;
+    sel.onchange = () => { const w = (D.workflows || []).find(x => x.name === sel.value); $("workflowHint").textContent = w ? `${w.about}: ${w.steps.map(st => st.what).join(" → ")}` : "A recipe of skills and MCP servers the team follows step by step (Settings → Workflows)."; }; sel.onchange();
+  } catch {}
+}
+function pickWorkflow(name) { loadWorkflows().then(() => { $("workflow").value = name; $("workflow").onchange && $("workflow").onchange(); if (narrow.matches) drawer(true); else setupShown(true); $("workflow").focus(); }); }
+loadWorkflows();
 applyPrefs();
 
 // ---------- command palette: Ctrl+K ----------
@@ -4757,7 +4783,7 @@ ideaBox.addEventListener("paste", e => {
 $("run").onclick = async () => {
   if (runActive) return;
   const payload = { yaml: $("yaml").value, topic: $("topic").value, project: projectName(), lite,
-                    departments: depts.length ? [...selected] : null, model_mode: $("modelMode").value };
+                    departments: depts.length ? [...selected] : null, model_mode: $("modelMode").value, workflow: $("workflow").value || undefined };
   if (attached.length) {
     setStatus(`Sending ${attached.length} attached file(s)…`, "run");
     try { payload.files = await Promise.all(attached.map(async f => ({ name: f.name, data: await asBase64(f) }))); }

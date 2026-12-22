@@ -45,6 +45,59 @@ CATALOG = {
     "serena": {
         "about": "Semantic code search and symbol-level editing for the project (Serena)",
         "command": "uvx --from git+https://github.com/oraios/serena serena start-mcp-server --context ide-assistant --project {workspace}"},
+    # Official servers from their makers' own GitHub repositories (commands as their READMEs give them). Each is off
+    # until a team turns it on; one whose keys aren't set is skipped with a note, and the run carries on.
+    "sequential-thinking": {
+        "about": "Step-by-step reasoning with revisable thoughts for hard problems (MCP reference server)",
+        "command": "npx -y @modelcontextprotocol/server-sequential-thinking"},
+    "time": {
+        "about": "Current time and time-zone conversion (MCP reference server)",
+        "command": "uvx mcp-server-time"},
+    "git": {
+        "about": "Read the project's git history, diffs and branches (MCP reference server)",
+        "command": "uvx mcp-server-git --repository {workspace}"},
+    "markitdown": {
+        "about": "Turn PDF, Word, Excel, PowerPoint, HTML and images into Markdown (Microsoft MarkItDown)",
+        "command": "uvx markitdown-mcp"},
+    "repomix": {
+        "about": "Pack a codebase into one AI-friendly file for review or hand-over (Repomix)",
+        "command": "npx -y repomix --mcp"},
+    "brave-search": {
+        "about": "Web, news, image and video search (Brave Search's official server)",
+        "command": "npx -y @brave/brave-search-mcp-server --transport stdio", "env": ["BRAVE_API_KEY"]},
+    "tavily": {
+        "about": "Search, extract and crawl the web for research (Tavily's official remote server)",
+        "url": "https://mcp.tavily.com/mcp/", "headers": {"Authorization": "Bearer ${TAVILY_API_KEY}"},
+        "env": ["TAVILY_API_KEY"]},
+    "exa": {
+        "about": "Neural web and code search, company and people research (Exa's official remote server)",
+        "url": "https://mcp.exa.ai/mcp", "headers": {"Authorization": "Bearer ${EXA_API_KEY}"},
+        "env": ["EXA_API_KEY"]},
+    "firecrawl": {
+        "about": "Scrape, crawl and extract structured data from websites (Firecrawl's official server)",
+        "command": "npx -y firecrawl-mcp@latest", "env": ["FIRECRAWL_API_KEY"]},
+    "browserbase": {
+        "about": "Cloud browsers for automation and scraping (Browserbase's official server)",
+        "command": "npx -y @browserbasehq/mcp", "env": ["BROWSERBASE_API_KEY", "BROWSERBASE_PROJECT_ID"]},
+    "apify": {
+        "about": "Run Apify Actors: ready-made scrapers and automations (Apify's official server)",
+        "command": "npx -y @apify/actors-mcp-server", "env": ["APIFY_TOKEN"]},
+    "notion": {
+        "about": "Search, read and write Notion pages and databases (Notion's official server)",
+        "command": "npx -y @notionhq/notion-mcp-server", "env": ["NOTION_TOKEN"]},
+    "mongodb": {
+        "about": "Query MongoDB databases and Atlas, read-only (MongoDB's official server)",
+        "command": "npx -y mongodb-mcp-server@latest --readOnly", "env": ["MDB_MCP_CONNECTION_STRING"]},
+    "clickhouse": {
+        "about": "Explore and query ClickHouse databases (ClickHouse's official server)",
+        "command": "uv run --with mcp-clickhouse --python 3.12 mcp-clickhouse",
+        "env": ["CLICKHOUSE_HOST", "CLICKHOUSE_USER", "CLICKHOUSE_PASSWORD"]},
+    "elevenlabs": {
+        "about": "Text to speech, voice cloning and transcription (ElevenLabs' official server)",
+        "command": "uvx elevenlabs-mcp", "env": ["ELEVENLABS_API_KEY"]},
+    "magic-ui": {
+        "about": "Generate modern UI components from a description (21st.dev Magic)",
+        "command": "npx -y @21st-dev/magic@latest", "env": ["TWENTY_FIRST_API_KEY"]},
 }
 RESULT_CHARS = 20_000   # a tool result keeps at most this much text (page snapshots can be huge)
 START_TIMEOUT = 180     # first start downloads the server

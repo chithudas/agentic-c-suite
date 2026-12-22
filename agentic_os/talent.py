@@ -58,7 +58,8 @@ def use_store(store):
                for e in file_entries()]
     servers = [{"kind": "mcp", "name": n, "source": "builtin", "data": c} for n, c in mcp_servers.CATALOG.items()]
     servers += [{"kind": "mcp", "name": n, "source": "you", "data": c} for n, c in mcp_servers.json_custom().items()]
-    store.seed_catalog(entries + servers)
+    from agentic_os import workflows
+    store.seed_catalog(entries + servers + workflows.seed_entries())
     _store = store
 
 

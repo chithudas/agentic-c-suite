@@ -349,6 +349,7 @@ try:
     assert "function renderKanban(" in _main and "function renderTimeline(" in _main and "function openTask(" in _main and 'id="tkNew"' in _main and ".tml {" in _main  # task command center
     assert 'id="financeView"' in _main and "function renderFinance(" in _main and 'class="wf-actions"' in _main and "pedit" in _main  # finance, pinned run actions, editable prompts
     assert "function rerun(" in _main and "const runOpen" in _main  # runs unfold to their prompt; Run again fills the form
+    assert 'id="workflow"' in _main and 'data-st="workflowlist"' in _main and "workflow: $(\"workflow\").value" in _main and "function pickWorkflow(" in _main  # workflows: Settings section and run picker
     assert 'id="wfg"' in _main and "function renderWfMap(" in _main and "function qaVerdict(" in _main and 'id="wdTable"' in _main  # workflow command center
     assert 'id="agTable"' in _main and "function exportTasks(" in _main and 'data-t="memory"' in _main and 'id="cwCollapse"' in _main  # agent operations center, create AI workforce
     assert "function renderOrgHier(" in _main and "function openAgent(" in _main and 'id="atip"' in _main and "[hidden] { display: none !important }" in _main  # platinum org chart, drawer, hover card
@@ -396,6 +397,16 @@ try:
     assert any(r["name"] == "fetch" and r["source"] == "builtin" for r in H.store.catalog("mcp"))  # built-ins are in the table too
     assert http_error(lambda: post("/catalog", {"kind": "mcp", "name": "fetch", "command": "x"})) == 400 and http_error(lambda: post("/catalog", {"kind": "mcp", "name": "http-one", "url": "http://x"})) == 400
     assert "Read the diff" in urllib.request.urlopen(base + "/catalog?kind=skill&file=release-notes").read().decode()
+    # workflows: ours are seeded into the database, more can be added, and unknown skills or servers are refused
+    _wfs = get_json("/catalog")["workflows"]; assert any(w["name"] == "saas-mvp" and w["source"] == "ours" and w["steps"][0]["skills"] for w in _wfs)
+    post("/catalog", {"kind": "workflow", "name": "Release Flow", "about": "Ship a release", "steps": [{"what": "Write notes", "skills": ["release-notes"], "mcp": ["git"]}, {"what": ""}]})
+    _wf = next(w for w in get_json("/catalog")["workflows"] if w["name"] == "release-flow"); assert _wf["source"] == "you" and len(_wf["steps"]) == 1
+    assert any(r["name"] == "release-flow" for r in H.store.catalog("workflow"))
+    assert http_error(lambda: post("/catalog", {"kind": "workflow", "name": "bad", "steps": [{"what": "x", "skills": ["no-such-skill"]}]})) == 400
+    assert http_error(lambda: post("/catalog", {"kind": "workflow", "name": "release-flow", "steps": [{"what": "x"}]})) == 400  # duplicate
+    from agentic_os import workflows as _wfm
+    assert "## Workflow to follow: release-flow" in _wfm.guide("release-flow") and "skills: release-notes; MCP: git" in _wfm.guide("release-flow") and _wfm.guide("nope") == ""
+    assert http_error(lambda: post("/run", body | {"workflow": "no-such-flow"})) == 400  # a run names a known workflow or none
 finally:
     _tal.SKILLS, _tal.AGENTS, _mcps.CUSTOM_FILE = _saved_cat
 _rs = get_json(f"/runstats?run={run1}")  # Runs, Projects and Summary pages: per-run totals, range insights, health
@@ -1130,6 +1141,13 @@ _starter = _tal.read_guide("skills/javascript-animation/templates/starter.html")
 assert len(_starter) > _tal.SKILL_CHARS and _starter.rstrip().endswith("</html>")
 assert "templates/starter.html" in _tal.read_guide("javascript-animation")
 assert _tal.read_guide("skills/../../etc/passwd.md").startswith("No bundled file")
+from agentic_os import workflows as _wfb, mcp_servers as _mcb
+_skills_on_disk = {d.name for d in Path("agentic_os/skills").iterdir() if (d / "SKILL.md").exists()}
+for _n, _w in _wfb.BUILTIN.items():  # every built-in workflow names skills and MCP servers that exist
+    for _what, _sk, _mc in _w["steps"]:
+        assert set(_sk) <= _skills_on_disk and set(_mc) <= set(_mcb.CATALOG), (_n, _what)
+assert {"markitdown", "repomix", "git", "sequential-thinking", "tavily", "exa", "firecrawl"} <= set(_mcb.CATALOG)
+assert all(c.get("url", "https://").startswith("https://") and all(k.isupper() for k in c.get("env", [])) for c in _mcb.CATALOG.values())
 _cat = _tal.read_guide("skills/design-md/references/catalog.md")
 assert "awesome-design-md/blob/" in _cat and "`stripe`" in Path("agentic_os/skills/design-md/references/catalog.md").read_text()
 

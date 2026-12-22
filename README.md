@@ -156,11 +156,12 @@ Integrations (MCP servers and their status), Security, Notifications (which live
 Advanced (runtime limits and the variables that set them) and System health (live checks from `GET /health`).
 Settings also lists the whole catalog, each with search, a filter and details: **Skills** (all 275, which roles use
 each, and the skill's text), **MCP servers** (built in or added, which are on in this team, and the snippet to turn one
-on) and **Agents** (this team's roles and the profiles HR hires from). The catalog lives in the
+on), **Agents** (this team's roles and the profiles HR hires from) and **Workflows** (step-by-step recipes; see
+[Workflows](#workflows-recipes-a-run-follows)). The catalog lives in the
 database (a `catalog` table in `agentic-os.db`): on start the server copies in the bundled skills and agent profiles,
 the built-in MCP servers and any servers kept in `~/.config/agentic-os/mcp.json` that it hasn't got yet, and from then
 on the Settings page and the running agents read it from there. **+ Add** puts a new skill, agent profile (hireable at
-once) or MCP server (usable by name in a team file, like a built-in one) straight into the database. Bundled skills keep
+once), MCP server (usable by name in a team file, like a built-in one) or workflow straight into the database. Bundled skills keep
 their folders on disk for the templates and scripts agents run; without the server (the CLI) the files are read as before. API additions:
 `GET /catalog` and `POST /catalog` (refused in read-only mode). Team files (the company YAMLs) are kept in the database too (a `teams` table): the server takes in the `*.yaml` teams
 beside the starting one, every page reads them from there, and the Team YAML editor and new super teams save there, with
@@ -448,8 +449,18 @@ done, Fetch for anything on the web. Every call is recorded and shows in the **W
 | `fetch` ([MCP reference servers](https://github.com/modelcontextprotocol/servers)) | Read any web page as Markdown | CTAO, Backend, DevOps, research and marketing roles |
 | `playwright` ([Microsoft Playwright MCP](https://github.com/microsoft/playwright-mcp)) | Use the app like a person would: open pages, click, type, fill forms | Frontend, UX, QA |
 | `chrome-devtools` ([Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp)) | Lighthouse audits, performance traces, console and network | QA |
+| `git`, `sequential-thinking`, `time` ([MCP reference servers](https://github.com/modelcontextprotocol/servers)) | The project's history and diffs; step-by-step reasoning; time zones | git: Backend, QA, Tech Writer · sequential-thinking: CTAO |
+| `markitdown` ([Microsoft MarkItDown](https://github.com/microsoft/markitdown)) | Read PDF, Word, Excel, PowerPoint and images as Markdown | Business Analyst, Tech Writer, Contracts Counsel |
+| `repomix` ([Repomix](https://github.com/yamadashy/repomix)) | Pack the codebase into one file for review and hand-over | CTAO, Tech Writer |
 | `github` (GitHub's official server) | Repositories, issues, pull requests, Actions; needs `GITHUB_TOKEN` | off by default |
 | `serena` ([Serena](https://github.com/oraios/serena)) | Semantic code search and symbol-level edits | off by default |
+| `brave-search`, `tavily`, `exa` ([Brave](https://github.com/brave/brave-search-mcp-server), [Tavily](https://github.com/tavily-ai/tavily-mcp), [Exa](https://github.com/exa-labs/exa-mcp-server)) | Web search for research; need `BRAVE_API_KEY`, `TAVILY_API_KEY`, `EXA_API_KEY` | off by default |
+| `firecrawl`, `browserbase`, `apify` ([Firecrawl](https://github.com/firecrawl/firecrawl-mcp-server), [Browserbase](https://github.com/browserbase/mcp-server-browserbase), [Apify](https://github.com/apify/apify-mcp-server)) | Scrape and crawl sites, cloud browsers, ready-made scrapers; need their keys | off by default |
+| `notion`, `mongodb`, `clickhouse` ([Notion](https://github.com/makenotion/notion-mcp-server), [MongoDB](https://github.com/mongodb-js/mongodb-mcp-server), [ClickHouse](https://github.com/ClickHouse/mcp-clickhouse)) | Notion pages and databases; MongoDB (read-only); ClickHouse queries | off by default |
+| `elevenlabs`, `magic-ui` ([ElevenLabs](https://github.com/elevenlabs/elevenlabs-mcp), [21st.dev Magic](https://github.com/21st-dev/magic-mcp)) | Speech and transcription; UI components from a description | off by default |
+
+Every server above is its maker's own, with the command its README gives. Servers that need a key say which in
+**Settings → MCP servers**; a remote one whose key isn't set is skipped with a note, and the run carries on.
 
 ```yaml
 mcp:                          # top level of a team YAML: the servers this team may use
@@ -469,6 +480,16 @@ run arbitrary code or reach outside the project (such as Playwright's `browser_r
 more servers in [awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-servers),
 [modelcontextprotocol/servers](https://github.com/modelcontextprotocol/servers) and
 [best-of-mcp-servers](https://github.com/tolkonepiu/best-of-mcp-servers).
+
+## Workflows: recipes a run follows
+
+A workflow is a named recipe of steps, each naming the skills to open and the MCP servers to use: `saas-mvp`,
+`landing-page`, `mobile-app`, `security-review`, `market-research-report`, `launch-campaign`, `codebase-onboarding`,
+`data-pipeline` and `ui-redesign` come built in (`agentic_os/workflows.py`). Pick one under **Workflow** in Create AI
+Workforce and its steps go with the brief, so the manager plans along them and every agent sees them; it's kept with
+the run, so a resumed run follows it too. **Settings → Workflows** lists them and adds new ones (one line per step:
+`what to do | skills | MCP servers`; names are checked against the catalog). They're stored in the database's
+`catalog` table with everything else. API: `GET /catalog` returns `workflows`; `POST /run` takes `workflow`.
 
 ## HR hires the specialists you need
 

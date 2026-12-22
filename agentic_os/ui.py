@@ -173,6 +173,7 @@ class Runner:
             row = store.get(run_id)
             opts = json.loads(row["options"])
             files = opts.pop("attachments", None) or []
+            flow = opts.pop("workflow", None)
             brief = ""
             if files:  # re-read on resume too: descriptions are cached, so only new work costs anything
                 record({"type": "status", "text": f"Reading {len(files)} attached file(s)…"})
@@ -182,6 +183,12 @@ class Runner:
                                                 status=lambda t: record({"type": "status", "text": t}))
                 (folder / "brief.md").write_text(brief)
                 record({"type": "status", "text": "Attached files read: the brief is ready"})
+            if flow:  # the chosen workflow goes with the brief, so the manager plans along it and every agent sees it
+                from agentic_os import workflows
+                guide = workflows.guide(flow)
+                brief = "\n\n".join(x for x in (brief, guide) if x)
+                if guide:
+                    record({"type": "status", "text": f"Following the {flow} workflow"})
             team = agentic_os.from_yaml(self.yaml_path, text=row["yaml"], approve=ask, attachments=brief, **opts)
             result = revise = None
             if resume:
@@ -527,8 +534,8 @@ def make_handler(yaml_path, store=None, gateway=None):
                           "max_hires": agentic_os.MAX_HIRES, "memory_turns": agentic_os.MEMORY_TURNS, "context_budget": agentic_os.CONTEXT_BUDGET,
                           "mcp": os.environ.get("AGENTIC_OS_MCP", "1") not in ("0", "false", "no"), "readonly": readonly()}
                 return self._json({"checks": checks, "limits": limits, "time": time.time()})
-            if url.path == "/catalog":  # every skill, agent profile and MCP server the app knows, with which roles use them
-                from agentic_os import mcp_servers, talent
+            if url.path == "/catalog":  # every skill, agent profile, MCP server and workflow the app knows, with which roles use them
+                from agentic_os import mcp_servers, talent, workflows
                 if q.get("file"):  # one entry's text, to read it in the page
                     hit = next((e for e in talent.local_entries() if e["kind"] == q.get("kind") and e["name"] == q["file"]), None)
                     return self._send(200, hit.get("body") or (Path(hit["path"]).read_text() if hit.get("path") else "")) if hit else self._send(404, "not in the catalog")
@@ -547,6 +554,7 @@ def make_handler(yaml_path, store=None, gateway=None):
                     "mcp": [{"name": n, "about": c.get("about", ""), "kind": "remote" if c.get("url") else "local", "where": c.get("url") or c.get("command", ""),
                              "env": c.get("env", []), "builtin": built, "on_in_team": n in (cfg.get("mcp") or {}), "used_by": used("mcp", n)}
                             for n, (c, built) in servers.items()],
+                    "workflows": workflows.entries(),
                     "roles": [{"key": k, "name": r.get("name", k), "role": r.get("role", ""), "department": r.get("department", ""), "skills": r.get("skills") or [], "mcp": r.get("mcp") or []}
                               for k, r in roles.items()],
                     "mcp_file": "the database (agentic-os.db)" if talent._store is not None else str(mcp_servers.CUSTOM_FILE).replace(str(Path.home()), "~", 1),
@@ -692,6 +700,10 @@ def make_handler(yaml_path, store=None, gateway=None):
                     run_cfg = yaml.safe_load(d["yaml"]) or {}
                 except yaml.YAMLError as e:
                     return self._send(400, f"YAML error: {e}")
+                if d.get("workflow"):
+                    from agentic_os import workflows
+                    if not workflows.get(d["workflow"]):
+                        return self._send(400, f"No workflow called {d['workflow']}.")
                 if runner.run_id:
                     return self._send(409, "Another run is active. Stop it first.")
                 try:
@@ -701,6 +713,8 @@ def make_handler(yaml_path, store=None, gateway=None):
                 opts = {"topic": d.get("topic") or None, "project": d.get("project"),
                         "only_departments": d.get("departments"), "lite": bool(d.get("lite")),
                         "model_mode": d.get("model_mode")}
+                if d.get("workflow"):
+                    opts["workflow"] = d["workflow"]
                 if files:
                     opts["attachments"] = files
                 run_id = store.new_run(d["yaml"], opts)
@@ -735,9 +749,12 @@ def make_handler(yaml_path, store=None, gateway=None):
                                                            d.get("skills"), d.get("instructions")))
                     if kind == "mcp":
                         return self._json(mcp_servers.add_custom(d.get("name"), d.get("about"), d.get("command"), d.get("url"), d.get("env")))
+                    if kind == "workflow":
+                        from agentic_os import workflows
+                        return self._json(workflows.add(d.get("name"), d.get("about"), d.get("steps")))
                 except ValueError as e:
                     return self._send(400, str(e))
-                return self._send(400, "Add a skill, an agent or an MCP server.")
+                return self._send(400, "Add a skill, an agent, an MCP server or a workflow.")
             if self.path == "/upload":  # one file into the project folder: type, size, duplicate and path checked
                 root = workspace(d.get("project", ""))
                 if not root:
