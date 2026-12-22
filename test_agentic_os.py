@@ -423,6 +423,10 @@ try:
     # every built-in server that needs a key links to the maker's page for getting one; key-free servers have no link
     assert all(c.get("key_url", "").startswith("https://") for c in agentic_os.mcp_servers.CATALOG.values() if c.get("env")), "a keyed server lacks key_url"
     assert not any(c.get("key_url") for c in agentic_os.mcp_servers.CATALOG.values() if not c.get("env"))
+    # a built-in server stored before key links existed still gets its link; a custom one keeps only an https link of its own
+    assert agentic_os.mcp_servers.key_url("neon", {"env": ["NEON_API_KEY"]}, True) == "https://console.neon.tech/app/settings/api-keys"
+    assert agentic_os.mcp_servers.key_url("neon", {"key_url": "javascript:alert(1)"}, False) == ""
+    assert agentic_os.mcp_servers.key_url("mine", {}, False) == "" and agentic_os.mcp_servers.key_url("mine", {"key_url": "https://x.example/k"}, False) == "https://x.example/k"
     assert get_json("/catalog")["mcp"] and next(m for m in get_json("/catalog")["mcp"] if m["name"] == "huggingface")["key_url"] == "https://huggingface.co/settings/tokens"
     assert 'class="mk-get"' in _main and 'rel="noopener noreferrer"' in _main
     _bk = next(m for m in get_json("/catalog")["mcp"] if m["name"] == "brave-search"); assert _bk["env"] == ["BRAVE_API_KEY"] and _bk["env_set"] == [] or "BRAVE_API_KEY" in os.environ
