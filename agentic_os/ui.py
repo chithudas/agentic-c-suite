@@ -276,7 +276,7 @@ def make_handler(yaml_path, store=None, gateway=None):
         return hit[1]
     designs = {}  # super-team design jobs: id -> {status, text, file, yaml, config, error}
 
-    def design_job(job, idea, model_mode, files=()):
+    def design_job(job, idea, model_mode, files=(), options=None):
         """Designing takes a minute or more (longer than a proxy waits for one request), so it runs in the background
         and the page polls it. files: requirement documents attached to the idea, read into a brief first."""
         from agentic_os import team_builder
@@ -287,7 +287,7 @@ def make_handler(yaml_path, store=None, gateway=None):
                 state.update(text=f"Reading {len(files)} requirement document(s)…")
                 brief = attachments.build_brief(files, Path(files[0]).parent, agentic_os.vision_model(model_mode),
                                                 status=lambda s: state.update(text=s))
-            text, cfg = team_builder.design(idea, yaml_path.parent, model_mode, brief=brief,
+            text, cfg = team_builder.design(idea, yaml_path.parent, model_mode, brief=brief, options=options,
                                             status=lambda s: state.update(text=s))
             path = team_builder.save(text, cfg, yaml_path.parent, {r["file"] for r in store.teams()}, write=False)
             store.save_team(path.name, text, "super team")
@@ -427,7 +427,8 @@ def make_handler(yaml_path, store=None, gateway=None):
                         continue
                     if isinstance(c, dict) and c.get("roles"):
                         out.append({"file": r["file"], "label": c.get("title") or Path(r["file"]).stem, "topic": c.get("topic", ""),
-                                    "roles": len(c["roles"])})
+                                    "roles": len(c["roles"]), "updated": r["updated"], "source": r["source"],
+                                    "departments": len({x.get("department") for x in c["roles"].values() if isinstance(x, dict) and x.get("department")})})
                 return self._json(out)
             if url.path == "/team":  # one team file, for review: its text and the page config built from it
                 name = q.get("file", "")
@@ -717,7 +718,10 @@ def make_handler(yaml_path, store=None, gateway=None):
                         f"Requirements attached: {names}"
                 job = f"d{int(time.time() * 1000)}"
                 designs[job] = {"status": "running", "text": "Starting the team designer…"}
-                threading.Thread(target=design_job, args=(job, idea[:4000], d.get("model_mode"), files),
+                from agentic_os import team_builder
+                options = team_builder.clean_options(d.get("options"))
+                designs[job]["options"] = options
+                threading.Thread(target=design_job, args=(job, idea[:4000], d.get("model_mode"), files, options),
                                  daemon=True).start()
                 return self._json({"job": job})
             if self.path == "/projects":

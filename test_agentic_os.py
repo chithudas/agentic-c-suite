@@ -318,8 +318,8 @@ _dn = _tb.normalize(_yaml.safe_load((tmp / "co.yaml").read_text()) | {"project":
 # the design job: POST starts it in the background, GET reports progress, then the team with its page config
 _saved_design = _tb.design
 _seen = {}
-_tb.design = lambda idea, folder, model_mode=None, status=None, brief="": (
-    status("Designing…"), _seen.update(idea=idea, brief=brief), (_tb.dump(_dn, idea), _dn))[2]
+_tb.design = lambda idea, folder, model_mode=None, status=None, brief="", options=None: (
+    status("Designing…"), _seen.update(idea=idea, brief=brief, options=options), (_tb.dump(_dn, idea), _dn))[2]
 def _design(body):
     job = json.loads(post("/design", body).read())["job"]
     for _ in range(50):
@@ -339,6 +339,7 @@ try:
     assert H.store.team(_st["file"]) and not (tmp / _st["file"]).exists()  # kept in the database only
     _page = urllib.request.urlopen(base + "/super").read().decode()
     assert "Design the team" in _page and "__CONFIG__" not in _page  # its own page
+    assert all(x in _page for x in ('id="size"', 'id="depts"', 'id="comp"', 'id="mcp"', 'id="wfSel"', 'id="progCard"', "options")) and "<script" in _page  # options, progress, review
     _main = urllib.request.urlopen(base + "/").read().decode()
     assert "orgRing" in _main and "--phase" in _main and "prefers-reduced-motion" in _main  # org chart motion, phase-locked
     assert 'id="orgFx"' in _main and "function fly(" in _main and "fxNode(" in _main  # handoff / done / hire effects
@@ -370,6 +371,9 @@ try:
     (tmp / _st["file"]).unlink(missing_ok=True)
     # a requirements document is enough on its own: the designer reads it, and the idea names it
     _doc = base64.b64encode(b"# Requirements\nOnline booking and SMS reminders for dog groomers.").decode()
+    _st = _design({"idea": "A booking app for dog groomers", "options": {"size": "compact", "stack": "FastAPI", "include": ["Operations"], "bogus": 1}})
+    assert _seen["options"]["size"] == "compact" and _seen["options"]["stack"] == "FastAPI" and "bogus" not in _seen["options"]  # options reach the designer, checked
+    assert all({"updated", "departments"} <= set(t) for t in get_json("/supers"))
     _st = _design({"idea": "", "files": [{"name": "reqs.md", "data": _doc}]})
     assert _st["status"] == "done", _st
     assert "SMS reminders" in _seen["brief"] and "reqs.md" in _seen["idea"]
@@ -1291,6 +1295,23 @@ assert _cfg["roles"]["tech_writer"]["instructions"].startswith("Do tech_writer")
 assert _cfg["roles"]["pm"]["skills"] == ["ui-ux-design"]  # unknown skills dropped
 assert yaml.safe_load(_txt)["roles"]["cto"]["manages"] == ["backend_dev", "qa_engineer", "tech_writer"]
 assert len(_asked) == 1 + 6 + 1 and all("Needs SSO" in x for x in _asked)  # the requirements reach every step
+# the Super team page's options: checked, turned into rules for every step, and written into the team file
+_o = _tb.clean_options({"size": "huge", "include": ["Data", "Ops"], "skip": ["Sales", "Data"], "stack": "Go  +  Postgres", "compliance": ["HIPAA"],
+                        "qa": False, "hiring": False, "max_hires": "99", "mcp": ["fetch"], "workflow": "saas-mvp", "notes": "x" * 999, "evil": 1})
+assert _o["size"] == "balanced" and _o["skip"] == ["Sales"] and _o["stack"] == "Go + Postgres" and _o["max_hires"] == 20 and len(_o["notes"]) == 300 and "evil" not in _o
+_rules = _tb.options_brief(_o)
+assert "Include these departments" in _rules and "Leave out these departments" in _rules and "HIPAA" in _rules and "No QA step" in _rules and "Workflow to follow: saas-mvp" in _rules
+_asked.clear(); agentic_os.Agent = _FakeDesigner
+try:
+    _txt2, _cfg2 = _tb.design("an agent platform", "examples", options={"stack": "Go + Postgres", "mcp": ["fetch"], "qa": False, "hiring": False, "size": "large"})
+finally:
+    agentic_os.Agent = _saved_agent
+assert all("Go + Postgres" in x for x in _asked) and "7 to 10 departments" in _asked[0] and "Always include HR" not in _asked[0]  # rules and size reach the designer
+_offered = _asked[1].split("MCP servers you may assign:")[1]
+assert "- playwright:" not in _offered and "- fetch:" in _offered  # only the allowed MCP servers are offered
+assert _cfg2["qa"] is False and _cfg2["hiring"] is False and "# Options: size: large" in _txt2 and "stack: Go + Postgres" in _txt2
+assert _tb.check_outline(_tb._load(_tb.extract_yaml(_outline))[0], "compact") == []  # 6 departments fit compact (3 to 6)
+assert "use 5 to 10" in " ".join(_tb.check_outline({"departments": [], "ceo_instructions": "x"}, "large"))
 import base64
 from agentic_os import team_builder as _tb
 _good = yaml.safe_load(Path("examples/software_company.yaml").read_text())

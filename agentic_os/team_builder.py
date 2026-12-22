@@ -61,12 +61,68 @@ Write an entry for each of these role keys: {keys}.
 - Use only skill and MCP server names from the lists below; leave one out rather than invent it.
 - Briefs are concrete, 4 to 10 lines each, and fit the client's requirements. No placeholders."""
 
-def _catalog_text():
+SIZE_RULE = """- 5 to 9 departments chosen for what THIS idea needs (regulation, operations, content, data, hardware, sales...), not a
+  generic list; 2 to 5 specialists in each; 20 to 40 roles in all."""
+# team size -> (the outline rule, allowed department counts)
+SIZES = {"compact": ("- 3 to 5 departments chosen for what THIS idea needs, not a generic list; 1 to 3 specialists in each; 10 to 20 "
+                     "roles in all.", (3, 6)),
+         "balanced": (SIZE_RULE, (3, 10)),
+         "large": ("- 7 to 10 departments chosen for what THIS idea needs, not a generic list; 3 to 6 specialists in each; 35 to 55 "
+                   "roles in all.", (5, 10))}
+OPTION_LIST = 12   # items in one list option
+OPTION_TEXT = 300  # characters in one text option
+
+
+def clean_options(raw):
+    """The Super team page's options, checked: unknown keys dropped, lists and texts cut to size, numbers in range."""
+    raw = raw if isinstance(raw, dict) else {}
+    words = lambda v: [str(x).strip()[:40] for x in (v if isinstance(v, list) else []) if str(x).strip()][:OPTION_LIST]
+    text = lambda v: " ".join(str(v or "").split())[:OPTION_TEXT]
+    num = lambda v, lo, hi, default: max(lo, min(hi, int(v))) if str(v).lstrip("-").isdigit() else default
+    o = {"size": raw.get("size") if raw.get("size") in SIZES else "balanced",
+         "include": words(raw.get("include")), "skip": words(raw.get("skip")), "deliverables": words(raw.get("deliverables")),
+         "compliance": words(raw.get("compliance")), "stack": text(raw.get("stack")), "notes": text(raw.get("notes")),
+         "qa": raw.get("qa") is not False, "qa_fix_rounds": num(raw.get("qa_fix_rounds"), 1, 5, 2),
+         "hiring": raw.get("hiring") is not False, "max_hires": num(raw.get("max_hires"), 0, 20, 5),
+         "workflow": str(raw.get("workflow") or "")[:60]}
+    o["skip"] = [x for x in o["skip"] if x.lower() not in {i.lower() for i in o["include"]}]
+    if isinstance(raw.get("mcp"), list):  # the servers the designer may give out; absent = all of them
+        o["mcp"] = [str(x) for x in raw["mcp"]][:60]
+    return o
+
+
+def options_brief(o):
+    """The options as rules for the designer (added to the outline and the briefs)."""
+    from agentic_os import workflows
+    lines = []
+    if o.get("include"):
+        lines.append("- Include these departments (name them like this): " + ", ".join(o["include"]) + ".")
+    if o.get("skip"):
+        lines.append("- Leave out these departments; give their work to others only if the idea really needs it: " + ", ".join(o["skip"]) + ".")
+    if o.get("deliverables"):
+        lines.append("- The client expects these deliverables, so someone owns each: " + ", ".join(o["deliverables"]) + ".")
+    if o.get("stack"):
+        lines.append(f"- Tech stack the client wants (use it, and staff for it): {o['stack']}.")
+    if o.get("compliance"):
+        lines.append("- Compliance the team must cover, with a role that owns it and a checklist saved for each: " + ", ".join(o["compliance"]) + ".")
+    if o.get("qa") is False:
+        lines.append("- No QA step: leave out `qa:` and the qa_engineer role.")
+    if o.get("hiring") is False:
+        lines.append("- No hiring during the run: HR is optional.")
+    if o.get("notes"):
+        lines.append(f"- More from the client: {o['notes']}")
+    guide = workflows.guide(o["workflow"]) if o.get("workflow") else ""
+    if guide:
+        lines.append("- Plan the CEAO's phases along this workflow, and give its skills and MCP servers to the roles that do each step:\n" + guide)
+    return "\n".join(lines)
+
+
+def _catalog_text(mcp=None):
     from agentic_os.mcp_servers import CATALOG
     from agentic_os.talent import local_entries
     skills = "\n".join(f"- {e['name']}: {e['about'][:90]}" for e in local_entries() if e["kind"] == "skill")
-    servers = "\n".join(f"- {n}: {c['about']}" for n, c in CATALOG.items() if n not in ("github", "serena"))
-    return skills, servers
+    servers = "\n".join(f"- {n}: {c['about']}" for n, c in CATALOG.items() if n not in ("github", "serena") and (mcp is None or n in mcp))
+    return skills, servers or "(none: leave mcp out)"
 
 
 def _example(folder):
@@ -184,8 +240,10 @@ def check(cfg):
     return errs
 
 
-def normalize(cfg, idea):
-    """Fill in what the app relies on and drop what doesn't exist (unknown skills and MCP servers)."""
+def normalize(cfg, idea, options=None):
+    """Fill in what the app relies on and drop what doesn't exist (unknown skills and MCP servers, and servers the
+    options don't allow); the options' QA and hiring settings go in as the team file's own."""
+    o = options or {}
     from agentic_os import slug
     from agentic_os.mcp_servers import CATALOG
     from agentic_os.talent import local_entries
@@ -201,7 +259,8 @@ def normalize(cfg, idea):
         if r.get("skills"):
             r["skills"] = [s for s in dict.fromkeys(r["skills"]) if s in skills] or None
         if r.get("mcp"):
-            r["mcp"] = [m for m in dict.fromkeys(r["mcp"]) if m in CATALOG and m not in ("github", "serena")] or None
+            r["mcp"] = [m for m in dict.fromkeys(r["mcp"]) if m in CATALOG and m not in ("github", "serena")
+                        and ("mcp" not in o or m in o["mcp"])] or None
             used |= set(r["mcp"] or [])
         for k in [k for k, v in r.items() if v is None]:
             del r[k]
@@ -210,12 +269,25 @@ def normalize(cfg, idea):
         del cfg["mcp"]
     if cfg.get("qa") and cfg["qa"] not in cfg["roles"]:
         del cfg["qa"]
-    order = ["title", "topic", "process", "manager", "project", "model", "workspace", "qa", "mcp", "roles"]
+    if o.get("qa") is False:
+        cfg["qa"] = False
+    elif cfg.get("qa") and o.get("qa_fix_rounds"):
+        cfg["qa_fix_rounds"] = o["qa_fix_rounds"]
+    if o.get("hiring") is False:
+        cfg["hiring"] = False
+    elif o.get("max_hires") is not None and options:
+        cfg["max_hires"] = o["max_hires"]
+    order = ["title", "topic", "process", "manager", "project", "model", "workspace", "qa", "qa_fix_rounds", "hiring", "max_hires", "mcp", "roles"]
     return {k: cfg[k] for k in order if k in cfg} | {k: v for k, v in cfg.items() if k not in order}
 
 
-def dump(cfg, idea):
+def dump(cfg, idea, options=None):
     head = "# Super team designed by Agentic C-Suite for this idea:\n# " + " ".join(idea.split())[:200] + "\n"
+    o = options or {}
+    picked = [f"{k}: {', '.join(v) if isinstance(v, list) else v}" for k, v in o.items()
+              if k in ("size", "include", "skip", "deliverables", "stack", "compliance", "workflow") and v]
+    if picked:
+        head += "# Options: " + " · ".join(picked)[:400] + "\n"
     return head + yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True, width=110)
 
 
@@ -256,7 +328,7 @@ def _person(x):
     return isinstance(x, dict) and all(str(x.get(k) or "").strip() for k in ("key", "name", "role"))
 
 
-def check_outline(o):
+def check_outline(o, size="balanced"):
     """Problems in the outline step's answer (empty when it can be briefed)."""
     if not isinstance(o, dict) or not isinstance(o.get("departments"), list):
         return ["there is no `departments:` list"]
@@ -278,8 +350,9 @@ def check_outline(o):
             elif k in seen:
                 errs.append(f"the key `{k}` is used twice")
             seen.add(k)
-    if not 3 <= len(o["departments"]) <= 10:
-        errs.append(f"{len(o['departments'])} departments; use 5 to 9")
+    lo, hi = SIZES.get(size, SIZES["balanced"])[1]
+    if not lo <= len(o["departments"]) <= hi:
+        errs.append(f"{len(o['departments'])} departments; use {lo} to {hi}")
     if not str(o.get("ceo_instructions") or "").strip():
         errs.append("`ceo_instructions` (the phases of the work) is missing")
     return errs
@@ -323,9 +396,11 @@ def assemble(o, details):
     return cfg | {"roles": roles}
 
 
-def design(idea, folder, model_mode=None, status=None, brief=""):
+def design(idea, folder, model_mode=None, status=None, brief="", options=None):
     """Design a team for the idea; returns (yaml_text, cfg). status(text) hears progress.
     brief: the text of requirement documents attached to the idea (attachments.build_brief), if any.
+    options: the Super team page's choices (clean_options): team size, departments to include or leave out,
+    deliverables, tech stack, compliance, QA, hiring, the MCP servers allowed, a workflow and notes.
 
     In steps, so every reply is short enough to come back whole: the outline (departments, heads, specialists and the
     CEAO's phases), then one call per department for its roles' skills, MCP servers and instructions."""
@@ -333,7 +408,9 @@ def design(idea, folder, model_mode=None, status=None, brief=""):
     from concurrent.futures import ThreadPoolExecutor
     say = status or (lambda t: None)
     agentic_os.load_providers(Path(folder))
-    skills, servers = _catalog_text()
+    o = clean_options(options)
+    skills, servers = _catalog_text(o.get("mcp"))
+    rules = options_brief(o)
 
     def new_agent():
         return agentic_os.Agent(
@@ -345,8 +422,16 @@ def design(idea, folder, model_mode=None, status=None, brief=""):
     if brief:
         material += (f"The client's requirement documents (design for everything they ask for):\n"
                      f"{brief[:BRIEF_CHARS]}{' […cut]' if len(brief) > BRIEF_CHARS else ''}\n\n")
+    if rules:
+        material += f"The client's choices for the team (follow them):\n{rules}\n\n"
+    outline = OUTLINE.replace(SIZE_RULE, SIZES[o["size"]][0])
+    if o.get("hiring") is False:
+        outline = outline.replace("- Always include HR (head key hr_head, with a recruiter) so heads can hire specialists mid-run.\n", "")
+    if o.get("qa") is False:
+        outline = outline.replace("qa: qa_engineer          # only if the company builds software; that key must be in a team below\n", "")
+    opts = o
     say("Designing the company structure…")
-    o = _ask(new_agent, f"{OUTLINE}\n\n{material}Write the YAML now.", check_outline, say, "Structure")
+    o = _ask(new_agent, f"{outline}\n\n{material}Write the YAML now.", lambda x: check_outline(x, opts["size"]), say, "Structure")
     title = str(o.get("title") or "Super team").strip()
     plan = "\n".join(f"- {d['department']}: {d['head']['name']} ({d['head']['key']}) leads " +
                      ", ".join(f"{t['name']} ({t['key']}, {t['role']})" for t in d["team"]) for d in o["departments"])
@@ -380,13 +465,15 @@ def design(idea, folder, model_mode=None, status=None, brief=""):
         details = list(pool.map(brief_for, o["departments"]))
     say("Checking the design…")
     cfg = assemble(o, details)
+    if opts.get("qa") is False:
+        cfg.pop("qa", None)
     errs = check(cfg)
     if not errs:
-        cfg = normalize(cfg, idea)
+        cfg = normalize(cfg, idea, opts)
         errs = check(cfg)
     if errs:
         raise ValueError("The designed team isn't sound: " + "; ".join(errs[:5]))
-    return dump(cfg, idea), cfg
+    return dump(cfg, idea, opts), cfg
 
 
 def save(text, cfg, folder, taken=(), write=True):
