@@ -124,6 +124,16 @@ timeline, delegation chain, retries, tool calls, result or error, and deliverabl
 app really has: during an approval round it reaches the CEAO as a change request; with no run active it starts a run.
 Priority and deadlines aren't part of the task data, so they aren't shown.
 
+**Activity** is the observability center: cards for events, tasks started, completed and failed, active agents,
+delegations, model calls and tokens; an activity trend and the success rate; and six views. **Live feed** (every event in
+order, newest first, with agent, role, department, manager, project, model and the task's current status; search and
+filters; click for the task's full details, now with a Log tab of its raw events and model calls), **Delegation** (who
+handed work to whom, unfoldable from you down), **Executions** (the step-by-step tree from before), **Model usage** (tokens
+by model, input and output, calls, provider, a token trend, provider errors; no prices are reported), **Deliverables**
+(every file saved, linked to the task that wrote it, with preview and download) and **Errors** (failed tasks, run errors
+and failed MCP calls with their text, an error trend, and Retry for a failed run). If the live stream drops while a run
+is active, the page reconnects from the last event it saw (each event counts once) and says when updates have stalled.
+
 **Finance** shows where the tokens went: this run by department, model and agent, tokens over time, and each saved
 API key's calls and tokens today and in all (key names only). The providers don't report prices, so it counts tokens.
 

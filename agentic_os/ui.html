@@ -1034,6 +1034,63 @@ header { min-width: 0 } header .pill { max-width: 220px; overflow: hidden; text-
 .tk-path { font-size: 12.5px; padding: 9px 11px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--c, var(--primary)) 45%, var(--line)); background: color-mix(in srgb, var(--c, var(--primary)) 9%, transparent) }
 .tk-da { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px }
 @media (max-width: 900px) { .ins, .ins-k { grid-template-columns: minmax(0, 1fr) } .tl-row { grid-template-columns: 130px 1fr } .tl-axis { padding-left: 140px } .tk-views { order: 3; width: 100% } }
+
+/* ---------- Activity & Observability Center ---------- */
+.acc .ops-head select { width: auto; flex: none; height: 34px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink) }
+.conn { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--mute) }
+.conn i { width: 8px; height: 8px; border-radius: 50%; background: currentColor }
+.conn.live { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, var(--line)) } .conn.live i { animation: sysPulse 1.6s ease-out infinite }
+.conn.stale, .conn.reconnecting { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, var(--line)) } .conn.reconnecting i { animation: breathe .9s ease-in-out infinite } .conn.lost { color: var(--bad) }
+.ack { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-top: 0 } .ack .kpi { padding: 12px; gap: 10px; cursor: default } .ack .kpi .ic { width: 36px; height: 36px; border-radius: 10px } .ack .kpi .ic svg { width: 19px; height: 19px } .ack .kpi .v { font-size: 22px } .ack .kpi .l { font-size: 12px } .ack .kpi .s { font-size: 11px }
+.ack .kpi.bump .v { animation: bump .5s var(--ease) } @keyframes bump { 40% { transform: scale(1.18); color: var(--accent2) } }
+.ac-top { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; margin-top: 14px }
+.ac-ring .wi-ring { margin-top: 6px }
+.ac-tabs { margin: 16px 0 12px; width: max-content; max-width: 100%; flex-wrap: wrap } .ac-tabs button { padding: 7px 14px }
+.ac-pane { animation: viewIn .3s var(--ease) both }
+.ac-bar { margin: 0 0 10px }
+.feed2 { position: relative; display: flex; flex-direction: column; gap: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 6px 10px }
+.feed2::before { content: ""; position: absolute; left: 31px; top: 14px; bottom: 14px; width: 2px; background: linear-gradient(var(--accent2), var(--primary) 40%, var(--line)) }
+.fe2 { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto 96px; gap: 12px; align-items: center; padding: 9px 4px; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); cursor: pointer; border-radius: 10px; transition: background .15s }
+.fe2:last-of-type { border-bottom: 0 } .fe2:hover { background: color-mix(in srgb, var(--primary) 7%, transparent) }
+.fe2 .ic2 { position: relative; z-index: 1; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 14px; margin-left: 4px; background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--c) 85%, #fff), var(--c)); box-shadow: 0 0 0 4px var(--panel), 0 0 16px color-mix(in srgb, var(--c) 45%, transparent) }
+.fe2.live-ev .ic2::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--c); animation: orgRing 1.8s ease-out infinite }
+.fe2 b { font-weight: 600; font-size: 13.5px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .fe2 small { color: var(--faint); font-size: 12px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.fe2 .when { text-align: right; font-size: 12px; color: var(--mute); font-variant-numeric: tabular-nums } .fe2 .when small { color: var(--faint) }
+.badge2 { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); transition: color .3s, background .3s, border-color .3s }
+.fe2.new { animation: feedIn .4s var(--ease) both } @keyframes feedIn { from { opacity: 0; transform: translateY(-14px) scale(.98); background: color-mix(in srgb, var(--accent2) 18%, transparent) } to { opacity: 1; transform: none } }
+.fe2 .badge2.flip { animation: chipPop .6s var(--ease) }
+.acc.intro .fe2 { animation: slideIn .25s var(--ease) both; animation-delay: calc(var(--t0, 0ms) + var(--k, 0) * 18ms) }
+.feed-more { align-self: center; margin: 8px 0 4px }
+/* delegation tree */
+.dtree { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 16px; overflow: auto }
+.dnode { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 12px; border: 1px solid var(--line); background: linear-gradient(160deg, var(--panel2), var(--panel)); width: max-content; min-width: 240px; cursor: pointer; animation: drop .28s var(--ease) both; animation-delay: calc(var(--d, 0) * 70ms) }
+.dnode:hover { border-color: color-mix(in srgb, var(--c) 55%, var(--line)) } .dnode .av { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #fff; background: linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 50%, #000)); position: relative; flex: none }
+.dnode.running .av::after { content: ""; position: absolute; inset: -4px; border-radius: 12px; border: 2px solid var(--accent2); animation: orgRing 1.8s ease-out infinite }
+.dnode b { font-size: 13px } .dnode small { color: var(--faint); font-size: 11.5px } .dnode .car { color: var(--faint); width: 12px; font-size: 11px } .dnode .cnt { margin-left: auto; font-size: 11px; color: var(--mute); white-space: nowrap }
+.dnode .insp { border: 0; background: none; color: var(--primary); font-size: 12px; font-weight: 700; cursor: pointer; padding: 2px 4px }
+.dkids { position: relative; margin-left: 24px; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; padding-top: 8px }
+.dkids::before { content: ""; position: absolute; left: 0; top: 0; bottom: 18px; width: 2px; background: linear-gradient(var(--primary), color-mix(in srgb, var(--accent) 60%, transparent)); transform-origin: top; animation: growY .35s var(--ease) both }
+.dkids > div { position: relative } .dkids > div::before { content: ""; position: absolute; left: -22px; top: 22px; width: 20px; height: 2px; background: color-mix(in srgb, var(--primary) 70%, transparent); transform-origin: left; animation: growX .3s var(--ease) both }
+.dkids > div.flow::before { background: linear-gradient(90deg, var(--accent2) 50%, transparent 0) 0 0 / 8px 2px repeat-x; animation: orgFlowX .8s linear infinite }
+/* model usage */
+.mu { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 14px } .mu .wide { grid-column: 1 / -1 }
+.mu-donut { display: flex; flex-direction: column; align-items: center; gap: 10px } .mu-donut svg { width: 200px; height: 200px; transform: rotate(-90deg) } .mu-donut circle { fill: none; stroke-width: 22; transition: stroke-dasharray .9s var(--ease) }
+.mu-donut .tot { transform: rotate(90deg); transform-origin: center; fill: var(--ink); font-weight: 800; font-size: 24px; text-anchor: middle } .mu-donut .tl3 { transform: rotate(90deg); transform-origin: center; fill: var(--mute); font-size: 11px; text-anchor: middle }
+.mu-k { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px } .mu-k > div { padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2) } .mu-k b { display: block; font-size: 20px } .mu-k small { color: var(--mute) }
+/* deliverables */
+.dlv { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px }
+.dcard { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 12px 12px; border-radius: 14px; border: 1px solid var(--line); background: linear-gradient(170deg, color-mix(in srgb, var(--c) 9%, var(--panel)), var(--panel)); text-align: center; transition: transform .18s, border-color .18s, box-shadow .18s; animation: rise .28s var(--ease) both; animation-delay: calc(var(--k, 0) * 30ms) }
+.dcard:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--c) 55%, var(--line)); box-shadow: 0 12px 28px color-mix(in srgb, var(--c) 18%, transparent) }
+.dcard .fi2 { width: 48px; height: 56px; border-radius: 8px; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #fff; background: linear-gradient(160deg, var(--c), color-mix(in srgb, var(--c) 55%, #000)); box-shadow: 0 0 18px color-mix(in srgb, var(--c) 35%, transparent); clip-path: polygon(0 0, 72% 0, 100% 22%, 100% 100%, 0 100%) }
+.dcard b { font-size: 13px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .dcard small { color: var(--faint); font-size: 11.5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.dcard .row { display: flex; gap: 6px; margin-top: 4px } .dcard .row button { padding: 5px 10px; font-size: 12px; border-radius: 9px }
+/* errors */
+.errs { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 14px }
+.err-item { display: flex; gap: 12px; padding: 11px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--bad) 30%, var(--line)); background: color-mix(in srgb, var(--bad) 5%, var(--panel)); margin-bottom: 8px; cursor: pointer; animation: rise .25s var(--ease) both; animation-delay: calc(var(--k, 0) * 30ms) }
+.err-item:hover { border-color: var(--bad) } .err-item .ei { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; color: #fff; background: var(--bad); font-weight: 800; flex: none }
+.err-item .tx { flex: 1; min-width: 0 } .err-item pre { margin: 6px 0 0; white-space: pre-wrap; word-break: break-word; font-size: 12px; color: var(--mute); max-height: 90px; overflow: hidden }
+@media (max-width: 1100px) { .ac-top, .mu, .errs { grid-template-columns: minmax(0, 1fr) } .mu-k { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+@media (max-width: 700px) { .fe2 { grid-template-columns: 40px minmax(0, 1fr) 70px } .fe2 .badge2 { display: none } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important } aside, .app, .tab, .boot-bar i, .donut circle, .adrawer, .ad-ring .fg { transition: none !important } .org-loader .neon { stroke-dashoffset: 0 }
   .chart .line, .chart .l2 { stroke-dashoffset: 0 } .tk-ind, .pbar i { transition: none !important } .wf-check circle, .wf-check path { stroke-dashoffset: 0 } .wf-tl::after, .wi-ring .fg, .wi-bar i { transition: none !important } .chart .area { opacity: 1 } .cel-check circle, .cel-check path { stroke-dashoffset: 0 } .toast::after { display: none } }
 </style>
@@ -1294,13 +1351,32 @@ header { min-width: 0 } header .pill { max-width: 220px; overflow: hidden; text-
       </div>
       <details class="panel wf-more"><summary><b>Skills and MCP servers in detail</b><span class="hint">every skill and server, what it's for, who has it and what was used</span></summary><div class="tasks" id="workflow"></div></details>
     </section>
-    <section class="view" id="activity" role="tabpanel" hidden>
-      <div class="ops-head pg-head"><div><h2>Activity</h2><div class="hint">The run as it happens: each agent's task, model, files and answer, nested under whoever handed it the work.</div></div><span class="spacer"></span></div>
+    <section class="view acc" id="activity" role="tabpanel" hidden>
+      <div class="ops-head pg-head"><div><h2>Activity</h2><div class="hint">Real-time agent execution and events</div></div><span class="spacer"></span>
+        <select id="acRange" aria-label="Time range"><option value="">All time</option><option value="3600000">Last hour</option><option value="86400000">Last 24 hours</option><option value="604800000">Last 7 days</option></select>
+        <span class="conn" id="acConn" role="status" aria-live="polite"><i></i><span>Idle</span></span></div>
+      <div class="kpis ack" id="acKpis"></div>
+      <div class="ac-top"><div class="panel"><div class="ph"><b>Activity trend</b><span class="spacer"></span><span class="legend2"><span><i style="--c:var(--accent2)"></i>Events</span><span><i style="--c:var(--accent)"></i>Tasks started</span></span></div><div id="acTrend"></div></div>
+        <div class="panel ac-ring"><div class="ph"><b>Success rate</b></div><div id="acRing"></div></div></div>
+      <div class="modes ac-tabs" role="tablist" aria-label="Activity views">
+        <button data-av="feed" aria-pressed="true">Live feed</button><button data-av="deleg" aria-pressed="false">Delegation</button><button data-av="exec" aria-pressed="false">Executions</button><button data-av="model" aria-pressed="false">Model usage</button><button data-av="files" aria-pressed="false">Deliverables</button><button data-av="errors" aria-pressed="false">Errors</button>
+      </div>
+      <div class="ac-pane" id="acFeedPane">
+        <div class="ops-bar ac-bar">
+          <div class="search ops-q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="acQ" type="search" placeholder="Search events…" aria-label="Search events"></div>
+          <select id="acType" aria-label="Event type"></select><select id="acAgent" aria-label="Agent"></select><select id="acDept" aria-label="Department"></select><select id="acProj" aria-label="Project"></select><select id="acStatus" aria-label="Status"><option value="">Any status</option><option value="working">Running</option><option value="done">Completed</option><option value="failed">Failed</option><option value="stopped">Cancelled</option></select>
+          <button class="ghost sm" id="acReset">Reset</button>
+        </div>
+        <div class="feed2" id="acFeed"></div>
+      </div>
+      <div class="ac-pane" id="acOtherPane" hidden></div>
+      <div class="ac-pane" id="acExecPane" hidden>
       <div class="empty" id="emptyState">
         <div class="big">Your team is ready</div>
         Describe an idea, pick a team size and press Run. Each agent appears here as it starts, nested under whoever handed it the work.
       </div>
       <div id="tree"></div>
+      </div>
     </section>
     <section class="view" id="filesView" role="tabpanel" hidden>
       <div class="ops-head pg-head"><div><h2>Files</h2><div class="hint">Everything the team saved in the project folder. View, edit or download it all as a zip.</div></div><span class="spacer"></span></div>
@@ -1359,7 +1435,7 @@ header { min-width: 0 } header .pill { max-width: 220px; overflow: hidden; text-
 <div class="atip" id="atip" role="tooltip" hidden></div>
 <div class="adrawer" id="tdrawer" role="complementary" aria-label="Task details" hidden>
   <div class="ad-head"><div class="ad-av" id="tdAv"></div><div class="ad-who"><b id="tdTitle"></b><small id="tdSub"></small></div><span id="tdChip"></span><button class="ad-x" id="tdClose" aria-label="Close">×</button></div>
-  <div class="ad-tabs" role="tablist" id="tdTabs"><button role="tab" data-t="overview">Overview</button><button role="tab" data-t="timeline">Timeline</button><button role="tab" data-t="delegation">Delegation</button><button role="tab" data-t="traces">Traces</button><button role="tab" data-t="result">Result</button></div>
+  <div class="ad-tabs" role="tablist" id="tdTabs"><button role="tab" data-t="overview">Overview</button><button role="tab" data-t="timeline">Timeline</button><button role="tab" data-t="delegation">Delegation</button><button role="tab" data-t="traces">Traces</button><button role="tab" data-t="log">Log</button><button role="tab" data-t="result">Result</button></div>
   <div class="ad-body" id="tdBody"></div>
   <div class="ad-foot" id="tdFoot"></div>
 </div>
@@ -1482,6 +1558,7 @@ function showTab(id, force) {
   if (id === "workflowView") { wfIntro = true; $("wfKpis").dataset.built = ""; renderWorkflow(); refreshMcpStatus(); requestAnimationFrame(() => $("wzFit").click()); }  // the whole map in view
   if (id === "settingsView") loadSettings();
   if (id === "projectsView") refreshProjects();
+  if (id === "activity") { acIntro = true; acSeen = null; acSig = ""; $("acKpis").dataset.built = ""; renderActivity(); }
   if (id === "financeView") { $("finKpis").dataset.built = ""; renderFinance(); }
   if (id === "overview") { $("kpis").dataset.built = $("orgKpis").dataset.built = ""; ovOrgSig = actSig = deptSig = ""; renderOverview(); }  // the entrance each time you open it
 }
@@ -2257,6 +2334,217 @@ async function renderFinance() {
   else kb.replaceChildren(...keys.map(k => { const r = el("div", "fkey"); r.innerHTML = `<div><b>${esc(k.label || k.slot)}</b><small>${esc(k.prov)} · ${esc(k.slot)}</small></div>
     <div><b>${fmtTok(k.usage?.today || 0)}</b><small>tokens today</small></div><div><b>${k.usage?.today_calls || 0}</b><small>calls today</small></div><div><b>${fmtTok(k.usage?.total || 0)}</b><small>all time</small></div>`; return r; }));
 }
+
+// ---------- Activity & Observability Center ----------
+let acView = "feed", acShow = 80, acSeen = null, acIntro = true, acIntroAt = -1e9, acSig = "", dOpen = {}, acPrevKpi = {};
+const EVT = {  // event kinds the feed shows: label, colour, icon
+  started: ["Task started", "var(--primary)", "▶"], delegated: ["Delegated", "var(--accent)", "↳"], completed: ["Completed", "var(--ok)", "✓"], failed: ["Failed", "var(--bad)", "✕"],
+  model: ["Model chosen", "#a78bfa", "◆"], skill: ["Skill opened", "var(--warn)", "✦"], mcp: ["MCP call", "var(--accent2)", "⌁"], file: ["File saved", "#60a5fa", "▣"], hired: ["Hired", "var(--warn)", "★"],
+  approval: ["Approval requested", "var(--warn)", "!"], decision: ["Your decision", "var(--accent)", "↺"], final: ["Delivered", "var(--ok)", "✓"], run: ["Run", "var(--mute)", "●"] };
+function setConn(st) {
+  connState = st; const c = $("acConn"); if (!c) return;
+  c.className = "conn " + st; c.querySelector("span").textContent = { live: "Live", replay: "History", loading: "Loading…", reconnecting: "Reconnecting…", stale: "No updates for 40 s", lost: "Connection lost", idle: currentRun ? "Not running" : "Idle" }[st] || st;
+}
+function logEvent(ev) {
+  const ts = tsMs(ev), T = ev.id != null ? taskById(ev.id) : ev.agent_id != null ? taskById(ev.agent_id) : null;
+  if (ev.type === "tokens") { tokLog.push({ ts, task: ev.id, model: ev.model, input: ev.input || 0, output: ev.output || 0 }); evCount++; return; }
+  if (["ping", "status", "tracking", "memory", "task_output"].includes(ev.type)) return;
+  evCount++;
+  const base = { seq: ev.seq, ts, task: T ? T.id : null, agent: T ? T.agent : ev.agent || ev.name || "", dept: T ? T.department : "", by: T ? T.by : "" };
+  let e = null;
+  if (ev.type === "start") { const k = ev.parent != null ? "delegated" : "started"; e = { kind: k, title: ev.parent != null ? `${base.by} → ${ev.agent}: ${(ev.text || "").split("\n")[0]}` : `${ev.agent}: ${(ev.text || "").split("\n")[0]}` }; }
+  else if (ev.type === "done") e = { kind: ev.error ? "failed" : "completed", title: `${base.agent} ${ev.error ? "failed" : "finished"}: ${T ? T.text : ""}` };
+  else if (ev.type === "model") e = { kind: "model", title: `${base.agent} on ${short(ev.model)}${ev.effort ? " · " + ev.effort : ""}`, sub: ev.reason || "" };
+  else if (ev.type === "skill") e = { kind: "skill", title: `${base.agent} opened ${ev.skill}` };
+  else if (ev.type === "mcp") { if (ev.phase === "done" && ev.ok !== false) return; e = { kind: "mcp", title: `${base.agent} · ${ev.server} ${ev.tool}${ev.phase === "done" ? " failed" : ""}` }; }
+  else if (ev.type === "file") { fileLog.push({ ts, path: ev.path, chars: ev.chars, task: base.task, agent: base.agent }); e = { kind: "file", title: `${base.agent || "An agent"} saved ${ev.path}` }; }
+  else if (ev.type === "hired") e = { kind: "hired", title: `${ev.hired_by || "HR"} hired ${ev.name} (${ev.role}) for ${ev.manager}`, agent: ev.name };
+  else if (ev.type === "approval") e = { kind: "approval", title: `Round ${ev.round} sent for your approval` };
+  else if (ev.type === "decision") e = { kind: "decision", title: ev.approved ? "You approved the result" : "You requested changes", sub: ev.feedback || "" };
+  else if (ev.type === "final") e = { kind: "final", title: "Result delivered" };
+  else if (["error", "stopped", "interrupted", "resumed"].includes(ev.type)) e = { kind: ev.type === "error" ? "failed" : "run", title: { error: "Run failed", stopped: "Run stopped", interrupted: "Run interrupted", resumed: "Run resumed" }[ev.type], sub: ev.text || "" };
+  if (!e) return;
+  const [label, c] = EVT[e.kind]; evLog.push({ ...base, ...e, type: ev.type, label, c, agent: e.agent || base.agent });
+}
+const acRangeOk = ts => { const r = +$("acRange").value; return !r || Date.now() - ts <= r; };
+function acRefill() {
+  opsFill("acType", "All events", new Set(evLog.map(e => e.label))); opsFill("acAgent", "All agents", new Set(evLog.map(e => e.agent).filter(Boolean)));
+  opsFill("acDept", "All departments", new Set(evLog.map(e => e.dept).filter(Boolean))); opsFill("acProj", "All projects", new Set([tkProject()]));
+}
+function renderActivity() {
+  const view = $("activity"); if (view.hidden) return;
+  const now = performance.now();
+  if (acIntro) { acIntro = false; acIntroAt = now; setTimeout(() => view.classList.remove("intro"), 2200); }
+  view.classList.toggle("intro", now - acIntroAt < 2000); view.style.setProperty("--t0", `-${Math.round(now - acIntroAt)}ms`);
+  document.querySelectorAll("[data-av]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.av === acView)));
+  $("acFeedPane").hidden = acView !== "feed"; $("acExecPane").hidden = acView !== "exec"; $("acOtherPane").hidden = acView === "feed" || acView === "exec";
+  if (replaying) { $("acFeed").replaceChildren(el("div", "ops-state", "<b>Loading the run's events…</b>")); return; }
+  // KPIs
+  const inR = ts => acRangeOk(ts), T = tasks.filter(t => inR(t.t)), tk = tokLog.filter(x => inR(x.ts));
+  const cards = [["Total events", evLog.filter(e => inR(e.ts)).length + tk.length, "var(--primary)", '<path d="M3 12h4l3-8 4 16 3-8h4"/>', "everything recorded"],
+    ["Tasks started", T.length, "var(--accent2)", '<path d="M7 4l12 8-12 8z"/>', `${T.filter(t => t.status === "working").length} running`], ["Tasks completed", T.filter(t => t.status === "done").length, "var(--ok)", '<path d="M5 12l5 5 9-10"/>', ""],
+    ["Tasks failed", T.filter(t => t.status === "failed").length, "var(--bad)", '<path d="M6 6l12 12M18 6L6 18"/>', `${T.filter(t => t.status === "stopped").length} cancelled`], ["Active agents", new Set(T.filter(t => t.status === "working").map(t => t.agent)).size, "var(--accent)", '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', "working now"],
+    ["Delegations", T.filter(t => t.parent != null).length, "#a78bfa", '<path d="M12 4v6M6 20v-4h12v4M12 10v6"/>', "hand-offs"], ["Model calls", tk.length, "var(--warn)", '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>', ""],
+    ["Tokens", tk.reduce((a, x) => a + x.input + x.output, 0), "var(--warn)", '<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9 10h6M9 14h6"/>', `${fmtTok(tk.reduce((a, x) => a + x.input, 0))} in · ${fmtTok(tk.reduce((a, x) => a + x.output, 0))} out`]];
+  const kb = $("acKpis");
+  if (kb.dataset.built !== "1") { kb.replaceChildren(...cards.map(([l, , c, ic], i) => { const d = el("div", "kpi"); d.style.setProperty("--c", c); d.style.setProperty("--i", i); d.innerHTML = `<div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></div><div><div class="v">0</div><div class="l">${l}</div><div class="s"></div></div>`; return d; })); kb.dataset.built = "1"; }
+  cards.forEach(([l, v, , , sub], i) => { const d = kb.children[i]; if (acPrevKpi[i] != null && v > acPrevKpi[i] && !reduced()) { d.classList.remove("bump"); void d.offsetWidth; d.classList.add("bump"); } acPrevKpi[i] = v;
+    countTo(d.querySelector(".v"), "ac" + i, v, i === 7 ? fmtTok : String); d.querySelector(".s").textContent = sub; d.classList.toggle("hot", i === 4 && v > 0); });
+  renderAcTop(T);
+  if (acView === "feed") renderFeed(); else if (acView === "deleg") renderDeleg(); else if (acView === "model") renderModelUse(); else if (acView === "files") renderDeliverables(); else if (acView === "errors") renderErrors();
+}
+function renderAcTop(T) {
+  const sig = [evLog.length, tokLog.length, T.length, $("acRange").value, T.filter(t => t.status !== "working").length].join("|");
+  if (sig === acSig) return; acSig = sig;
+  const box = $("acTrend"), all = [...evLog.filter(e => acRangeOk(e.ts)).map(e => e.ts), ...tokLog.filter(x => acRangeOk(x.ts)).map(x => x.ts)];
+  if (!all.length) box.replaceChildren(el("div", "ov-empty", "Events appear here as the run goes."));
+  else {
+    const floor = tasks.length ? Math.min(...tasks.map(t => t.t)) : -Infinity;  // one event with a wrong clock can't stretch the chart
+    const t0 = Math.max(Math.min(...all), floor), t1 = Math.max(...all, runActive ? Date.now() : 0), N = 16, span = Math.max(1, t1 - t0), E = Array(N).fill(0), S = Array(N).fill(0), bk = ms => Math.min(N - 1, Math.max(0, Math.floor((ms - t0) / span * N)));
+    all.forEach(ts => E[bk(ts)]++); T.forEach(t => S[bk(t.t)]++);
+    const W = 700, H = 190, pad = 26, mE = Math.max(...E, 1), mS = Math.max(...S, 1), Xp = i => pad + i * (W - pad * 2) / (N - 1);
+    const path = (arr, m) => arr.map((v, i) => (i ? "L" : "M") + Xp(i).toFixed(1) + " " + (H - pad - v / m * (H - pad * 2)).toFixed(1)).join(" ");
+    const len = (arr, m) => { let L = 0; for (let i = 1; i < N; i++) L += Math.hypot(Xp(i) - Xp(i - 1), (arr[i] - arr[i - 1]) / m * (H - pad * 2)); return L.toFixed(0); };
+    const pk = E.indexOf(mE), lab = ms => span > 2 * 864e5 ? new Date(ms).toLocaleDateString([], { month: "short", day: "numeric" }) : clock(ms);
+    box.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Events and tasks over time">
+      <defs><linearGradient id="agA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent2)" stop-opacity=".35"/><stop offset="1" stop-color="var(--accent2)" stop-opacity="0"/></linearGradient></defs>
+      <g class="grid">${[0, .5, 1].map(f => `<line x1="${pad}" x2="${W - pad}" y1="${H - pad - f * (H - pad * 2)}" y2="${H - pad - f * (H - pad * 2)}"/><text x="2" y="${H - pad - f * (H - pad * 2) + 4}">${Math.round(mE * f)}</text>`).join("")}</g>
+      <path class="area" style="fill:url(#agA)" d="${path(E, mE)} L${Xp(N - 1)} ${H - pad} L${Xp(0)} ${H - pad} Z"/>
+      <path class="l2" style="stroke:var(--accent2);--len:${len(E, mE)};filter:drop-shadow(0 0 6px var(--accent2))" d="${path(E, mE)}"/><path class="l2" style="stroke:var(--accent);--len:${len(S, mS)};--dl:.25s;opacity:.85" d="${path(S, mS)}"/>
+      ${E.map((v, i) => `<circle class="pt${i === pk ? " last" : ""}" cx="${Xp(i)}" cy="${H - pad - v / mE * (H - pad * 2)}" r="${i === pk ? 4.5 : 3}" style="--k:${i}"><title>${v} events</title></circle>`).join("")}
+      <text x="${Xp(pk)}" y="${Math.max(14, H - pad - (H - pad * 2) - 4)}" text-anchor="middle" style="fill:var(--ink);font-weight:700">${mE} events</text>
+      <text x="${pad}" y="${H - 6}">${esc(lab(t0))}</text><text x="${W - pad}" y="${H - 6}" text-anchor="end">${esc(runActive ? "now" : lab(t1))}</text></svg>`;
+  }
+  const fin = T.filter(t => t.status === "done" || t.status === "failed"), ok = fin.filter(t => t.status === "done").length, p = fin.length ? ok / fin.length : 0, R = 46, C = 2 * Math.PI * R;
+  $("acRing").innerHTML = `<div class="wi-ring"><svg viewBox="0 0 110 110"><circle class="bg" cx="55" cy="55" r="${R}"/><circle class="fg" cx="55" cy="55" r="${R}" style="--C:${C.toFixed(1)};animation:ringIn .9s var(--ease) both" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - p)).toFixed(1)}"/></svg>
+    <div class="pct">${fin.length ? (100 * p).toFixed(1) + "%" : "–"}</div><small>${fin.length ? `${ok} of ${fin.length} finished tasks` : "no finished tasks"}</small></div>`;
+}
+function acFiltered() {
+  const q = $("acQ").value.trim().toLowerCase(), ty = $("acType").value, ag = $("acAgent").value, dp = $("acDept").value, st = $("acStatus").value, pj = $("acProj").value;
+  if (pj && pj !== tkProject()) return [];
+  return evLog.filter(e => acRangeOk(e.ts) && (!ty || e.label === ty) && (!ag || e.agent === ag) && (!dp || e.dept === dp) && (!st || (e.task != null && taskById(e.task)?.status === st)) &&
+    (!q || (e.title + " " + (e.sub || "") + " " + e.agent).toLowerCase().includes(q)));
+}
+function renderFeed() {
+  acRefill();
+  const box = $("acFeed"), list = acFiltered(), shown = list.slice(-acShow).reverse(), first = acSeen === null; acSeen = acSeen || new Set();
+  const proj = tkProject(), out = [];
+  if (!list.length) { box.replaceChildren(el("div", "ops-state", evLog.length ? "<b>No events match</b>Change the search or filters." : currentRun ? "<b>No events yet</b>" : "<b>No run open</b>Open a run from Runs, or create an AI workforce.")); return; }
+  shown.forEach((e, k) => {
+    const T = e.task != null ? taskById(e.task) : null, r = el("div", "fe2" + (T && T.status === "working" && (e.kind === "started" || e.kind === "delegated") ? " live-ev" : ""));
+    r.style.setProperty("--c", e.c); r.style.setProperty("--k", Math.min(k, 40));
+    if (!first && !acSeen.has(e.seq ?? e.ts + e.title)) r.classList.add("new"); acSeen.add(e.seq ?? e.ts + e.title);
+    const stNow = T ? ({ working: ["Running", "var(--accent2)"], done: ["Completed", "var(--ok)"], failed: ["Failed", "var(--bad)"], stopped: ["Cancelled", "var(--warn)"] }[T.status] || [T.status, "var(--mute)"]) : [e.label, e.c];
+    const meta = [T ? `${T.agent} · ${T.role || ""}` : e.agent, T && T.department, T && T.by && T.by !== "You" ? `from ${T.by}` : "", proj !== "—" ? proj : "", T && T.model ? short(T.model) : ""].filter(Boolean).join(" · ");
+    r.innerHTML = `<div class="ic2">${EVT[e.kind][2]}</div><div><b title="${esc(e.title)}">${esc(e.title)}</b><small title="${esc(e.sub || meta)}">${esc(e.label)}${meta ? " · " + esc(meta) : ""}${e.sub ? " · " + esc(e.sub.slice(0, 140)) : ""}</small></div>
+      <span class="badge2" style="--c:${stNow[1]}">${esc(stNow[0])}</span><div class="when">${esc(ago(e.ts / 1000))}<small>${clock(e.ts)}</small></div>`;
+    r.tabIndex = 0; r.onclick = () => T ? openTask(T.id) : e.kind === "approval" || e.kind === "final" ? showTab("summary", true) : e.kind === "hired" ? openAgent(e.agent) : null;
+    r.onkeydown = ev => { if (ev.key === "Enter") r.click(); };
+    out.push(r);
+  });
+  if (list.length > shown.length) { const m = el("button", "ghost feed-more", `Show older events (${list.length - shown.length} more)`); m.onclick = () => { acShow += 150; renderFeed(); }; out.push(m); }
+  box.replaceChildren(...out);
+}
+function renderDeleg() {
+  const box = $("acOtherPane"), edges = new Map(), roots = new Map();
+  for (const t of tasks) { const p = t.parent != null ? taskById(t.parent) : null;
+    if (!p) roots.set(t.agent, (roots.get(t.agent) || 0) + 1); else { const m = edges.get(p.agent) || new Map(); m.set(t.agent, (m.get(t.agent) || 0) + 1); edges.set(p.agent, m); } }
+  if (!tasks.length) { box.replaceChildren(el("div", "ops-state", "<b>No delegation yet</b>Hand-offs appear here as the CEAO hands out work.")); return; }
+  const tree = el("div", "dtree"); tree.append(el("div", "hint", "Who handed work to whom in this run, with how many tasks. Click to unfold, Inspect for the agent's details."));
+  const node = (name, n, d, path) => {
+    const st = state(name), kids = [...(edges.get(name) || new Map())].filter(([k]) => !path.has(k)).sort((a, b) => b[1] - a[1]);
+    const wrap = el("div"), key = [...path, name].join(">"), open = dOpen[key] ?? d < 2;
+    const nd = el("div", "dnode" + (["working", "waiting"].includes(st.s) ? " running" : "")); nd.style.setProperty("--c", color(personNode(name).department)); nd.style.setProperty("--d", Math.min(d, 6));
+    nd.innerHTML = `<span class="car">${kids.length ? (open ? "▾" : "▸") : ""}</span><div class="av">${esc(initials(name))}</div><div><b>${esc(name)}</b><br><small>${esc(personNode(name).role || "")}</small></div><span class="cnt">${n} task${n === 1 ? "" : "s"}${kids.length ? ` · ${kids.length} report${kids.length === 1 ? "" : "s"}` : ""}</span>`;
+    nd.append(chip({ ...st, n: 0 })); const ins = el("button", "insp", "Inspect"); ins.onclick = ev => { ev.stopPropagation(); openAgent(name); }; nd.append(ins);
+    nd.onclick = () => { if (!kids.length) return openAgent(name); dOpen[key] = !open; renderDeleg(); };
+    wrap.append(nd);
+    if (open && kids.length) { const kb = el("div", "dkids"); kids.slice(0, 40).forEach(([k, c]) => { const child = node(k, c, d + 1, new Set([...path, name])); if (["working", "waiting"].includes(state(k).s)) child.classList.add("flow"); kb.append(child); });
+      if (kids.length > 40) kb.append(el("div", "hint", `+ ${kids.length - 40} more`)); wrap.append(kb); }
+    return wrap;
+  };
+  const you = el("div"), yn = el("div", "dnode"); yn.style.setProperty("--c", "#f59e0b"); yn.innerHTML = `<span class="car">▾</span><div class="av">♛</div><div><b>You</b><br><small>Human owner</small></div><span class="cnt">${[...roots.values()].reduce((a, b) => a + b, 0)} rounds and tasks</span>`;
+  you.append(yn); const kb = el("div", "dkids"); [...roots].sort((a, b) => b[1] - a[1]).forEach(([k, c]) => kb.append(node(k, c, 1, new Set()))); you.append(kb); tree.append(you);
+  box.replaceChildren(tree);
+}
+const provOfModel = m => { for (const [k, p] of Object.entries(CFG.providers || {})) if ((p.models || []).includes(m)) return p.label || k; return (m || "").includes("/") ? m.split("/")[0] : "—"; };
+function renderModelUse() {
+  const box = $("acOtherPane"), tk = tokLog.filter(x => acRangeOk(x.ts));
+  if (!tk.length) { box.replaceChildren(el("div", "ops-state", "<b>No model calls recorded</b>They appear as agents call their models.")); return; }
+  const by = new Map(); tk.forEach(x => { const m = by.get(x.model) || { calls: 0, inp: 0, out: 0 }; m.calls++; m.inp += x.input; m.out += x.output; by.set(x.model, m); });
+  const rows = [...by].sort((a, b) => (b[1].inp + b[1].out) - (a[1].inp + a[1].out)), total = rows.reduce((a, [, m]) => a + m.inp + m.out, 0), cols = ["var(--accent2)", "var(--primary)", "var(--accent)", "var(--warn)", "var(--ok)", "#f472b6"];
+  // time between a task's model calls: the closest thing to latency the events carry
+  const gaps = []; const byTask = new Map(); tk.forEach(x => { if (!byTask.has(x.task)) byTask.set(x.task, []); byTask.get(x.task).push(x.ts); });
+  byTask.forEach((ts, id) => { const t = taskById(id); const all = [t ? t.t : ts[0], ...ts].sort((a, b) => a - b); for (let i = 1; i < all.length; i++) gaps.push(all[i] - all[i - 1]); });
+  gaps.sort((a, b) => a - b); const med = gaps.length ? gaps[Math.floor(gaps.length / 2)] : 0;
+  const provErr = tasks.filter(t => t.status === "failed" && /BadRequest|RateLimit|Timeout|APIError|ServiceUnavailable|InternalServer|litellm|overloaded|DEGRADED/i.test(t.answer || "")).length;
+  const R = 70, C = 2 * Math.PI * R; let off = 0;
+  const segs = rows.map(([m, v], i) => { const len = (v.inp + v.out) / total * C, sg = { m, c: cols[i % cols.length], len, off }; off += len; return sg; });
+  const g = el("div", "mu");
+  g.innerHTML = `<div class="panel mu-donut"><div class="ph" style="width:100%"><b>Tokens by model</b></div><svg viewBox="0 0 200 200" role="img" aria-label="Tokens by model"><circle cx="100" cy="100" r="${R}" stroke="var(--panel2)"/>
+      ${segs.map(sg => `<circle cx="100" cy="100" r="${R}" stroke="${sg.c}" stroke-dasharray="0 ${C}" stroke-dashoffset="${-sg.off}" data-len="${Math.max(0, sg.len - 2)}" data-c="${C}"/>`).join("")}
+      <text class="tot" x="100" y="104">${fmtTok(total)}</text><text class="tl3" x="100" y="124">tokens</text></svg>
+      <div class="legend" style="width:100%">${segs.map((sg, k) => `<div style="--c:${sg.c};--k:${k}"><i></i><span>${esc(short(sg.m))}</span><b>${Math.round(100 * sg.len / C)}%</b></div>`).join("")}</div></div>
+    <div class="panel"><div class="ph"><b>Token consumption over time</b></div><div id="muTrend"></div></div>
+    <div class="mu-k wide"><div><b>${tk.length}</b><small>model calls</small></div><div><b>${med ? dur(med) : "–"}</b><small>median time between a task's calls (includes tool time; no per-call latency is recorded)</small></div><div><b>${provErr}</b><small>tasks failed on a provider error</small></div><div><b>not reported</b><small>model costs: the providers send no prices</small></div></div>
+    <div class="panel wide"><div class="ph"><b>By model</b></div><div class="awrap"><table class="otable"><thead><tr><th>Model</th><th>Provider</th><th class="num">Calls</th><th class="num">Input tokens</th><th class="num">Output tokens</th><th class="num">Total</th><th class="num">Per call</th></tr></thead><tbody>
+      ${rows.map(([m, v], i) => `<tr><td><span class="mdl" style="border-color:${cols[i % cols.length]}">${esc(short(m))}</span></td><td class="sub">${esc(provOfModel(m))}</td><td class="num">${v.calls}</td><td class="num">${fmtTok(v.inp)}</td><td class="num">${fmtTok(v.out)}</td><td class="num">${fmtTok(v.inp + v.out)}</td><td class="num">${fmtTok(Math.round((v.inp + v.out) / v.calls))}</td></tr>`).join("")}</tbody></table></div></div>`;
+  box.replaceChildren(g);
+  requestAnimationFrame(() => requestAnimationFrame(() => g.querySelectorAll("circle[data-len]").forEach(c => c.setAttribute("stroke-dasharray", `${c.dataset.len} ${c.dataset.c}`))));
+  const t0 = Math.min(...tk.map(x => x.ts)), t1 = Math.max(...tk.map(x => x.ts)), N = 16, span = Math.max(1, t1 - t0), B = Array(N).fill(0); tk.forEach(x => B[Math.min(N - 1, Math.floor((x.ts - t0) / span * N))] += x.input + x.output);
+  const W = 600, H = 200, pad = 26, mx = Math.max(...B, 1), Xp = i => pad + i * (W - pad * 2) / (N - 1), Yp = v => H - pad - v / mx * (H - pad * 2);
+  const d = B.map((v, i) => (i ? "L" : "M") + Xp(i).toFixed(1) + " " + Yp(v).toFixed(1)).join(" "); let L = 0; for (let i = 1; i < N; i++) L += Math.hypot(Xp(i) - Xp(i - 1), Yp(B[i]) - Yp(B[i - 1]));
+  const lab = ms => span > 2 * 864e5 ? new Date(ms).toLocaleDateString([], { month: "short", day: "numeric" }) : clock(ms);
+  $("muTrend").innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Tokens over time"><g class="grid">${[0, .5, 1].map(f => `<line x1="${pad}" x2="${W - pad}" y1="${Yp(mx * f)}" y2="${Yp(mx * f)}"/><text x="2" y="${Yp(mx * f) + 4}">${fmtTok(Math.round(mx * f))}</text>`).join("")}</g>
+    <path class="l2" style="stroke:var(--accent2);--len:${L.toFixed(0)};filter:drop-shadow(0 0 6px var(--accent2))" d="${d}"/>${B.map((v, i) => `<circle class="pt" cx="${Xp(i)}" cy="${Yp(v)}" r="3" style="--k:${i}"/>`).join("")}
+    <text x="${pad}" y="${H - 6}">${esc(lab(t0))}</text><text x="${W - pad}" y="${H - 6}" text-anchor="end">${esc(lab(t1))}</text></svg>`;
+}
+const EXT = { pdf: "#ef4444", md: "#60a5fa", py: "#facc15", ts: "#3b82f6", tsx: "#3b82f6", js: "#eab308", json: "#a78bfa", yml: "#f472b6", yaml: "#f472b6", rs: "#fb923c", toml: "#fb923c", csv: "#22c55e", xlsx: "#22c55e", docx: "#2563eb", html: "#f97316", css: "#06b6d4", sql: "#14b8a6", png: "#ec4899", svg: "#ec4899", txt: "#94a3b8", sh: "#84cc16" };
+function renderDeliverables() {
+  const box = $("acOtherPane"), latest = new Map(); fileLog.filter(f => acRangeOk(f.ts)).forEach(f => latest.set(f.path, f));
+  const list = [...latest.values()].sort((a, b) => b.ts - a.ts);
+  if (!list.length) { box.replaceChildren(el("div", "ops-state", fileSet.size ? `<b>${fileSet.size} files in the project</b>None saved in this time range. Open Files for all of them.` : "<b>No files yet</b>Files the agents save appear here, linked to the task that made them.")); return; }
+  const g = el("div", "dlv");
+  list.slice(0, 300).forEach((f, k) => { const ext = (f.path.split(".").pop() || "").toLowerCase(), T = f.task != null ? taskById(f.task) : null, c = EXT[ext] || "var(--primary)";
+    const d = el("div", "dcard"); d.style.setProperty("--c", c); d.style.setProperty("--k", Math.min(k, 30));
+    d.innerHTML = `<div class="fi2">${esc(ext.slice(0, 4).toUpperCase() || "FILE")}</div><b title="${esc(f.path)}">${esc(f.path.split("/").pop())}</b><small title="${esc(f.path)}">${esc(f.path)}</small>
+      <small>${f.chars != null ? `${(f.chars / 1024).toFixed(1)} K chars · ` : ""}${esc(ago(f.ts / 1000))}</small><small>by ${esc(f.agent || "an agent")}${T ? " · " + esc((T.text || "").slice(0, 40)) : ""}</small>`;
+    const row = el("div", "row"), pv = el("button", "ghost", "Preview"), dl = el("button", "ghost", "Download"), tk2 = el("button", "ghost", "Task");
+    pv.onclick = () => openFile(f.path);
+    dl.onclick = async () => { try { const r = await fetch(`/file?${q(f.path)}`); if (!r.ok) throw new Error(await r.text()); download(f.path.split("/").pop(), await r.text(), "text/plain"); } catch (e) { toast("var(--bad)", "✕", "Couldn't download", String(e.message || e)); } };
+    tk2.onclick = () => T && openTask(T.id); tk2.disabled = !T; row.append(pv, dl, tk2); d.append(row); g.append(d); });
+  box.replaceChildren(el("div", "tk-note", `${list.length} file${list.length === 1 ? "" : "s"} saved in this run${list.length > 300 ? " (the latest 300 shown)" : ""}, newest first. Each links to the task that wrote it.`), g);
+}
+function renderErrors() {
+  const box = $("acOtherPane"), failed = tasks.filter(t => t.status === "failed" && acRangeOk(t.end || t.t)).sort((a, b) => (b.end || b.t) - (a.end || a.t));
+  const runErr = evLog.filter(e => e.type === "error" && acRangeOk(e.ts)), mcpBad = [...mcpCalls.values()].filter(m => m.ok === false && acRangeOk(m.start));
+  const g = el("div", "errs"), left = el("div"), right = el("div");
+  left.append(el("div", "ph", `<b>Errors</b><span class="spacer"></span><span class="hint">${failed.length} failed task${failed.length === 1 ? "" : "s"} · ${runErr.length} run error${runErr.length === 1 ? "" : "s"} · ${mcpBad.length} failed MCP call${mcpBad.length === 1 ? "" : "s"}</span>`));
+  const meta = runsList.find(r => r.id === currentRun);
+  if (meta && meta.status === "failed" && !runActive) { const b = el("button", "run-btn sm", "↻ Retry failed run"); b.title = "Continues from the last checkpoint, retrying the step that failed"; b.onclick = () => resume(currentRun); left.append(b); }
+  runErr.slice(-5).reverse().forEach((e, k) => { const it = el("div", "err-item"); it.style.setProperty("--k", k); it.innerHTML = `<div class="ei">!</div><div class="tx"><b>${esc(e.title)}</b><small class="hint"> · ${esc(ago(e.ts / 1000))}</small><pre>${esc((e.sub || "").slice(0, 600))}</pre></div>`; left.append(it); });
+  failed.slice(0, 60).forEach((t, k) => { const retried = tasks.some(x => x !== t && x.agent === t.agent && x.text === t.text && x.t > t.t);
+    const it = el("div", "err-item"); it.style.setProperty("--k", Math.min(k, 20));
+    it.innerHTML = `<div class="ei">✕</div><div class="tx"><b>${esc(t.agent)}: ${esc(t.text || "")}</b><small class="hint"> · ${esc(ago((t.end || t.t) / 1000))}${t.escalated ? " · was moved to a stronger model" : ""}${retried ? " · tried again later" : ""}</small><pre>${esc((t.answer || "No error text recorded.").slice(0, 600))}</pre></div>`;
+    it.onclick = () => openTask(t.id); left.append(it); });
+  mcpBad.slice(-10).reverse().forEach(m => { const T = taskById(m.id); const it = el("div", "err-item"); it.innerHTML = `<div class="ei">⌁</div><div class="tx"><b>MCP ${esc(m.server)} · ${esc(m.tool)} failed</b><small class="hint"> · ${esc(T ? T.agent : "")} · ${esc(ago(m.start / 1000))}</small></div>`; if (T) it.onclick = () => openTask(T.id); left.append(it); });
+  if (!failed.length && !runErr.length && !mcpBad.length) left.append(el("div", "ops-state", "<b>No errors</b>Nothing failed in this time range."));
+  // trend
+  const pts = [...failed.map(t => t.end || t.t), ...runErr.map(e => e.ts), ...mcpBad.map(m => m.start)];
+  const tp = el("div", "panel"); tp.append(el("div", "ph", "<b>Error trend</b>"));
+  if (pts.length) { const t0 = Math.min(...tasks.map(t => t.t)), t1 = Math.max(...pts, ...tasks.map(t => t.end || t.t)), N = 12, span = Math.max(1, t1 - t0), B = Array(N).fill(0); pts.forEach(ts => B[Math.min(N - 1, Math.max(0, Math.floor((ts - t0) / span * N)))]++);
+    const W = 360, H = 190, pad = 22, mx = Math.max(...B, 1), Xp = i => pad + i * (W - pad * 2) / (N - 1), Yp = v => H - pad - v / mx * (H - pad * 2), d = B.map((v, i) => (i ? "L" : "M") + Xp(i).toFixed(1) + " " + Yp(v).toFixed(1)).join(" ");
+    let L = 0; for (let i = 1; i < N; i++) L += Math.hypot(Xp(i) - Xp(i - 1), Yp(B[i]) - Yp(B[i - 1]));
+    tp.insertAdjacentHTML("beforeend", `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Errors over the run"><defs><linearGradient id="agE" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--bad)" stop-opacity=".4"/><stop offset="1" stop-color="var(--bad)" stop-opacity="0"/></linearGradient></defs>
+      <g class="grid">${[0, .5, 1].map(f => `<line x1="${pad}" x2="${W - pad}" y1="${Yp(mx * f)}" y2="${Yp(mx * f)}"/><text x="2" y="${Yp(mx * f) + 4}">${Math.round(mx * f)}</text>`).join("")}</g>
+      <path class="area" style="fill:url(#agE)" d="${d} L${Xp(N - 1)} ${H - pad} L${Xp(0)} ${H - pad} Z"/><path class="l2" style="stroke:var(--bad);--len:${L.toFixed(0)};filter:drop-shadow(0 0 6px var(--bad))" d="${d}"/></svg>`); }
+  else tp.append(el("div", "ov-empty", "No errors to chart."));
+  right.append(tp); g.append(left, right); box.replaceChildren(g);
+}
+document.querySelectorAll("[data-av]").forEach(b => b.onclick = () => { acView = b.dataset.av; acIntro = true; acSeen = null; renderActivity(); });
+["acQ", "acType", "acAgent", "acDept", "acProj", "acStatus"].forEach(i => $(i).addEventListener(i === "acQ" ? "input" : "change", () => { acShow = 80; renderActivity(); }));
+$("acRange").onchange = () => { acSig = ""; $("acKpis").dataset.built = ""; renderActivity(); };
+$("acReset").onclick = () => { ["acQ", "acType", "acAgent", "acDept", "acProj", "acStatus"].forEach(i => $(i).value = ""); acShow = 80; renderActivity(); };
 // view modes, zoom, fit, full screen, drag to pan
 document.querySelectorAll("#orgView .modes button").forEach(b => b.onclick = () => { orgMode = b.dataset.mode; localStorage.setItem("orgMode", orgMode); orgIntro = true; renderOrg(); });
 let orgZoom = +localStorage.getItem("orgZoom") || 1;
@@ -2743,6 +3031,14 @@ function renderTDrawer() {
     skillUse.filter(u => u.id === t.id).forEach(u => tl.append(li("var(--accent)", `Skill ${u.skill}`, clock(u.t))));
     [...mcpCalls.values()].filter(m => m.id === t.id).forEach(m => tl.append(li(m.ok === false ? "var(--bad)" : "var(--accent2)", `MCP ${m.server} · ${m.tool}`, `${clock(m.start)}${m.end ? " · " + dur(m.end - m.start) : " · running"}${m.ok === false ? " · failed" : ""}`)));
     if (!tl.childElementCount) tl.append(el("div", "hint", trackingTs ? "No skills or MCP tools used by this task." : "Tool use wasn't recorded for this run.")); tc.append(tl); out.append(tc);
+  } else if (tdTab === "log") {
+    const rows = evLog.filter(e => e.task === t.id || (e.type === "tokens" && e.task === t.id)), l = el("div", "ad-list");
+    const tk = tokLog.filter(x => x.task === t.id);
+    if (tk.length) out.append(el("div", "hint", `${tk.length} model call${tk.length === 1 ? "" : "s"} · ${fmtTok(tk.reduce((a, x) => a + x.input, 0))} in · ${fmtTok(tk.reduce((a, x) => a + x.output, 0))} out`));
+    [...rows, ...tk.map(x => ({ ts: x.ts, c: "var(--accent)", title: `Model call · ${short(x.model || "")}`, sub: `${fmtTok(x.input)} in · ${fmtTok(x.output)} out` }))].sort((a, b) => a.ts - b.ts)
+      .forEach(e => l.append(li(e.c, e.title, `${new Date(e.ts).toLocaleTimeString()}${e.sub ? " · " + e.sub : ""}`)));
+    if (!l.childElementCount) l.append(el("div", "hint", "No events recorded for this task."));
+    out.append(l);
   } else {
     const a = t.answer || (t.status === "working" ? "" : "No result text recorded.");
     if (!a) out.append(el("div", "hint", "Still working: the result appears here when the task finishes."));
@@ -2814,13 +3110,14 @@ function renderCounts() {
   $("tPending").textContent = working + (runStarted ? queued : 0) + (awaiting ? 1 : 0);
   $("tAgents").textContent = new Set(tasks.map(t => t.agent)).size;
 }
-function renderNow() { renderOverview(); renderOrg(); renderDrawer(); if (!$("tasksView").hidden) renderTasks(); if (!$("agentsView").hidden) renderAgents(); if (!$("workflowView").hidden) renderWorkflow(); renderCounts(); }
+function renderNow() { renderOverview(); renderOrg(); renderDrawer(); renderActivity(); if (!$("tasksView").hidden) renderTasks(); if (!$("agentsView").hidden) renderAgents(); if (!$("workflowView").hidden) renderWorkflow(); renderCounts(); }
 // A saved run replays thousands of events: draw once per frame, not once per event, or the page freezes.
 let renderQueued = false;
 // ---------- workflow: agents, skills and MCP servers, configured, used and in use now ----------
 let trackingTs = null, runSetup = null, runSetupMissing = false;  // runSetup: the team the open run uses (its saved copy of the team file)  // when the server started recording skill and MCP use for this run
 let skillUse = [], mcpCalls = new Map(), runFinal = false, revisions = 0, mcpStatus = [], wfAll = { skills: false };
-let approvals = [], decisions = [], resumes = 0;  // approval rounds, your decisions, and resumes, for the QA and approval panels
+let approvals = [], decisions = [], resumes = 0;
+let evLog = [], evCount = 0, tokLog = [], fileLog = [], lastSeq = 0, lastBeat = 0, connState = "idle", attachGen = 0;  // the Activity page's event log; stream bookkeeping  // approval rounds, your decisions, and resumes, for the QA and approval panels
 const QA_TASK = /^The team says this round's work is finished/;
 async function refreshMcpStatus() {
   try { mcpStatus = await (await fetch("/mcp")).json(); } catch { mcpStatus = []; }
@@ -2978,7 +3275,7 @@ function caughtUp() {
 function jumpTo(name, id) {
   const t = id ? taskById(id) : tasks.filter(x => x.agent === name).pop();
   if (!t || !cards[t.id]) return;
-  showTab("activity");
+  acView = "exec"; showTab("activity", true);
   const c = cards[t.id].card; c.classList.remove("collapsed"); c.scrollIntoView({ behavior: "smooth", block: "center" });
   c.classList.add("flash"); setTimeout(() => c.classList.remove("flash"), 1400);
 }
@@ -3115,7 +3412,7 @@ function resetView() {
   $("tree").replaceChildren(); for (const k in cards) delete cards[k];
   $("summaryBody").replaceChildren(); $("summaryEmpty").hidden = false; $("emptyState").hidden = false;
   tasks = []; pay = {}; hires = []; awaiting = null; runStarted = true; skillUse = []; mcpCalls = new Map(); runFinal = false; revisions = 0; trackingTs = null; runSetup = null; runSetupMissing = false; $("approvalBar").hidden = true; document.title = "Agentic C-Suite";
-  firstTs = lastTs = null; approvals = []; decisions = []; resumes = 0; feed = []; feedSeen = new Set(); $("kpis").dataset.built = $("orgKpis").dataset.built = ""; ovOrgSig = actSig = deptSig = "";
+  firstTs = lastTs = null; approvals = []; decisions = []; resumes = 0; feed = []; evLog = []; evCount = 0; tokLog = []; fileLog = []; lastSeq = 0; acSeen = null; feedSeen = new Set(); $("kpis").dataset.built = $("orgKpis").dataset.built = ""; ovOrgSig = actSig = deptSig = "";
 }
 function setRunning(on) {
   runActive = running = on; $("orgLive").hidden = $("ovLive").hidden = !on;
@@ -3131,6 +3428,8 @@ function failCard(text) {
   $("summaryBody").replaceChildren(c);
 }
 function handle(ev) {
+  lastBeat = Date.now();
+  if (ev.seq != null) { if (ev.seq <= lastSeq) return; lastSeq = ev.seq; }  // a reconnect may resend: each event counts once
   if (ev.type === "caught_up") return caughtUp();
   if (replaying) { clearTimeout(replayTimer); replayTimer = setTimeout(caughtUp, 1200); }  // a long pause also means caught up (servers without the marker)
   if (ev.type === "ping") return;
@@ -3174,7 +3473,7 @@ function handle(ev) {
     $("summaryBody").replaceChildren(); $("summaryEmpty").hidden = false;
     setStatus("Resumed", "run");
   }
-  feedFrom(ev); liveNotice(ev); tkNotify(ev);
+  feedFrom(ev); liveNotice(ev); tkNotify(ev); logEvent(ev);
 }
 async function attach(runId) {
   replaying = true; loadError = ""; agSeen = null; agPrev = new Map(); agSel.clear(); if (!$("agentsView").hidden) renderAgents(); $("org").classList.add("loading"); $("orgLoader").hidden = false; $("orgLoader").classList.remove("out"); loaderAt = performance.now();  // hold drawing until the saved history is in
@@ -3191,20 +3490,35 @@ async function attach(runId) {
     if (firstTs) $("sTime").textContent = fmtTime(((runActive ? Date.now() : lastTs) - firstTs) / 1000);
     if (!$("tasksView").hidden) renderTasks();
     if (!$("agentsView").hidden) renderAgents();
+    if (runActive && connState === "live" && Date.now() - lastBeat > 40000) setConn("stale");  // no event or ping for a while
+    else if (connState === "stale" && Date.now() - lastBeat < 40000) setConn("live");
   }, 1000);
-  try {
-    const r = await fetch(`/stream?run=${encodeURIComponent(runId)}&after=0`);
-    if (!r.ok) throw new Error(await r.text());
-    const reader = r.body.getReader(), dec = new TextDecoder(); let buf = "";
-    for (;;) {
-      const { value, done } = await reader.read(); if (done) break;
-      buf += dec.decode(value, { stream: true });
-      let i; while ((i = buf.indexOf("\n")) >= 0) {
-        const line = buf.slice(0, i); buf = buf.slice(i + 1);
-        if (line) handle(JSON.parse(line));
+  const gen = ++attachGen; let tries = 0, lastErr = null;
+  for (;;) {  // follow the stream; if it drops while the run is still active, reconnect from the last event seen
+    try {
+      setConn(lastSeq ? "reconnecting" : "loading");
+      const r = await fetch(`/stream?run=${encodeURIComponent(runId)}&after=${lastSeq}`);
+      if (!r.ok) throw new Error(await r.text());
+      const reader = r.body.getReader(), dec = new TextDecoder(); let buf = "";
+      setConn(live ? "live" : "replay"); lastErr = null;
+      for (;;) {
+        const { value, done } = await reader.read(); if (done) break;
+        if (gen !== attachGen) { reader.cancel(); return; }  // another run was opened: stop feeding this one
+        buf += dec.decode(value, { stream: true });
+        let i; while ((i = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, i); buf = buf.slice(i + 1);
+          if (line) { handle(JSON.parse(line)); tries = 0; }
+        }
       }
-    }
-  } catch (e) { loadError = String(e.message || e); failCard("**Lost the connection to the run.** " + String(e.message || e) + "\n\nThe run keeps going on the server; reload the page to follow it again."); }
+    } catch (e) { lastErr = e; }
+    if (gen !== attachGen) return;
+    let still = false; try { const st = await (await fetch("/runs", { cache: "no-store" })).json(); still = st.active === runId; } catch { still = !!lastErr; }
+    if (!still || tries >= 8) break;
+    tries++; setConn("reconnecting"); await new Promise(ok => setTimeout(ok, Math.min(15000, 800 * 2 ** tries)));
+    if (gen !== attachGen) return;
+  }
+  if (lastErr) { loadError = String(lastErr.message || lastErr); setConn("lost"); failCard("**Lost the connection to the run.** " + String(lastErr.message || lastErr) + "\n\nThe run keeps going on the server; reload the page to follow it again."); }
+  else setConn("idle");
   caughtUp(); clearInterval(timer);
   if (firstTs && lastTs) $("sTime").textContent = fmtTime((lastTs - firstTs) / 1000);
   setRunning(false); await refreshRuns(); loadFiles(); renderAll(); renderTasks(); refreshProjects();
