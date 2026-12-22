@@ -97,7 +97,16 @@ its panel, now with Memory (its saved conversation, from the new read-only `GET 
 task step by step: model choice, skills, MCP calls, hand-offs), Performance and History. **Assign task** writes a
 change request for that agent when a round waits for your approval, since work reaches agents through the CEAO.
 The idea, documents, project, team and model settings live in the collapsible **✦ Create AI Workforce** panel
-(top right); running a team works exactly as before. The menu on the left folds to icons with **Collapse**, and **☰ Setup** hides the
+(top right); running a team works exactly as before.
+
+**Workflows** is the command center for a run: the five stages (Starting, Team at work, QA check, Waiting for you,
+Done) with the current one glowing; ten cards (team size, working now, agents used, skills assigned, in use and used,
+MCP servers and calls, failed tasks, retries); an execution map drawn from the team's real structure (idea, CEAO, each
+executive with its team to unfold, specialists, QA, your approval, done) whose live connections carry moving comets;
+Run intelligence (duration, active agents, hiring, skill and MCP use, success rate, retries, tokens); a searchable,
+sortable delegation table; every QA check with its PASS or FAIL verdict and failed check ids; every approval round and
+change request, with Approve going through the same gate as the approval bar; and Pause, Resume, Retry failed and View
+traces. The full skills and MCP tables are one click below. The menu on the left folds to icons with **Collapse**, and **☰ Setup** hides the
 run setup column when you want the whole width; both are remembered. Motion is switched off if your system asks for
 reduced motion.
 

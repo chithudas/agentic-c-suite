@@ -829,8 +829,108 @@ aside .field:nth-of-type(2) { animation-delay: 40ms } aside .field:nth-of-type(3
 .tr-step i { width: 9px; height: 9px; border-radius: 50%; margin-top: 3px; background: var(--c) }
 .pf-mini { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px } .pf-mini div { padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel2) } .pf-mini b { display: block; font-size: 18px } .pf-mini small { color: var(--mute) }
 .ad-foot button:disabled { opacity: .5; cursor: not-allowed }
+
+/* ---------- Workflow Command Center ---------- */
+.wfc { --wfp: 0ms }
+.wf-done { display: flex; align-items: center; gap: 14px; padding: 14px 16px; margin-bottom: 14px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--ok) 55%, var(--line)); background: color-mix(in srgb, var(--ok) 9%, var(--panel)); box-shadow: 0 0 30px color-mix(in srgb, var(--ok) 15%, transparent); animation: rise .3s var(--ease) both }
+.wf-done .spacer { flex: 1 } .wf-check svg { width: 44px; height: 44px; filter: drop-shadow(0 0 10px var(--ok)) } .wf-check circle { fill: none; stroke: var(--ok); stroke-width: 3; stroke-dasharray: 150; stroke-dashoffset: 150; animation: draw .6s var(--ease) forwards }
+.wf-check path { fill: none; stroke: var(--ok); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: draw .35s .5s var(--ease) forwards }
+.wf-tl { list-style: none; margin: 0 0 16px; padding: 14px 18px; display: grid; grid-template-columns: repeat(5, 1fr); position: relative; border: 1px solid var(--line); border-radius: 16px; background: var(--panel) }
+.wf-tl::before, .wf-tl::after { content: ""; position: absolute; top: 31px; left: 10%; right: 10%; height: 3px; border-radius: 3px; background: var(--panel2) }
+.wf-tl::after { right: auto; width: calc(80% * var(--fill, 0)); background: linear-gradient(90deg, var(--ok), var(--primary), var(--accent)); box-shadow: 0 0 10px color-mix(in srgb, var(--primary) 60%, transparent); transition: width .6s var(--ease) }
+.wf-tl li { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center }
+.wf-tl .dot { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 14px; border: 2px solid var(--line); background: var(--bg2); color: var(--faint); transition: all .3s var(--ease) }
+.wf-tl .lbl { font-size: 13px; font-weight: 600; color: var(--mute) } .wf-tl small { font-size: 11px; color: var(--faint); min-height: 14px }
+.wf-tl li.past .dot { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 18%, var(--bg2)); color: var(--ok) } .wf-tl li.past .dot span { animation: popIn .3s var(--ease) both }
+.wf-tl li.now .dot { border-color: var(--primary); color: #fff; background: linear-gradient(135deg, var(--primary), var(--accent)); box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 60%, transparent); animation: tlPulse 1.6s ease-out infinite; animation-delay: var(--wfp) }
+.wf-tl li.now.warn .dot { background: linear-gradient(135deg, #f59e0b, #d97706); border-color: var(--warn); animation-name: tlPulseW }
+.wf-tl li.now .lbl, .wf-tl li.past .lbl { color: var(--ink) }
+@keyframes tlPulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 60%, transparent) } 100% { box-shadow: 0 0 0 12px transparent } }
+@keyframes tlPulseW { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--warn) 60%, transparent) } 100% { box-shadow: 0 0 0 12px transparent } }
+.wfk { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-top: 0 } .wfk .kpi { padding: 12px; gap: 10px; cursor: default } .wfk .kpi .ic { width: 34px; height: 34px; border-radius: 10px } .wfk .kpi .ic svg { width: 18px; height: 18px } .wfk .kpi .v { font-size: 22px } .wfk .kpi .l { font-size: 12px } .wfk .kpi .s { font-size: 11px }
+.wf-main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; margin-top: 14px }
+.wf-map { min-width: 0 } .wfg-wrap { overflow: auto; padding: 6px 2px 10px; cursor: grab } .wfg-wrap.panning { cursor: grabbing; user-select: none }
+.wfg { display: flex; align-items: center; gap: 0; width: max-content; padding: 10px 6px }
+.wfn { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 12px 10px; min-width: 112px; border-radius: 14px; border: 1px solid var(--line); background: linear-gradient(160deg, var(--panel2), var(--panel)); cursor: pointer; color: inherit; font: inherit; text-align: center; transition: transform .18s, border-color .2s, box-shadow .2s }
+.wfn:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--c) 55%, var(--line)) }
+.wfn .ni { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); box-shadow: 0 0 16px color-mix(in srgb, var(--c) 25%, transparent); position: relative }
+.wfn .ni svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.wfn b { font-size: 13px } .wfn small { font-size: 11px; color: var(--mute); max-width: 140px }
+.wfn .st { position: absolute; top: -7px; right: -7px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #fff; border: 2px solid var(--bg) }
+.wfn.done .st { background: var(--ok) } .wfn.done .st::before { content: "✓" } .wfn.failed .st { background: var(--bad) } .wfn.failed .st::before { content: "!" } .wfn.idle .st { display: none }
+.wfn.active { border-color: color-mix(in srgb, var(--c) 70%, var(--line)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent), 0 0 28px color-mix(in srgb, var(--c) 30%, transparent) }
+.wfn.active .st { background: var(--accent2); animation: stPulse 1.6s ease-out infinite; animation-delay: var(--wfp) } .wfn.active .st::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #fff }
+.wfn.wait.active { --c: var(--warn) } .wfn.wait.active .st { background: var(--warn) }
+.wfn.done .ni::after { content: ""; position: absolute; inset: -3px; border-radius: 14px; border: 2px solid var(--ok); opacity: 0; animation: doneRing .6s var(--ease) both }
+@keyframes stPulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent2) 70%, transparent) } 100% { box-shadow: 0 0 0 9px transparent } }
+@keyframes doneRing { from { opacity: 1; transform: scale(.8) } to { opacity: 0; transform: scale(1.35) } }
+.wfn .bar { width: 100%; height: 4px; border-radius: 3px; background: var(--panel2); overflow: hidden } .wfn .bar i { display: block; height: 100%; background: var(--ok); transition: width .5s var(--ease) }
+.wfn .flags { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap } .flag { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px } .flag.f { color: var(--bad); background: color-mix(in srgb, var(--bad) 15%, transparent) } .flag.r { color: var(--warn); background: color-mix(in srgb, var(--warn) 15%, transparent) }
+.wfe { position: relative; width: 46px; height: 2px; flex: none; background: var(--line) } .wfe::after { content: ""; position: absolute; right: -2px; top: -4px; border: 5px solid transparent; border-left: 7px solid var(--line); border-right: 0 }
+.wfe.done { background: color-mix(in srgb, var(--ok) 70%, var(--line)) } .wfe.done::after { border-left-color: color-mix(in srgb, var(--ok) 70%, var(--line)) }
+.wfe.on { background: linear-gradient(90deg, var(--accent2) 50%, transparent 0) 0 0 / 10px 2px repeat-x; box-shadow: 0 0 8px var(--accent2); animation: orgFlowX .8s linear infinite; animation-delay: var(--wfp) } .wfe.on::after { border-left-color: var(--accent2) }
+.wfx { display: flex; flex-direction: column; gap: 4px; padding: 8px; min-width: 230px; max-height: 360px; overflow: auto; border-radius: 14px; border: 1px solid var(--line); background: var(--panel) }
+.wfx.active { border-color: color-mix(in srgb, var(--primary) 55%, var(--line)); box-shadow: 0 0 24px color-mix(in srgb, var(--primary) 20%, transparent) }
+.wfx-h { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); padding: 2px 4px 4px }
+.wfx-row { display: grid; grid-template-columns: 10px 1fr auto 14px; gap: 8px; align-items: center; padding: 5px 6px; border-radius: 8px; cursor: pointer; font-size: 12.5px }
+.wfx-row:hover { background: var(--panel2) } .wfx-row i { width: 8px; height: 8px; border-radius: 50%; background: var(--faint) } .wfx-row.running i { background: var(--accent2); box-shadow: 0 0 8px var(--accent2); animation: stPulse 1.6s ease-out infinite; animation-delay: var(--wfp) }
+.wfx-row.done i { background: var(--ok) } .wfx-row.failed i { background: var(--bad) } .wfx-row.stopped i { background: var(--warn) }
+.wfx-row b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .wfx-row small { color: var(--faint); font-size: 11px; white-space: nowrap } .wfx-row .car { color: var(--faint); font-size: 10px; text-align: center }
+.wfx-sub { display: flex; flex-direction: column; gap: 2px; padding: 2px 0 6px 22px; border-left: 1px dashed var(--line); margin-left: 9px }
+.wfx-sub div { display: flex; align-items: center; gap: 7px; font-size: 12px; padding: 2px 4px; border-radius: 6px; cursor: pointer } .wfx-sub div:hover { background: var(--panel2) } .wfx-sub i { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); flex: none }
+.wfx-sub .running i { background: var(--accent2) } .wfx-sub .done i { background: var(--ok) } .wfx-sub .failed i { background: var(--bad) } .wfx-sub .stopped i { background: var(--warn) }
+.wf-intel { display: flex; flex-direction: column; gap: 10px } .wf-intel h3 { margin: 0; font-size: 15px }
+.wi-ring { text-align: center } .wi-ring svg { width: 110px; height: 110px; transform: rotate(-90deg) } .wi-ring circle { fill: none; stroke-width: 9; stroke-linecap: round } .wi-ring .bg { stroke: var(--panel2) } .wi-ring .fg { stroke: var(--ok); filter: drop-shadow(0 0 6px var(--ok)); transition: stroke-dashoffset .8s var(--ease) }
+.wi-ring .pct { margin-top: -72px; height: 56px; font-size: 22px; font-weight: 800 } .wi-ring small { color: var(--mute) }
+.wi-row { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13px } .wi-row span:first-child { color: var(--mute) } .wi-row b { text-align: right; font-variant-numeric: tabular-nums }
+.wi-bar { height: 5px; border-radius: 3px; background: var(--panel2); overflow: hidden; margin-top: 4px } .wi-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent2), var(--primary)); transition: width .6s var(--ease) }
+.wf-deleg { margin-top: 14px } .wd-bar { margin: 0 0 10px; padding: 0; border: 0; background: none } .wd-wrap { max-height: 520px }
+.otable .tg2 { white-space: nowrap; display: inline-block; margin: 1px 3px 1px 0; padding: 1px 7px; border-radius: 999px; font-size: 11px; border: 1px solid var(--line); color: var(--mute) } .otable .tg2.on { color: var(--ink); border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); background: color-mix(in srgb, var(--accent) 14%, transparent) }
+.otable .tg2.now { color: var(--ink); border-color: var(--accent2); background: color-mix(in srgb, var(--accent2) 16%, transparent) }
+.otable td.wrap { white-space: normal; min-width: 170px; max-width: 300px }
+.wf-qa { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px }
+.qa-round { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 8px; animation: rise .22s var(--ease) both } .qa-round summary { cursor: pointer; display: flex; align-items: center; gap: 8px; list-style: none } .qa-round summary::-webkit-details-marker { display: none }
+.qa-round summary .spacer { flex: 1 } .qa-round pre { white-space: pre-wrap; word-break: break-word; font-size: 12px; max-height: 260px; overflow: auto; margin: 8px 0 0; padding: 8px; border-radius: 8px; background: var(--bg2) }
+.ap-item { display: flex; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13px } .ap-item:first-of-type { border-top: 0 } .ap-item .ai { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: #fff; font-weight: 800; flex: none; background: var(--c) }
+.ap-item .tx { flex: 1; min-width: 0 } .ap-item .tx div { overflow: hidden; text-overflow: ellipsis } .ap-item small { color: var(--faint) }
+.ap-now { margin: 6px 0 10px; padding: 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--warn) 55%, var(--line)); background: color-mix(in srgb, var(--warn) 8%, var(--panel)); animation: rise .25s var(--ease) both }
+.ap-now .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px }
+.wf-more { margin-top: 14px } .wf-more summary { cursor: pointer; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap } .wf-more[open] summary { margin-bottom: 10px }
+.wf-actions { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 16px -4px 0; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 92%, transparent); backdrop-filter: blur(10px); box-shadow: 0 -10px 30px rgba(0,0,0,.25) }
+.wf-actions .spacer { flex: 1 } .wf-actions .run-btn { padding: 10px 16px } .wf-actions .run-btn:not(:disabled) { background: linear-gradient(135deg, #f59e0b, #ea580c); box-shadow: 0 6px 20px color-mix(in srgb, #f59e0b 35%, transparent) }
+.wf-actions button:disabled { opacity: .45; cursor: not-allowed }
+.wfc.intro .wf-tl li { animation: rise .25s var(--ease) both; animation-delay: calc(var(--t0, 0ms) + var(--i) * 70ms) }
+.wfc.intro .wfn, .wfc.intro .wfx { animation: drop .3s var(--ease) both; animation-delay: calc(var(--t0, 0ms) + .2s + var(--i) * 90ms) }
+.wfc.intro .wfe { transform-origin: left; animation: growX .25s var(--ease) both; animation-delay: calc(var(--t0, 0ms) + .3s + var(--i) * 90ms) }
+.wfc.intro .wfe.on { animation: growX .25s var(--ease) both, orgFlowX .8s linear infinite; animation-delay: calc(var(--t0, 0ms) + .3s + var(--i) * 90ms), var(--wfp) }
+
+/* ---------- workflow: more motion, all tied to real state ---------- */
+.wfe.on::before { content: ""; position: absolute; top: -3px; left: 0; width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px 3px var(--accent2), -10px 0 10px 1px color-mix(in srgb, var(--accent2) 50%, transparent);
+                  animation: comet 1.2s cubic-bezier(.45,0,.55,1) infinite; animation-delay: var(--wfp) }
+@keyframes comet { from { left: -4px; opacity: 0 } 15% { opacity: 1 } 85% { opacity: 1 } to { left: calc(100% - 4px); opacity: 0 } }
+.wfn.active .ni::before { content: ""; position: absolute; inset: -5px; border-radius: 15px; padding: 2px; background: conic-gradient(from 0deg, transparent 0 55%, var(--c) 80%, transparent 100%);
+                          -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: spin 1.6s linear infinite; animation-delay: var(--wfp) }
+.wfn.active .ni svg { animation: breathe 1.6s ease-in-out infinite; animation-delay: var(--wfp) }
+.wf-map { position: relative; overflow: hidden }
+.wf-map::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--primary) 9%, transparent) 50%, transparent 70%); background-size: 250% 100%; animation: sweep 6s linear infinite }
+.wfc:not(.live-run) .wf-map::before { display: none }
+@keyframes sweep { from { background-position: 150% 0 } to { background-position: -100% 0 } }
+.wf-tl::after { background-size: 200% 100%; animation: shine 2.4s linear infinite }
+.wf-tl li.now .dot::after { content: ""; position: absolute; width: 46px; height: 46px; border-radius: 50%; border: 2px dashed color-mix(in srgb, var(--primary) 70%, transparent); animation: spin 6s linear infinite }
+.wf-tl li.now.warn .dot::after { border-color: color-mix(in srgb, var(--warn) 70%, transparent) } .wf-tl .dot { position: relative }
+.wfx-sub { animation: unfold .22s var(--ease) both; transform-origin: top } @keyframes unfold { from { opacity: 0; transform: scaleY(.6) } to { opacity: 1; transform: none } }
+.wfc.intro .wfx-row { animation: slideIn .25s var(--ease) both; animation-delay: calc(var(--t0, 0ms) + .35s + var(--j, 0) * 45ms) }
+.ap-now { position: relative; animation: rise .25s var(--ease) both, apGlow 2s ease-in-out infinite; animation-delay: 0s, var(--wfp) }
+@keyframes apGlow { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--warn) 0%, transparent) } 50% { box-shadow: 0 0 26px 2px color-mix(in srgb, var(--warn) 30%, transparent) } }
+.wfc.intro .wi-ring .fg { animation: ringIn .9s var(--ease) both; animation-delay: calc(var(--t0, 0ms) + .3s) }
+.wfc.intro .wf-intel > * { animation: rise .25s var(--ease) both; animation-delay: calc(var(--t0, 0ms) + .25s + var(--k, 0) * 45ms) }
+.wfc.intro .ap-item, .wfc.intro .qa-round { animation: slideIn .25s var(--ease) both; animation-delay: calc(var(--t0, 0ms) + .4s + var(--k, 0) * 50ms) }
+.wfk .kpi.hot .ic { animation: breathe 1.6s ease-in-out infinite; animation-delay: var(--wfp) }
+.wf-actions .run-btn:not(:disabled) { animation: apGlow 2s ease-in-out infinite; animation-delay: var(--wfp) }
+@media (max-width: 1150px) { .wf-main, .wf-qa { grid-template-columns: minmax(0, 1fr) } }
+@media (max-width: 700px) { .wf-tl { grid-template-columns: repeat(5, minmax(56px, 1fr)); padding: 10px 6px } .wf-tl .lbl { font-size: 11px } .wf-tl small { display: none } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important } aside, .app, .tab, .boot-bar i, .donut circle, .adrawer, .ad-ring .fg { transition: none !important } .org-loader .neon { stroke-dashoffset: 0 }
-  .chart .line { stroke-dashoffset: 0 } .chart .area { opacity: 1 } .cel-check circle, .cel-check path { stroke-dashoffset: 0 } .toast::after { display: none } }
+  .chart .line { stroke-dashoffset: 0 } .wf-check circle, .wf-check path { stroke-dashoffset: 0 } .wf-tl::after, .wi-ring .fg, .wi-bar i { transition: none !important } .chart .area { opacity: 1 } .cel-check circle, .cel-check path { stroke-dashoffset: 0 } .toast::after { display: none } }
 </style>
 </head>
 <body>
@@ -1042,8 +1142,39 @@ aside .field:nth-of-type(2) { animation-delay: 40ms } aside .field:nth-of-type(3
       <div class="awrap ops-wrap"><table class="otable" id="agTable"><thead></thead><tbody></tbody></table><div id="agEmpty"></div></div>
       <div class="ops-pager" id="agPager"></div>
     </section>
-    <section class="view" id="workflowView" role="tabpanel" hidden>
-      <div class="tasks" id="workflow"></div>
+    <section class="view wfc" id="workflowView" role="tabpanel" hidden>
+      <div class="ops-head"><div><h2>Workflow Command Center</h2><div class="hint">Orchestrate teams, inspect runs, approve work</div></div><span class="spacer"></span>
+        <button class="run-btn sm" id="wfCreate" title="Opens Create AI Workforce: describe an idea and run a team">+ Create Workflow</button></div>
+      <div class="wf-done" id="wfDone" hidden><div class="wf-check"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23"/><path d="M15 27l7 7 15-16"/></svg></div><div><b>Run completed successfully</b><div class="hint">Every task finished and you approved the result.</div></div><span class="spacer"></span><button class="ghost sm" data-go="summary">Final result</button><button class="ghost sm" data-go="filesView">Deliverables</button></div>
+      <ol class="wf-tl" id="wfTl" aria-label="Run stages"></ol>
+      <div class="kpis wfk" id="wfKpis"></div>
+      <div class="wf-main">
+        <div class="panel wf-map"><div class="ph"><b>Workflow execution map</b><span class="live" id="wfLive" hidden>Live</span><span class="spacer"></span>
+          <div class="zoom" role="group" aria-label="Zoom the map"><button id="wzOut" aria-label="Zoom out">−</button><span id="wzPct">100%</span><button id="wzIn" aria-label="Zoom in">+</button><button id="wzFit" aria-label="Fit to screen" title="Fit to screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div></div>
+          <div class="wfg-wrap" id="wfgWrap"><div class="wfg" id="wfg"></div></div></div>
+        <div class="panel wf-intel" id="wfIntel" role="complementary" aria-label="Run intelligence"></div>
+      </div>
+      <div class="panel wf-deleg"><div class="ph"><b>Agent delegation</b><span class="spacer"></span><span class="hint" id="wdCount"></span></div>
+        <div class="ops-bar wd-bar">
+          <div class="modes" role="group" aria-label="Which agents"><button data-wd="all" aria-pressed="true">All agents</button><button data-wd="exec" aria-pressed="false">Executives</button><button data-wd="spec" aria-pressed="false">Specialists</button></div>
+          <div class="search ops-q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="wdQ" type="search" placeholder="Search agents, roles, skills…" aria-label="Search the delegation table"></div>
+          <select id="wdStatus" aria-label="Status"><option value="">All statuses</option><option value="running">Running</option><option value="idle">Idle</option><option value="stopped">Stopped</option><option value="failed">Failed</option></select>
+          <select id="wdDept" aria-label="Department"></select>
+        </div>
+        <div class="awrap ops-wrap wd-wrap"><table class="otable" id="wdTable"><thead></thead><tbody></tbody></table><div id="wdEmpty"></div></div></div>
+      <div class="wf-qa">
+        <div class="panel" id="wfQa"></div>
+        <div class="panel" id="wfAppr"></div>
+      </div>
+      <details class="panel wf-more"><summary><b>Skills and MCP servers in detail</b><span class="hint">every skill and server, what it's for, who has it and what was used</span></summary><div class="tasks" id="workflow"></div></details>
+      <div class="wf-actions" role="toolbar" aria-label="Run actions">
+        <button class="ghost" id="wfPause" title="Stops every agent after its current model call; Resume continues from the checkpoint">⏸ Pause</button>
+        <button class="ghost" id="wfResume" title="Continue the run from its last checkpoint">▶ Resume</button>
+        <button class="ghost" id="wfRetry" title="A failed run continues from its last checkpoint, retrying the step that failed">↻ Retry failed</button>
+        <button class="ghost" id="wfTraces" title="Every task, step by step">⌁ View traces</button>
+        <span class="spacer"></span>
+        <button class="run-btn" id="wfApprove">Review and approve →</button>
+      </div>
     </section>
     <section class="view" id="activity" role="tabpanel" hidden>
       <div class="empty" id="emptyState">
@@ -1196,7 +1327,7 @@ function showTab(id, force) {
   if (id === "orgView") { orgIntro = true; $("orgKpis").dataset.built = ""; renderOrg(); }  // the entrance each time you open the tab
   if (id === "tasksView") renderTasks();
   if (id === "agentsView") { $("opsMetrics").dataset.built = ""; renderAgents(); }
-  if (id === "workflowView") { renderWorkflow(); refreshMcpStatus(); }
+  if (id === "workflowView") { wfIntro = true; $("wfKpis").dataset.built = ""; renderWorkflow(); refreshMcpStatus(); requestAnimationFrame(() => $("wzFit").click()); }  // the whole map in view
   if (id === "settingsView") loadSettings();
   if (id === "projectsView") refreshProjects();
   if (id === "overview") { $("kpis").dataset.built = $("orgKpis").dataset.built = ""; ovOrgSig = actSig = deptSig = ""; renderOverview(); }  // the entrance each time you open it
@@ -1253,7 +1384,7 @@ function onDone(ev) {
     : `<span class="dot" style="background:var(--ok)"></span>done · ${fmtTime(secs)}`;
   c.answer.innerHTML = md(ev.text || "(no reply)");
   c.card.classList.remove("collapsed");
-  const t = taskById(ev.id); if (t) { t.status = ev.error ? (/^Stopped/.test(ev.text || "") ? "stopped" : "failed") : "done"; t.end = tsMs(ev); }
+  const t = taskById(ev.id); if (t) { t.status = ev.error ? (/^Stopped/.test(ev.text || "") ? "stopped" : "failed") : "done"; t.end = tsMs(ev); if (QA_TASK.test(t.text || "")) t.result = (ev.text || "").slice(0, 6000); }
   if (t) fx(() => { const e = fxNode(t.agent); if (!e) return [];
     const c = ev.error ? "var(--bad)" : "var(--ok)", boss = t.parent != null && taskById(t.parent)?.agent;
     return [...ring(e, c), ...tag(e, ev.error ? "✕ failed" : "✓ done", c), ...(boss && !ev.error ? fly(t.agent, boss, "var(--ok)", true) : [])]; });  // result goes back up
@@ -1376,7 +1507,7 @@ function renderOrg() {
   if (replaying) return;  // drawn once the saved history is in (caughtUp)
   const box = $("org"); box.className = `org mode-${orgMode}`; box.replaceChildren();
   box.style.zoom = zoomable() ? orgZoom : 1; document.querySelector(".zoom").hidden = !zoomable();
-  document.querySelectorAll(".modes button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === orgMode)));
+  document.querySelectorAll("#orgView .modes button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === orgMode)));
   $("orgLive").hidden = !runActive;
   if (!$("orgView").hidden) renderKpis("orgKpis");
   if (!org.nodes.length) { box.append(el("div", "empty", "This YAML has no roles.")); return; }
@@ -1693,8 +1824,237 @@ document.addEventListener("mouseover", e => {
 });
 addEventListener("scroll", () => tipFor && placeTip(), true);
 addEventListener("pointerdown", hideTip, true);
+
+// ---------- Workflow Command Center: stages, cards, execution map, intelligence, delegation, QA and approval ----------
+let wfIntro = true, wfIntroAt = -1e9, wfOpen = {}, wdTab = "all", wdSort = { key: "status", dir: 1 }, wfZoom = 1;
+const WF_ICONS = {
+  idea: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>',
+  ceo: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  spec: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>',
+  qa: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  you: '<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17h.01"/>', done: '<path d="M5 12l5 5 9-10"/>' };
+const grp = name => groupOf(state(name));
+function wfTeam(head, S) {  // a head's people: the team file's reports, then copies and hires that worked under them
+  const names = new Set(head.manages || []);
+  for (const t of tasks) { const p = t.parent != null && taskById(t.parent); if (p && (p.agent === head.name || copyRe(head.name).test(p.agent))) names.add(t.agent); }
+  hires.filter(h => h.manager === head.name).forEach(h => names.add(h.name));
+  copiesOf({ name: head.name }).forEach(c => names.add(c.name));
+  names.delete(head.name); return [...names];
+}
+function renderWfc(S, U) {
+  const now = performance.now(), view = $("workflowView");
+  if (wfIntro && !view.hidden) { wfIntro = false; wfIntroAt = now; setTimeout(() => view.classList.remove("intro"), 2200); }
+  view.classList.toggle("intro", now - wfIntroAt < 2000);
+  view.style.setProperty("--t0", `-${Math.round(now - wfIntroAt)}ms`); view.style.setProperty("--wfp", `-${Math.round(now % 1600)}ms`);  // loops stay in step across redraws
+  const stage = wfStage(), working = U.working, runningTasks = tasks.filter(t => t.status === "working");
+  const qaTasks = tasks.filter(t => QA_TASK.test(t.text || "")), failedT = tasks.filter(t => t.status === "failed");
+  const esc2 = tasks.filter(t => t.escalated).length, qaFix = Math.max(0, qaTasks.length - approvals.length - (stage === 2 ? 1 : 0));
+  const retries = esc2 + qaFix + resumes;
+  $("wfLive").hidden = !runActive; $("wfDone").hidden = stage !== 4; view.classList.toggle("live-run", runActive);
+  // 1. stages
+  const tl = $("wfTl"), names = ["Starting", "Team at work", "QA check", "Waiting for you", "Done"];
+  const sub = [currentRun ? (firstTs ? new Date(firstTs).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "") : "no run open",
+    revisions ? `after ${revisions} change request${revisions === 1 ? "" : "s"}` : runningTasks.length ? `${runningTasks.length} task${runningTasks.length === 1 ? "" : "s"} open` : "",
+    qaTasks.length ? `${qaTasks.length} check${qaTasks.length === 1 ? "" : "s"}${qaFix ? ` · ${qaFix} fix round${qaFix === 1 ? "" : "s"}` : ""}` : S.qa ? S.qa : "no QA role",
+    awaiting ? `round ${awaiting.round}` : approvals.length ? `${approvals.length} round${approvals.length === 1 ? "" : "s"}` : "", runFinal ? "approved" : ""];
+  tl.style.setProperty("--fill", stage <= 0 ? 0 : Math.min(1, stage / 4));
+  tl.replaceChildren(...names.map((n, i) => { const li = el("li", stage === i ? "now" + (i === 3 ? " warn" : "") : stage > i ? "past" : ""); li.style.setProperty("--i", i);
+    li.innerHTML = `<div class="dot">${stage > i ? "<span>✓</span>" : i + 1}</div><div class="lbl">${n}</div><small>${esc(sub[i] || "")}</small>`;
+    if (stage === i) li.setAttribute("aria-current", "step"); return li; }));
+  // 2. cards
+  const usedAgents = new Set(tasks.map(t => t.agent)), workingAgents = new Set(runningTasks.map(t => t.agent));
+  const mcpCallsN = mcpCalls.size, cards = [
+    ["Agents in team", S.roles.length, "var(--primary)", WF_ICONS.spec, `${hires.length} hired this run`], ["Working now", workingAgents.size, "var(--accent2)", '<path d="M7 4l12 8-12 8z"/>', `${working.size} task${working.size === 1 ? "" : "s"} open`],
+    ["Agents used this run", usedAgents.size, "var(--accent)", '<path d="M4 7h16M4 12h16M4 17h16"/>', "took at least one task"], ["Skills assigned", Object.keys(S.skills).length, "var(--warn)", '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>', "in the team file"],
+    ["Skills in use", Object.keys(U.skillNow).length, "var(--accent2)", '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', "by tasks open now"], ["Skills used this run", Object.keys(U.skillUsed).length, "var(--ok)", '<path d="M5 12l5 5 9-10"/>', `${skillUse.length} opened`],
+    ["MCP servers", Object.keys(S.mcp).length, "var(--primary)", '<rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/>', `${Object.keys(U.mcpUse).length} used`], ["MCP calls", mcpCallsN, "var(--accent)", '<path d="M4 12h6l2-5 2 10 2-5h4"/>', `${[...mcpCalls.values()].filter(c => c.ok === false).length} failed`],
+    ["Failed tasks", failedT.length, "var(--bad)", '<path d="M6 6l12 12M18 6L6 18"/>', tasks.length ? `of ${tasks.length}` : "none yet"], ["Retry count", retries, "var(--warn)", '<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/>', `${qaFix} QA · ${esc2} model · ${resumes} resume`]];
+  const kb = $("wfKpis");
+  if (kb.dataset.built !== "1") { kb.replaceChildren(...cards.map(([l, , c, ic], i) => { const d = el("div", "kpi"); d.style.setProperty("--c", c); d.style.setProperty("--i", i); d.innerHTML = `<div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></div><div><div class="v">0</div><div class="l">${l}</div><div class="s"></div></div>`; return d; })); kb.dataset.built = "1"; }
+  cards.forEach(([l, v, , , subt], i) => { const d = kb.children[i]; countTo(d.querySelector(".v"), "wf" + i, v); d.querySelector(".s").textContent = subt; d.classList.toggle("hot", i === 1 && v > 0); });
+  // 3. execution map, from the team's real structure
+  renderWfMap(S, stage, qaTasks);
+  // 5. run intelligence
+  renderWfIntel(S, U, { stage, failedT, esc2, qaFix, retries });
+  // 4. delegation
+  renderWd(S, U);
+  // 6. QA and approval
+  renderWfQa(S, qaTasks, qaFix); renderWfAppr(stage);
+  // actions
+  const meta = runsList.find(r => r.id === currentRun), resumable = !runActive && meta && ["stopped", "interrupted"].includes(meta.status);
+  $("wfPause").disabled = !runActive; $("wfResume").disabled = !resumable; $("wfRetry").disabled = !(meta && meta.status === "failed" && !runActive);
+  $("wfApprove").disabled = !awaiting; $("wfApprove").textContent = awaiting ? `Review and approve round ${awaiting.round} →` : stage === 4 ? "Approved ✓" : "Nothing to approve yet";
+}
+function wfNode(kind, label, subl, c, st, i, extra = "") {
+  const b = el("button", `wfn ${st}`); b.style.setProperty("--c", c); b.style.setProperty("--i", i);
+  b.innerHTML = `<span class="st" aria-hidden="true"></span><div class="ni"><svg viewBox="0 0 24 24" aria-hidden="true">${WF_ICONS[kind]}</svg></div><b>${esc(label)}</b><small>${esc(subl)}</small>${extra}`;
+  b.setAttribute("aria-label", `${label}: ${subl}, ${st}`); return b;
+}
+function wfEdge(st, i) { const e = el("div", "wfe " + st); e.style.setProperty("--i", i); return e; }
+const nodeState = name => { const g = grp(name), s2 = state(name).s; return g === "running" ? "active" : g === "failed" ? "failed" : s2 === "done" ? "done" : "idle"; };
+function renderWfMap(S, stage, qaTasks) {
+  const g = $("wfg"), out = [], top = S.top, roleBy = Object.fromEntries(S.roles.map(r => [r.name, r]));
+  const prog = list => { const d = list.filter(t => t.status === "done").length; return list.length ? `<div class="bar"><i style="width:${100 * d / list.length}%"></i></div>` : ""; };
+  const flags = list => { const f = list.filter(t => t.status === "failed").length, r = list.filter(t => t.escalated).length; return f || r ? `<div class="flags">${f ? `<span class="flag f">${f} failed</span>` : ""}${r ? `<span class="flag r">${r} retried</span>` : ""}</div>` : ""; };
+  const ideaSt = currentRun ? "done" : "idle";
+  const idea = wfNode("idea", "Idea", (CFG.topic || $("topic").value || "your idea").slice(0, 40), "#f59e0b", ideaSt, 0); idea.onclick = () => toast("#f59e0b", "💡", "The idea", ($("topic").value || CFG.topic || "").slice(0, 200) || "No idea written yet."); out.push(idea);
+  if (S.process === "hierarchical" && top) {
+    const ceoTasks = tasks.filter(t => t.agent === top || copyRe(top).test(t.agent)), cst = nodeState(top);
+    out.push(wfEdge(cst === "active" ? "on" : currentRun ? "done" : "", 1));
+    const ceo = wfNode("ceo", top, ceoTasks.length ? `${ceoTasks.length} tasks · plans and delegates` : "plans and delegates", "var(--primary)", cst, 1, prog(ceoTasks) + flags(ceoTasks)); ceo.onclick = () => openAgent(top); out.push(ceo);
+    // executives, each expandable to its people
+    const heads = S.roles.filter(r => r.boss === top), qaName = S.qa;
+    const execActive = heads.some(h => grp(h.name) === "running" || wfTeam(h, S).some(n => grp(n) === "running"));
+    out.push(wfEdge(execActive ? "on" : tasks.some(t => heads.some(h => h.name === t.agent)) ? "done" : "", 2));
+    const x = el("div", "wfx" + (execActive ? " active" : "")); x.style.setProperty("--i", 2); x.append(el("div", "wfx-h", `C-suite · ${heads.length} executives`));
+    let specTotal = 0, specRun = 0, specTasks = [];
+    for (const h of heads) {
+      const team = wfTeam(h, S).filter(n => n !== qaName), mt = tasks.filter(t => t.agent === h.name || team.includes(t.agent)), hg = grp(h.name);
+      const busy = hg === "running" || team.some(n => grp(n) === "running");
+      specTotal += team.length; specRun += team.filter(n => grp(n) === "running").length; specTasks.push(...tasks.filter(t => team.includes(t.agent)));
+      const row = el("div", `wfx-row ${busy ? "running" : hg === "failed" ? "failed" : state(h.name).s === "done" ? "done" : hg === "stopped" ? "stopped" : ""}`);
+      row.innerHTML = `<i></i><b title="${esc(h.role || "")}">${esc(h.name)}</b><small>${team.length + 1} agent${team.length ? "s" : ""}${mt.length ? ` · ${mt.filter(t => t.status === "done").length}/${mt.length}` : ""}</small><span class="car">${team.length ? (wfOpen[h.name] ? "▾" : "▸") : ""}</span>`;
+      row.tabIndex = 0; row.setAttribute("role", "button"); row.title = `${h.name}: click to ${wfOpen[h.name] ? "fold" : "show"} the team, double-click for details`;
+      row.onclick = () => { if (!team.length) return openAgent(h.name); wfOpen[h.name] = !wfOpen[h.name]; renderWorkflow(); };
+      row.ondblclick = () => openAgent(h.name); row.onkeydown = e => { if (e.key === "Enter") row.click(); };
+      row.style.setProperty("--j", x.childElementCount); x.append(row);
+      if (wfOpen[h.name] && team.length) { const sb = el("div", "wfx-sub");
+        team.forEach(n => { const d = el("div", grp(n) === "running" ? "running" : grp(n) === "failed" ? "failed" : state(n).s === "done" ? "done" : grp(n) === "stopped" ? "stopped" : ""); d.innerHTML = `<i></i>${esc(n)}`; d.onclick = () => openAgent(n); sb.append(d); });
+        x.append(sb); }
+    }
+    out.push(x);
+    out.push(wfEdge(specRun ? "on" : specTasks.length ? "done" : "", 3));
+    const sp = wfNode("spec", "Specialist agents", `${specTotal} in teams${specRun ? ` · ${specRun} working` : ""}`, "var(--accent)", specRun ? "active" : specTasks.some(t => t.status === "failed") && !specTasks.some(t => t.status === "done") ? "failed" : specTasks.length ? "done" : "idle", 3, prog(specTasks) + flags(specTasks));
+    sp.onclick = () => { wdTab = "spec"; renderWorkflow(); $("wdTable").scrollIntoView({ behavior: "smooth", block: "start" }); }; out.push(sp);
+  } else {
+    S.roles.forEach((r, i) => { const mt = tasks.filter(t => t.agent === r.name), st = nodeState(r.name); out.push(wfEdge(st === "active" ? "on" : mt.length ? "done" : "", i + 1));
+      const n = wfNode("spec", r.name, r.role || "", color(r.department), st, i + 1, prog(mt) + flags(mt)); n.onclick = () => openAgent(r.name); out.push(n); });
+  }
+  const k = out.length;
+  if (S.qa) {
+    const qst = stage === 2 ? "active" : qaTasks.length ? (qaTasks[qaTasks.length - 1].status === "failed" ? "failed" : "done") : "idle";
+    out.push(wfEdge(qst === "active" ? "on" : qaTasks.length ? "done" : "", k));
+    const q = wfNode("qa", S.qa, qaTasks.length ? `${qaTasks.length} check${qaTasks.length === 1 ? "" : "s"} run` : "checks once per round", "var(--ok)", qst, k, flags(qaTasks)); q.onclick = () => openAgent(S.qa); out.push(q);
+  }
+  const ast = stage === 3 ? "active wait" : decisions.some(d => d.approved) ? "done" : decisions.length ? "idle" : "idle";
+  out.push(wfEdge(stage === 3 ? "on" : approvals.length ? "done" : "", k + 1));
+  const ap = wfNode("you", "Human approval", awaiting ? `round ${awaiting.round} waits for you` : decisions.length ? `${decisions.length} decision${decisions.length === 1 ? "" : "s"}` : "you approve the result", "var(--warn)", ast, k + 1);
+  ap.onclick = () => $("wfAppr").scrollIntoView({ behavior: "smooth", block: "center" }); out.push(ap);
+  out.push(wfEdge(stage === 4 ? "done" : "", k + 2));
+  const dn = wfNode("done", "Completed", runFinal ? "result delivered" : "after your approval", "var(--ok)", runFinal ? "done" : "idle", k + 2); dn.onclick = () => showTab("summary", true); out.push(dn);
+  g.replaceChildren(...out); g.style.zoom = wfZoom; $("wzPct").textContent = Math.round(wfZoom * 100) + "%";
+}
+function renderWfIntel(S, U, f) {
+  const box = $("wfIntel"), fin = tasks.filter(t => ["done", "failed"].includes(t.status)), ok = fin.filter(t => t.status === "done").length, p = fin.length ? ok / fin.length : 0;
+  const R = 46, C = 2 * Math.PI * R, end = runActive ? Date.now() : lastTs, span = firstTs && end ? end - firstTs : 0, spent = Object.values(pay).reduce((a, b) => a + b, 0);
+  const skillsA = Object.keys(S.skills).length, skillsU = Object.keys(U.skillUsed).length, mcpA = Object.keys(S.mcp).length, mcpU = Object.keys(U.mcpUse).filter(k => S.mcp[k]).length, maxH = S.max_hires || 8;
+  const bar = v => `<div class="wi-bar"><i style="width:${Math.round(Math.min(1, v) * 100)}%"></i></div>`;
+  requestAnimationFrame(() => [...box.children].forEach((c, k) => c.style.setProperty("--k", k)));
+  box.innerHTML = `<h3>Run intelligence</h3>
+    <div class="wi-ring"><svg viewBox="0 0 110 110"><circle class="bg" cx="55" cy="55" r="${R}"/><circle class="fg" cx="55" cy="55" r="${R}" style="--C:${C.toFixed(1)}" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - p)).toFixed(1)}"/></svg>
+      <div class="pct">${fin.length ? Math.round(p * 100) + "%" : "–"}</div><small>task success rate${fin.length ? ` · ${ok} of ${fin.length}` : ""}</small></div>
+    <div class="wi-row"><span>Run duration</span><b>${span ? dur(span) : "–"}</b></div>
+    <div class="wi-row"><span>Active agents</span><b>${new Set(tasks.filter(t => t.status === "working").map(t => t.agent)).size}</b></div>
+    <div class="wi-row"><span>Hiring</span><b>${S.hiring === false ? "off" : `${hires.length} of ${maxH}`}</b></div>
+    <div><div class="wi-row"><span>Skills used</span><b>${skillsU} of ${skillsA} assigned</b></div>${bar(skillsA ? skillsU / skillsA : 0)}</div>
+    <div><div class="wi-row"><span>MCP servers used</span><b>${mcpU} of ${mcpA} · ${mcpCalls.size} calls</b></div>${bar(mcpA ? mcpU / mcpA : 0)}</div>
+    <div class="wi-row"><span>Retries</span><b>${f.retries}</b></div><div class="hint">${f.qaFix} QA fix round${f.qaFix === 1 ? "" : "s"} · ${f.esc2} task${f.esc2 === 1 ? "" : "s"} moved to a stronger model · ${resumes} resume${resumes === 1 ? "" : "s"}</div>
+    <div class="wi-row"><span>Tokens</span><b>${spent ? fmtTok(spent) : "–"}</b></div>
+    <div class="wi-row"><span>Model costs</span><b class="hint" style="font-weight:500">not reported by the providers</b></div>
+    ${!trackingTs && currentRun ? `<div class="hint">Skill and MCP use wasn't recorded for this run: those figures are unknown, not zero.</div>` : ""}`;
+}
+function renderWd(S, U) {
+  const tb = $("wdTable"), roleBy = Object.fromEntries(S.roles.map(r => [r.name, r])), top = S.top, heads = new Set(S.roles.filter(r => r.boss === top).map(r => r.name));
+  const rows = S.roles.map(r => ({ ...r, kind: "team" }));
+  for (const a of new Set(tasks.map(t => t.agent))) if (!roleBy[a]) { const base = a.replace(/ #\d+$/, ""), h = hires.find(x => x.name === a), b = roleBy[base];
+    rows.push({ name: a, role: h ? h.role : b ? b.role : "", boss: h ? h.manager : b ? b.boss : "", department: b ? b.department : tasks.find(t => t.agent === a)?.department, skills: b ? b.skills : [], mcp: b ? b.mcp : [], kind: h ? "hired" : "copy" }); }
+  for (const r of rows) { const mine = tasks.filter(t => t.agent === r.name); r.group = grp(r.name); r.done = mine.filter(t => t.status === "done").length; r.failed = mine.filter(t => t.status === "failed").length;
+    r.used = U.agentSkills[r.name] || new Set(); r.calls = Object.values(U.agentMcp[r.name] || {}).reduce((a, b) => a + b, 0); r.exec = r.name === top || heads.has(r.name) || heads.has(r.name.replace(/ #\d+$/, "")); }
+  opsFill("wdDept", "All departments", new Set(rows.map(r => r.department)));
+  document.querySelectorAll("[data-wd]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.wd === wdTab)));
+  const q = $("wdQ").value.trim().toLowerCase(), fs = $("wdStatus").value, fd = $("wdDept").value;
+  const list = rows.filter(r => (wdTab === "all" || (wdTab === "exec") === r.exec) && (!fs || r.group === fs) && (!fd || r.department === fd) &&
+    (!q || [r.name, r.role, r.boss, ...(r.skills || []), ...(r.mcp || [])].some(v => (v || "").toLowerCase().includes(q))));
+  const cols = [["name", "Agent"], ["boss", "Reports to"], ["status", "Status"], ["skills", "Assigned skills"], ["used", "Skills used"], ["mcp", "MCP servers"], ["calls", "MCP calls", 1], ["done", "Done", 1], ["failed", "Failed", 1]];
+  const v = (r, k) => k === "status" ? ["running", "failed", "stopped", "idle"].indexOf(r.group) : k === "skills" ? (r.skills || []).length : k === "used" ? r.used.size : k === "mcp" ? (r.mcp || []).length : (r[k] ?? "");
+  list.sort((a, b) => { const x = v(a, wdSort.key), y = v(b, wdSort.key); return (x > y ? 1 : x < y ? -1 : 0) * wdSort.dir || a.name.localeCompare(b.name); });
+  const hr = el("tr"); cols.forEach(([k, l, num]) => { const th = el("th", num ? "num" : "", esc(l) + (wdSort.key === k ? (wdSort.dir < 0 ? " ↓" : " ↑") : ""));
+    th.onclick = () => { wdSort = { key: k, dir: wdSort.key === k ? -wdSort.dir : (num ? -1 : 1) }; renderWorkflow(); }; hr.append(th); });
+  tb.tHead.replaceChildren(hr);
+  const nowSkills = new Set(skillUse.filter(u => U.working.has(u.id)).map(u => taskById(u.id)?.agent + "|" + u.skill));
+  const shown = list.slice(0, 300);
+  tb.tBodies[0].replaceChildren(...shown.map(r => { const tr = el("tr", r.group === "running" ? "running" : ""); tr.style.setProperty("--c", color(r.department)); tr.tabIndex = 0;
+    const tags = (arr, on) => arr.length ? arr.slice(0, 4).map(x => `<span class="tg2${nowSkills.has(r.name + "|" + x) ? " now" : on && on.has(x) ? " on" : ""}">${esc(x)}</span>`).join("") + (arr.length > 4 ? `<span class="sub" title="${esc(arr.slice(4).join(", "))}"> +${arr.length - 4}</span>` : "") : `<span class="sub">–</span>`;
+    tr.innerHTML = `<td><div class="agc"><div class="av">${esc(initials(r.name))}</div><div><b>${esc(r.name)}</b><small>${esc(r.role || "")}${r.kind !== "team" ? " · " + r.kind : ""}</small></div></div></td>
+      <td class="sub">${esc(r.boss || "You")}</td><td></td><td class="wrap">${tags(r.skills || [], r.used)}</td><td class="wrap">${tags([...r.used], r.used)}</td>
+      <td class="wrap">${tags(r.mcp || [], new Set(Object.keys(U.agentMcp[r.name] || {})))}</td><td class="num">${r.calls || "–"}</td><td class="num">${r.done}</td><td class="num">${r.failed ? `<span style="color:var(--bad)">${r.failed}</span>` : "0"}</td>`;
+    tr.children[2].append(chip({ ...state(r.name), n: 0 })); tr.onclick = () => openAgent(r.name); tr.onkeydown = e => { if (e.key === "Enter") openAgent(r.name); }; return tr; }));
+  $("wdCount").textContent = `${list.length} of ${rows.length} agents${list.length > shown.length ? ` · first ${shown.length} shown` : ""}`;
+  $("wdEmpty").replaceChildren(...(list.length ? [] : [el("div", "ops-state", "<b>No agents match</b>Change the search or filters.")]));
+}
+function qaVerdict(text) {  // QA ends with a line like "QA: FAIL — B1, B4, F1–F5 (…)": the verdict and the failed check ids
+  const m = text.match(/QA:\s*(PASS|FAIL)\b[\s—:–-]*([^\n]*)/i); if (!m) return { verdict: "", failed: [] };
+  const ids = [];
+  for (const [, a, n1, n2] of m[2].replace(/\([^)]*\)/g, "").matchAll(/\b([A-Z]{1,3})(\d+)(?:\s*[–-]\s*(?:[A-Z]{1,3})?(\d+))?\b/g)) {
+    const from = +n1, to = n2 ? +n2 : from; for (let k = from; k <= Math.min(to, from + 50); k++) ids.push(a + k);
+  }
+  return { verdict: m[1].toUpperCase(), failed: m[1].toUpperCase() === "FAIL" ? [...new Set(ids)] : [] };
+}
+function renderWfQa(S, qaTasks, qaFix) {
+  const box = $("wfQa"), out = [el("div", "ph", `<b>QA results</b><span class="spacer"></span><span class="hint">${S.qa ? `${esc(S.qa)} · up to ${S.qa_fix_rounds} fix rounds per round` : "no QA role in this team"}</span>`)];
+  if (!S.qa) out.push(el("div", "ov-empty", "This team has no QA role, so nothing is checked before your approval."));
+  else if (!qaTasks.length) out.push(el("div", "ov-empty", currentRun ? "QA hasn't run in this run yet. It checks once per round, when the team says the work is finished." : "Open a run to see its QA checks."));
+  else {
+    out.push(el("div", "hint", `${qaTasks.length} check${qaTasks.length === 1 ? "" : "s"} · ${qaFix} fix round${qaFix === 1 ? "" : "s"} (checks that sent work back before a round reached you)`));
+    [...qaTasks].reverse().slice(0, 12).forEach((t, i) => {
+      const v = qaVerdict(t.result || "");
+      const d = el("details", "qa-round"); d.style.setProperty("--k", i);
+      d.innerHTML = `<summary>${chip(t.status === "working" ? { s: "working", label: "checking…", n: 0 } : v.verdict ? { s: v.verdict === "PASS" ? "done" : "failed", label: v.verdict, n: 0 } : { s: t.status === "done" ? "done" : "failed", label: t.status, n: 0 }).outerHTML}
+        <b>Check ${qaTasks.length - i}</b><span class="spacer"></span><small class="hint">${new Date(t.t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}${t.end ? " · " + dur(t.end - t.t) : ""}${v.failed.length ? ` · <span style="color:var(--bad)" title="${esc(v.failed.join(", "))}">${v.failed.length} check${v.failed.length === 1 ? "" : "s"} failed</span>` : ""}</small></summary>
+        ${v.failed.length ? `<div class="hint" style="margin-top:6px">Failed: ${esc(v.failed.join(", "))}</div>` : ""}
+        <pre>${esc(t.result ? t.result.slice(0, 5000) : t.status === "working" ? "Running the checks now…" : "No verdict text recorded.")}</pre>`;
+      out.push(d);
+    });
+  }
+  box.replaceChildren(...out);
+}
+function renderWfAppr(stage) {
+  const box = $("wfAppr"), out = [el("div", "ph", `<b>Approval and change requests</b><span class="spacer"></span><span class="hint">nothing is delivered until you approve</span>`)];
+  if (awaiting) {
+    const n = el("div", "ap-now"); n.innerHTML = `<b>Round ${awaiting.round} is waiting for your approval</b><div class="hint">Check the result first: agents can make mistakes. Approving delivers it; a change request goes back to the CEAO.</div>`;
+    const row = el("div", "row"), rv = el("button", "ghost sm", "Review the result"), ch = el("button", "ghost sm", "Request changes"), okb = el("button", "run-btn sm", "Approve");
+    rv.onclick = () => showTab("summary", true); ch.onclick = () => { $("apForm").hidden = false; $("apFeedback").focus(); $("approvalBar").scrollIntoView({ behavior: "smooth" }); };
+    okb.onclick = () => $("apApprove").click();  // the same gate as the approval bar: the server takes it only while the run waits
+    row.append(rv, ch, okb); n.append(row); out.push(n);
+  }
+  const items = [];
+  approvals.forEach(a => items.push([a.t, "var(--warn)", "!", `Round ${a.round} sent for approval`, (a.text || "").split("\n").find(l => l.trim()) || ""]));
+  decisions.forEach(d => items.push([d.t, d.approved ? "var(--ok)" : "var(--accent)", d.approved ? "✓" : "↺", d.approved ? "You approved the result" : "You requested changes", d.feedback]));
+  items.sort((a, b) => b[0] - a[0]);
+  if (!items.length && !awaiting) out.push(el("div", "ov-empty", currentRun ? "No approval rounds yet. When the team finishes (and QA checks it), the result comes here for you." : "Open a run to see its approval rounds."));
+  items.slice(0, 20).forEach(([t, c, ic, title, txt], k) => { const r = el("div", "ap-item"); r.style.setProperty("--c", c); r.style.setProperty("--k", k);
+    r.innerHTML = `<div class="ai">${ic}</div><div class="tx"><div><b>${esc(title)}</b></div>${txt ? `<div class="hint">${esc(txt.slice(0, 220))}${txt.length > 220 ? "…" : ""}</div>` : ""}<small>${esc(new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))}</small></div>`; out.push(r); });
+  const fin = el("div", "ap-item"); fin.style.setProperty("--c", "var(--primary)");
+  fin.innerHTML = `<div class="ai">▣</div><div class="tx"><div><b>Final deliverables</b></div><div class="hint">${fileSet.size} file${fileSet.size === 1 ? "" : "s"} in the project${stage === 4 ? " · result approved" : ""}</div></div>`;
+  const fb = el("button", "ghost sm", "Files"), sb = el("button", "ghost sm", "Summary"); fb.onclick = () => showTab("filesView", true); sb.onclick = () => showTab("summary", true); fin.append(fb, sb); out.push(fin);
+  box.replaceChildren(...out);
+}
+document.querySelectorAll("[data-wd]").forEach(b => b.onclick = () => { wdTab = b.dataset.wd; renderWorkflow(); });
+["wdQ", "wdStatus", "wdDept"].forEach(i => $(i).addEventListener(i === "wdQ" ? "input" : "change", () => renderWorkflow()));
+$("wfCreate").onclick = () => narrow.matches ? drawer(true) : (setupShown(true), $("topic").focus());
+$("wfPause").onclick = () => stopRun(currentRun); $("wfResume").onclick = () => resume(currentRun); $("wfRetry").onclick = () => resume(currentRun);
+$("wfTraces").onclick = () => showTab("activity", true);
+$("wfApprove").onclick = () => { if (!awaiting) return; showTab("summary", true); $("approvalBar").scrollIntoView({ behavior: "smooth" }); $("apApprove").focus(); };
+function setWfZoom(z) { wfZoom = Math.min(1.5, Math.max(.4, Math.round(z * 100) / 100)); $("wfg").style.zoom = wfZoom; $("wzPct").textContent = Math.round(wfZoom * 100) + "%"; }
+$("wzIn").onclick = () => setWfZoom(wfZoom + .1); $("wzOut").onclick = () => setWfZoom(wfZoom - .1);
+$("wzFit").onclick = () => { $("wfg").style.zoom = 1; setWfZoom(Math.min(1, ($("wfgWrap").clientWidth - 10) / Math.max(1, $("wfg").scrollWidth))); };
+$("wfgWrap").addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); setWfZoom(wfZoom * (e.deltaY < 0 ? 1.08 : .93)); }, { passive: false });
+(function () { const v = $("wfgWrap"); let d = null;
+  v.addEventListener("pointerdown", e => { if (e.button || e.target.closest("button, .wfx-row, .wfx-sub div")) return; d = { x: e.clientX, y: e.clientY, l: v.scrollLeft, t: v.scrollTop }; });
+  addEventListener("pointermove", e => { if (!d) return; v.classList.add("panning"); v.scrollLeft = d.l - (e.clientX - d.x); v.scrollTop = d.t - (e.clientY - d.y); });
+  addEventListener("pointerup", () => { d = null; v.classList.remove("panning"); }); })();
 // view modes, zoom, fit, full screen, drag to pan
-document.querySelectorAll(".modes button").forEach(b => b.onclick = () => { orgMode = b.dataset.mode; localStorage.setItem("orgMode", orgMode); orgIntro = true; renderOrg(); });
+document.querySelectorAll("#orgView .modes button").forEach(b => b.onclick = () => { orgMode = b.dataset.mode; localStorage.setItem("orgMode", orgMode); orgIntro = true; renderOrg(); });
 let orgZoom = +localStorage.getItem("orgZoom") || 1;
 const zoomable = () => orgMode === "hier" || orgMode === "dept";  // the charts zoom; the Workload and Performance lists don't
 function setZoom(z) { orgZoom = Math.min(1.6, Math.max(.4, Math.round(z * 100) / 100)); $("org").style.zoom = zoomable() ? orgZoom : 1; $("zPct").textContent = Math.round(orgZoom * 100) + "%"; localStorage.setItem("orgZoom", orgZoom); }
@@ -1990,6 +2350,7 @@ let renderQueued = false;
 // ---------- workflow: agents, skills and MCP servers, configured, used and in use now ----------
 let trackingTs = null, runSetup = null, runSetupMissing = false;  // runSetup: the team the open run uses (its saved copy of the team file)  // when the server started recording skill and MCP use for this run
 let skillUse = [], mcpCalls = new Map(), runFinal = false, revisions = 0, mcpStatus = [], wfAll = { skills: false };
+let approvals = [], decisions = [], resumes = 0;  // approval rounds, your decisions, and resumes, for the QA and approval panels
 const QA_TASK = /^The team says this round's work is finished/;
 async function refreshMcpStatus() {
   try { mcpStatus = await (await fetch("/mcp")).json(); } catch { mcpStatus = []; }
@@ -2034,17 +2395,7 @@ function renderWorkflow() {
   for (const u of skillUse) { const a = agentOf(u.id); if (a) (agentSkills[a] ||= new Set()).add(u.skill); }
   for (const c of mcpCalls.values()) { const a = agentOf(c.id); if (a) (agentMcp[a] ||= {})[c.server] = ((agentMcp[a] || {})[c.server] || 0) + 1; }
 
-  // stages
-  const stage = wfStage();
-  const names = ["Team at work", "QA check", "Waiting for you", "Done"];
-  const st = el("div", "wf-stages");
-  st.append(el("span", "wf-stage" + (stage === 0 ? " now" : stage > 0 ? " past" : ""), "Starting"));
-  names.forEach((n, i) => {
-    st.append(el("span", "wf-arrow", "→"));
-    const label = i === 0 && revisions ? `${n} · after ${revisions} change request${revisions === 1 ? "" : "s"}` : n;
-    st.append(el("span", "wf-stage" + (stage === i + 1 ? " now" : stage > i + 1 ? " past" : ""), esc(label)));
-  });
-  box.append(st);
+  renderWfc(S, { skillUsed, skillNow, mcpUse, agentSkills, agentMcp, working });  // the command center above
   if (currentRun) {
     if (runSetupMissing) wfNotice(box, "<b>Assigned is from today's team file, not this run's own copy.</b> Each run keeps the team " +
       "file it started with; the server needs a restart before this tab can show that copy. Until then, <i>assigned</i> may " +
@@ -2069,7 +2420,7 @@ function renderWorkflow() {
     [Object.keys(S.skills).length, "skills assigned"], [skillsNowN, "skills in use now"], [Object.keys(skillUsed).length, "skills used this run"],
     [Object.keys(S.mcp).length, "MCP servers on"], [mcpNowN, "MCP in use now"], [[...mcpCalls.values()].length, "MCP calls this run"],
   ];
-  const sg = el("div", "astats"); tiles.forEach(([v, l]) => sg.append(el("div", "astat", `<b>${esc(String(v))}</b><span>${l}</span>`))); box.append(sg);
+  void tiles;  // shown as the command center's cards
 
   // how the work flows
   const sec = (title, note) => { const h = el("div", "wf-sec"); h.append(el("h3", "", esc(title))); if (note) h.append(el("span", "hint", esc(note))); box.append(h); };
@@ -2088,39 +2439,6 @@ function renderWorkflow() {
   flow.append(el("div", "hint", esc(`Hiring: ${S.hiring === false ? "off" : `on, from ${S.profiles} profiles` + (S.max_hires ? `, at most ${S.max_hires}` : ", at most 8")}` +
     ` · ${hires.length} hired this run · skills in the catalog: ${S.catalog_skills}` + (S.mcp_off ? " · MCP servers are turned off (AGENTIC_OS_MCP=0)" : ""))));
   box.append(flow);
-
-  // agents
-  sec("Agents", "configured roles, then copies and hires from this run");
-  const roleByName = Object.fromEntries(S.roles.map(r => [r.name, r]));
-  const rows = S.roles.map(r => ({ ...r, kind: "team" }));
-  for (const a of ranAgents) if (!roleByName[a]) {
-    const base = a.replace(/ #\d+$/, ""), h = hires.find(x => x.name === a), b = roleByName[base];
-    rows.push({ name: a, role: h ? h.role : (b ? b.role : ""), boss: h ? h.manager : (b ? b.boss : ""), skills: b ? b.skills : [], mcp: b ? b.mcp : [], kind: h ? "hired" : "copy" });
-  }
-  const at = el("table", "atable"), ah = el("tr");
-  ["Agent", "Reports to", "Status", "Skills (used / assigned)", "MCP servers (calls)"].forEach(c => ah.append(el("th", "", c)));
-  const ath = el("thead"); ath.append(ah); at.append(ath);
-  const ab = el("tbody");
-  const order = r => (tasks.some(t => t.agent === r.name && t.status === "working") ? 0 : ranAgents.has(r.name) ? 1 : 2);
-  rows.sort((a, b) => order(a) - order(b));
-  for (const r of rows) {
-    const tr = el("tr"); tr.style.setProperty("--c", color(r.department));
-    const name = el("td"); name.innerHTML = `<div class="ag"><i></i><div>${esc(r.name)}<div class="sub">${esc(r.role || "")}${r.kind !== "team" ? " · " + r.kind : ""}</div></div></div>`;
-    const stt = el("td"); stt.append(chip({ ...state(r.name), n: 0 }));
-    const sk = el("td", "wf-tags"), used = agentSkills[r.name] || new Set();
-    const nowSk = new Set(skillUse.filter(u => working.has(u.id) && agentOf(u.id) === r.name).map(u => u.skill));
-    [...used].forEach(x => sk.append(tagEl(x, nowSk.has(x) ? "now" : "used", nowSk.has(x) ? "in use now" : "used this run")));
-    const rest = (r.skills || []).filter(x => !used.has(x));
-    if (rest.length) sk.append(tagEl(`+${rest.length} assigned`, "", rest.join(", ")));
-    if (!used.size && !rest.length) sk.append(el("span", "sub", "–"));
-    const mc = el("td");
-    (r.mcp || []).forEach(x => { const n = (agentMcp[r.name] || {})[x] || 0; const live = (mcpUse[x]?.now || new Set()).has(r.name);
-      mc.append(tagEl(n ? `${x} ×${n}` : x, live ? "now" : n ? "used" : "", live ? "in use now" : n ? "used this run" : "assigned")); });
-    if (!(r.mcp || []).length) mc.append(el("span", "sub", "–"));
-    tr.append(name, el("td", "sub", esc(r.boss || "You")), stt, sk, mc);
-    tr.onclick = () => jumpTo(r.name); ab.append(tr);
-  }
-  at.append(ab); const aw = el("div", "awrap"); aw.append(at); box.append(aw);
 
   // skills
   const allSkills = Object.keys(S.skills);
@@ -2326,7 +2644,7 @@ function resetView() {
   $("tree").replaceChildren(); for (const k in cards) delete cards[k];
   $("summaryBody").replaceChildren(); $("summaryEmpty").hidden = false; $("emptyState").hidden = false;
   tasks = []; pay = {}; hires = []; awaiting = null; runStarted = true; skillUse = []; mcpCalls = new Map(); runFinal = false; revisions = 0; trackingTs = null; runSetup = null; runSetupMissing = false; $("approvalBar").hidden = true; document.title = "Agentic C-Suite";
-  firstTs = lastTs = null; feed = []; feedSeen = new Set(); $("kpis").dataset.built = $("orgKpis").dataset.built = ""; ovOrgSig = actSig = deptSig = "";
+  firstTs = lastTs = null; approvals = []; decisions = []; resumes = 0; feed = []; feedSeen = new Set(); $("kpis").dataset.built = $("orgKpis").dataset.built = ""; ovOrgSig = actSig = deptSig = "";
 }
 function setRunning(on) {
   runActive = running = on; $("orgLive").hidden = $("ovLive").hidden = !on;
@@ -2358,8 +2676,8 @@ function handle(ev) {
     mcpCalls.set(ev.call, c); renderAll();
   }
   else if (ev.type === "tokens") { const t = taskById(ev.id); if (t) { pay[t.agent] = (pay[t.agent] || 0) + ev.input + ev.output; t.tok = (t.tok || 0) + ev.input + ev.output; renderAll(); } }
-  else if (ev.type === "approval") onApproval(ev);
-  else if (ev.type === "decision") onDecision(ev);
+  else if (ev.type === "approval") { approvals.push({ round: ev.round, t: tsMs(ev), text: ev.text || "" }); onApproval(ev); }
+  else if (ev.type === "decision") { decisions.push({ approved: !!ev.approved, feedback: ev.feedback || "", t: tsMs(ev) }); onDecision(ev); }
   else if (ev.type === "final") { runFinal = true; }
   if (ev.type === "decision" && !ev.approved) revisions++;
   if (ev.type === "final") { showSummary(ev.text, "final", "Approved by you"); setStatus("Done · approved", "ok"); showTab("summary"); }
@@ -2380,6 +2698,7 @@ function handle(ev) {
     setStatus(ev.type === "error" ? "Failed" : ev.type === "stopped" ? "Stopped" : "Interrupted", ev.type === "error" ? "bad" : "");
     renderAll();
   } else if (ev.type === "resumed") {
+    resumes++;
     divider(`Resumed · ${new Date(tsMs(ev)).toLocaleTimeString()}`);
     $("summaryBody").replaceChildren(); $("summaryEmpty").hidden = false;
     setStatus("Resumed", "run");
