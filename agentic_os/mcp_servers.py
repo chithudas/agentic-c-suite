@@ -143,6 +143,13 @@ KEY_URLS = {
 for _n, _u in KEY_URLS.items():
     CATALOG[_n]["key_url"] = _u
 
+
+def key_url(name, cfg, builtin):
+    """Where to get a server's keys. A built-in server takes it from KEY_URLS, so one stored in the database before the
+    link existed still shows it; a server you added keeps its own, if it has one."""
+    url = (KEY_URLS.get(name) if builtin else None) or (cfg or {}).get("key_url") or ""
+    return url if str(url).startswith("https://") else ""
+
 RESULT_CHARS = 20_000   # a tool result keeps at most this much text (page snapshots can be huge)
 START_TIMEOUT = 180     # first start downloads the server
 CALL_TIMEOUT = 120
