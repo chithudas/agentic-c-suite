@@ -29,6 +29,37 @@ folder, as its licence requires.
 | `security-audit` | security-audit-skill, https://github.com/cloudflare/security-audit-skill (commit ff8913c) | MIT, (c) 2025-2026 Cloudflare, Inc. |
 | 28 stack and industry skills (`fastapi-patterns`, `python-patterns`, `python-testing`, `react-patterns`, `react-testing`, `react-performance`, `typescript-patterns`, `rust-patterns`, `rust-testing`, `postgres-patterns`, `database-migrations`, `docker-patterns`, `deployment-patterns`, `e2e-testing`, `error-handling`, `vite-patterns`, `nextjs-turbopack`, `codebase-onboarding`, `change-impact`, `hipaa-compliance`, `healthcare-phi-compliance`, `healthcare-emr-patterns`, `investor-materials`, `market-research`, `inventory-demand-planning`, `production-scheduling`, `logistics-exception-management`, `customer-billing-ops`) | ECC, https://github.com/affaan-m/ECC (commit 794513a) | MIT, (c) 2026 Affaan Mustafa |
 
+## Skills imported from their GitHub sources (125)
+
+Copied from each skill's own repository, as published there, with its licence in a `LICENSE` file in its folder. Only permissive licences (MIT, Apache-2.0, BSD, ISC) were taken; skills with no licence or a non-commercial, share-alike or copyleft one were left out. Where a folder name differs from the source's skill name, only the `name:` line in `SKILL.md` was changed (recorded in the folder's `NOTICE` for Apache-licensed skills).
+
+| Skill folders | Source | Licence |
+|---|---|---|
+| `skill-creator`, `claude-api`, `canvas-design`, `algorithmic-art`, `brand-guidelines`, `slack-gif-creator`, `web-artifacts-builder` | anthropics/skills, https://github.com/anthropics/skills (commit c82f95b) | Apache-2.0, (c) Anthropic; full text in each folder's LICENSE; NOTICE notes any change |
+| `brainstorming`, `executing-plans`, `subagent-driven-development`, `using-git-worktrees`, `dispatching-parallel-agents`, `using-superpowers`, `finishing-a-development-branch` | obra/superpowers, https://github.com/obra/superpowers (commit 522986d) | MIT, (c) 2025 Jesse Vincent; full text in each folder's LICENSE |
+| `animate`, `animate-expo`, `animation-performance`, `animation-vocabulary`, `apple-design`, `break-ui`, `choreograph`, `emil-design-eng`, `find-animation-opportunities`, `fix-layout-shift`, `gestures`, `improve-animations`, `interrupt-ui`, `learn-taste`, `mobile-native`, `pick-ui-library`, `remove-animations`, `review-animations`, `ui-research`, `write-swift` | emilkowalski/skills, https://github.com/emilkowalski/skills (commit 82d613b) | MIT; full text in each folder's LICENSE |
+| `supabase-postgres-best-practices`, `supabase` | supabase/agent-skills, https://github.com/supabase/agent-skills (commit c9be0e9) | MIT; full text in each folder's LICENSE |
+| `expo-upgrade`, `expo-design-system`, `expo-ui`, `expo-router`, `eas-app-stores`, `eas-update` | expo/skills, https://github.com/expo/skills (commit 759923e) | MIT; full text in each folder's LICENSE |
+| `react-native-best-practices`, `upgrading-react-native`, `react-native-brownfield-migration`, `react-native-github-actions`, `react-native-testing` | callstackincubator/agent-skills, https://github.com/callstackincubator/agent-skills (commit 59e9d17) | MIT; full text in each folder's LICENSE |
+| `code-review`, `find-bugs`, `pr-writer` | getsentry/skills, https://github.com/getsentry/skills (commit c6bfe45) | Apache-2.0; full text in each folder's LICENSE; NOTICE notes any change |
+| `hugging-face-cli`, `huggingface-datasets`, `huggingface-trackio` | huggingface/skills, https://github.com/huggingface/skills (commit a369959) | Apache-2.0; full text in each folder's LICENSE; NOTICE notes any change |
+| `cloudflare-wrangler`, `cloudflare-durable-objects`, `cloudflare-web-perf`, `cloudflare-agents-sdk`, `cloudflare-workers-best-practices` | cloudflare/skills, https://github.com/cloudflare/skills (commit 632f781) | Apache-2.0; full text in each folder's LICENSE; NOTICE notes any change |
+| `using-neon`, `neon-postgres` | neondatabase/agent-skills, https://github.com/neondatabase/agent-skills (commit cb03db5) | Apache-2.0; full text in each folder's LICENSE; NOTICE notes any change |
+| `sanity-best-practices`, `seo-aeo-best-practices` | sanity-io/agent-toolkit, https://github.com/sanity-io/agent-toolkit (commit 28fe933) | MIT; full text in each folder's LICENSE |
+| `clickhouse-best-practices`, `clickhouse-schema-advisor` | ClickHouse/agent-skills, https://github.com/ClickHouse/agent-skills (commit 2ffc335) | Apache-2.0; full text in each folder's LICENSE; NOTICE notes any change |
+| `humanizer` | blader/humanizer, https://github.com/blader/humanizer (commit 772ddef) | MIT; full text in each folder's LICENSE |
+| `planning-with-files` | OthmanAdi/planning-with-files, https://github.com/OthmanAdi/planning-with-files (commit c4f7d19) | MIT; full text in each folder's LICENSE |
+| `better-accessibility`, `better-colors`, `better-interface`, `better-layout`, `better-motion`, `better-typography`, `better-ui`, `better-writing`, `build-design`, `explain-interface`, `interface-review`, `state-machine`, `viewport-audit` | jakubkrehel/skills, https://github.com/jakubkrehel/skills (commit 2c72762) | MIT; full text in each folder's LICENSE |
+| `imagegen`, `openai-docs`, `gh-fix-ci`, `gh-address-comments`, `playwright`, `jupyter-notebook`, `security-best-practices`, `security-threat-model`, `linear`, `cloudflare-deploy`, `netlify-deploy`, `render-deploy`, `sentry` | openai/skills, https://github.com/openai/skills (commit 49f948f) | Apache-2.0, (c) OpenAI; full text in each folder's LICENSE; NOTICE notes any change |
+| `notion-knowledge-capture`, `vercel-deploy` | openai/skills, https://github.com/openai/skills (commit 49f948f) | MIT, (c) OpenAI; full text in each folder's LICENSE |
+| `swiftui-expert` | AvdLee/SwiftUI-Agent-Skill, https://github.com/AvdLee/SwiftUI-Agent-Skill (commit 5d05fea) | MIT; full text in each folder's LICENSE |
+| `resend`, `resend-cli`, `react-email`, `email-best-practices`, `agent-email-inbox` | resend/resend-skills, https://github.com/resend/resend-skills (commit b4409c4) | MIT; full text in each folder's LICENSE |
+| `code-to-design`, `enhance-prompt`, `extract-design-md`, `extract-static-html`, `generate-design`, `manage-design-system`, `react-components`, `react-vite-dashboard`, `shadcn-ui`, `site-md`, `stitch-loop`, `taste-design`, `upload-to-stitch` | google-labs-code/stitch-skills, https://github.com/google-labs-code/stitch-skills (commit a8e401c) | Apache-2.0; full text in each folder's LICENSE; NOTICE notes any change |
+| `playwright-skill` | lackeyjb/playwright-skill, https://github.com/lackeyjb/playwright-skill (commit dd47a6a) | MIT; full text in each folder's LICENSE |
+| `ios-simulator` | conorluddy/ios-simulator-skill, https://github.com/conorluddy/ios-simulator-skill (commit 86fb9ba) | MIT; full text in each folder's LICENSE |
+| `csharp-expert`, `csharp-refactoring`, `dotnet-webapi`, `analyzing-dotnet-performance`, `dotnet-breaking-changes` | dotnet/skills, https://github.com/dotnet/skills (commit 33c0c74) | MIT; full text in each folder's LICENSE |
+| `azure-deploy`, `azure-diagnostics`, `azure-compliance`, `azure-cloud-migrate`, `azure-advisor-cost-optimization` | microsoft/skills, https://github.com/microsoft/skills (commit a50fc3f) | MIT; full text in each folder's LICENSE |
+
 ## DESIGN.md catalog
 
 - Files: `agentic_os/skills/design-md/references/catalog.md` (the list of design systems with a shortened

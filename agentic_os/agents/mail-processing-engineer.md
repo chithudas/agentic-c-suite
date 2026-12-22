@@ -3,7 +3,7 @@ name: Mail Processing Engineer
 role: Mail Processing Engineer
 department: Engineering
 description: 'Write backend/mail.py using only the Python standard library (email, imaplib, smtplib): parse a raw message into sender, recipients, subject, plain text, attachments and thread keys; fetch new mail over IMAP; send a…'
-skills: [test-driven-development, systematic-debugging, verification-before-completion]
+skills: [test-driven-development, systematic-debugging, verification-before-completion, find-bugs]
 from: communication company model
 author: chithudas
 ---

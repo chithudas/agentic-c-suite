@@ -25,6 +25,37 @@ CACHE = Path(os.environ.get("XDG_CACHE_HOME", "~/.cache")).expanduser() / "agent
 _LINK = re.compile(r"^\s*[-*]\s+\[([^\]]+)\]\(([^)\s]+)\)\s*[-–—:]\s*(.+)$")
 
 
+# Skill areas for Settings (grouping and filtering), from the skill's name: first rule that matches wins.
+AREA_OVERRIDES = {"codebase-onboarding": "Engineering practice", "api-and-interface-design": "Engineering practice",
+                  "better-writing": "Writing & comms", "content-strategy": "Marketing & sales", "writing-plans": "Engineering practice",
+                  "react-email": "Writing & comms", "sentry": "Quality & security", "codebase-design": "Engineering practice"}
+AREA_RULES = [
+    ("Industry", r"healthcare|hipaa|inventory|production-scheduling|logistics|investor|customer-billing"),
+    ("Documents", r"^(docx|xlsx|pptx|pdf)$|documentation-and-adrs|interface-copywriting"),
+    ("Media", r"film|soundtrack|imagegen|slack-gif|algorithmic-art|canvas-design"),
+    ("Mobile", r"expo|react-native|swift|ios-|mobile|^eas-"),
+    ("AI & agents", r"agent|prompt|claude-api|openai|mcp-builder|skill-creator|context-engineering|hugging|ai-code-review"),
+    ("Marketing & sales", r"seo|market|sales|^cro$|copywriting|copy-editing|^ads$|ad-creative|pricing|^launch$|growth|referral|lead|prospect|churn|"
+                          r"paywall|popup|signup|onboarding|^offers$|competitor|customer-research|analytics|attribution|conversion|influencer|^social$|"
+                          r"^sms$|public-relations|link-building|directory|free-tools|^aso$|revops|ab-testing|^events$|^schema$|site-architecture|"
+                          r"product-teardown|cold-email|^emails$"),
+    ("Platforms & data", r"azure|cloudflare|vercel|netlify|render-deploy|supabase|neon|clickhouse|sanity|dotnet|csharp|docker|deploy|ci-cd|cloud|"
+                         r"database|postgres|data-pipelines|data-science|jupyter|workflow-automation"),
+    ("Quality & security", r"security|test|e2e|playwright|performance|observability|reliability|accessibility-audit|find-bugs|debugging|verification|error-handling"),
+    ("Stacks", r"fastapi|python|react|typescript|rust|vite|nextjs|state-machine"),
+    ("Design & interface", r"anim|motion|choreograph|gesture|better-|interface|ui|ux|layout-shift|viewport|emil|apple-design|frontend|taste|stitch|"
+                           r"shadcn|theme|design|diagram|brand|prototype|site-md|web-artifacts|extract-static"),
+    ("Writing & comms", r"writing|humanizer|internal-comms|resend|email|notion|linear"),
+]
+
+
+def skill_area(name):
+    """The area a skill belongs to, for grouping it in Settings (Engineering practice when no rule matches)."""
+    if name in AREA_OVERRIDES:
+        return AREA_OVERRIDES[name]
+    return next((a for a, r in AREA_RULES if re.search(r, name)), "Engineering practice")
+
+
 def _clean(text, limit=400):
     text = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", text)          # images
     text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)       # links -> their text
@@ -46,8 +77,34 @@ def frontmatter(md):
     return (meta if isinstance(meta, dict) else {}), m.group(2)
 
 
+_store = None  # the server's database: when set, the catalog is read from it and new entries go into it
+
+
+def use_store(store):
+    """Keep the catalog in this database: copy in the bundled files' entries it hasn't got (and servers added before in
+    mcp.json), then read everything from it. Bundled skills keep their folders on disk for their templates and scripts."""
+    global _store
+    from agentic_os import mcp_servers
+    entries = [{"kind": e["kind"], "name": e["name"], "source": e["source"], "body": e.pop("body", ""), "data": {k: v for k, v in e.items() if k not in ("kind", "name", "source")}}
+               for e in file_entries()]
+    servers = [{"kind": "mcp", "name": n, "source": "builtin", "data": c} for n, c in mcp_servers.CATALOG.items()]
+    servers += [{"kind": "mcp", "name": n, "source": "you", "data": c} for n, c in mcp_servers.json_custom().items()]
+    from agentic_os import workflows
+    store.seed_catalog(entries + servers + workflows.seed_entries())
+    _store = store
+
+
 def local_entries(agents_dir=None, skills_dir=None):
-    """Our agent profiles and skills, and the third-party skills bundled with them."""
+    """Our agent profiles and skills, and the third-party skills bundled with them: from the database when the server
+    keeps the catalog there, otherwise from the bundled files."""
+    if _store is not None and agents_dir is None and skills_dir is None:
+        return [{"kind": r["kind"], "name": r["name"], "source": r["source"], "body": r["body"], **r["data"]}
+                for r in _store.catalog() if r["kind"] in ("agent", "skill")]
+    return file_entries(agents_dir, skills_dir)
+
+
+def file_entries(agents_dir=None, skills_dir=None):
+    """The catalog as the bundled files have it (agents/*.md and skills/**/SKILL.md), each with its text as body."""
     agents_dir, skills_dir = Path(agents_dir or AGENTS), Path(skills_dir or SKILLS)
     out = []
     for f in sorted(agents_dir.glob("*.md")):
@@ -55,16 +112,64 @@ def local_entries(agents_dir=None, skills_dir=None):
         out.append({"kind": "agent", "source": "ours", "name": meta.get("name") or f.stem,
                     "category": meta.get("department") or "", "about": _clean(meta.get("description", "")),
                     "role": meta.get("role") or "", "skills": meta.get("skills") or [],
-                    "instructions": body.strip(), "path": str(f), "link": f"agents/{f.name}"})
+                    "instructions": body.strip(), "path": str(f), "link": f"agents/{f.name}", "body": body.strip()})
     for f in sorted(skills_dir.rglob("SKILL.md")):
-        meta, _ = frontmatter(f.read_text())
+        meta, sbody = frontmatter(f.read_text())
         rel = f.relative_to(skills_dir)
         bundled = len(rel.parts) > 2  # skills/<vendor>/<skill>/SKILL.md
         out.append({"kind": "skill", "source": rel.parts[0] if bundled else "ours",
                     "name": meta.get("name") or f.parent.name,
                     "category": rel.parts[0].upper() if bundled else "Agentic C-Suite",
-                    "about": _clean(meta.get("description", "")), "path": str(f), "link": f"skills/{rel.as_posix()}"})
+                    "about": _clean(meta.get("description", "")), "path": str(f), "link": f"skills/{rel.as_posix()}", "body": sbody.strip()})
     return out
+
+
+def slug_name(name):
+    return re.sub(r"[^a-z0-9]+", "-", (name or "").lower()).strip("-")[:60]
+
+
+def add_skill(name, description, body):
+    """A new skill of ours: skills/<name>/SKILL.md, found by every team from then on."""
+    slug = slug_name(name)
+    if len(slug) < 2 or not (description or "").strip() or not (body or "").strip():
+        raise ValueError("A skill needs a name, a one-line description and its instructions.")
+    if _store is not None:
+        if any(e["kind"] == "skill" and e["name"] == slug for e in local_entries()):
+            raise ValueError(f"A skill called {slug} exists already.")
+        _store.add_catalog("skill", slug, {"category": "Added by you", "about": _clean(description), "link": f"skill:{slug}"}, body.strip())
+        return {"name": slug, "stored": "database"}
+    f = SKILLS / slug / "SKILL.md"
+    if f.exists() or any(e["kind"] == "skill" and e["name"] == slug for e in local_entries()):
+        raise ValueError(f"A skill called {slug} exists already.")
+    f.parent.mkdir(parents=True)
+    f.write_text(f"---\nname: {slug}\ndescription: {_yaml_line(description)}\nauthor: you\n---\n{body.strip()}\n")
+    return {"name": slug, "path": str(f)}
+
+
+def add_agent(name, role, department, description, skills, instructions):
+    """A new agent profile of ours: agents/<name>.md, which HR can hire from then on."""
+    slug = slug_name(name)
+    if len(slug) < 2 or not (role or "").strip() or not (description or "").strip() or not (instructions or "").strip():
+        raise ValueError("An agent needs a name, a role, a one-line description and instructions.")
+    f = AGENTS / f"{slug}.md"
+    if f.exists():
+        raise ValueError(f"An agent called {name} exists already.")
+    known = {e["name"] for e in local_entries() if e["kind"] == "skill"}
+    skills = [s for s in (skills or []) if s in known]
+    if _store is not None:
+        if any(e["kind"] == "agent" and e["name"].lower() == name.strip().lower() for e in local_entries()):
+            raise ValueError(f"An agent called {name} exists already.")
+        _store.add_catalog("agent", name.strip(), {"category": department or "General", "about": _clean(description), "role": role.strip(),
+                                                   "skills": skills, "instructions": instructions.strip(), "link": f"agent:{slug}"}, instructions.strip())
+        return {"name": name.strip(), "stored": "database", "skills": skills}
+    f.write_text(f"---\nname: {_yaml_line(name.strip())}\nrole: {_yaml_line(role)}\ndepartment: {_yaml_line(department or 'General')}\n"
+                 f"description: {_yaml_line(description)}\nskills: [{', '.join(skills)}]\nauthor: you\n---\n{instructions.strip()}\n")
+    return {"name": name.strip(), "path": str(f), "skills": skills}
+
+
+def _yaml_line(text):
+    import json as _json
+    return _json.dumps(" ".join(str(text).split()))  # a quoted one-liner is valid YAML whatever it contains
 
 
 def names_skill(name, text):
@@ -87,8 +192,7 @@ def skill_texts(instructions, limit=SKILL_CHARS):
     out, used = [], 0
     for e in local_entries():
         if e["kind"] == "skill" and names_skill(e["name"], instructions):
-            _, body = frontmatter(Path(e["path"]).read_text())
-            body = body.strip()
+            body = (e.get("body") or (frontmatter(Path(e["path"]).read_text())[1] if e.get("path") else "")).strip()
             if used + len(body) > limit:
                 body = body[:max(0, limit - used)] + "\n[… cut]"
             out.append(f"\n\n## Skill: {e['name']}\n{body}")
@@ -219,8 +323,10 @@ def read_guide(name_or_link, entries=None, fetch=None):
             next((e for e in entries if want.lower() in e["name"].lower()), None)
         if entry is None:
             return f"Nothing called {want!r} in the catalog; use find_talent to look it up."
+        if entry.get("body") and not entry.get("path"):  # added in Settings: only its text, from the database
+            return _cut(entry["body"], entry.get("link") or entry["name"])
         if entry.get("path"):
-            text = Path(entry["path"]).read_text()
+            text = entry.get("body") or Path(entry["path"]).read_text()
             home = Path(entry["path"]).parent
             files = sorted(f for f in home.rglob("*") if f.is_file() and f.name not in ("SKILL.md", "LICENSE", "NOTICE"))
             refs = [f for f in files if f.suffix == ".md"]

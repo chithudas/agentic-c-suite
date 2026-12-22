@@ -10,6 +10,7 @@ from pathlib import Path
 from types import SimpleNamespace as NS
 
 import os
+import sys
 os.environ["AGENTIC_OS_MCP"] = "0"  # team YAMLs turn on MCP servers; the offline checks never start them
 os.environ["AGENTIC_OS_PROVIDER"] = "claude"  # these checks were written for Claude tiers; NVIDIA default tested below
 import httpx2 as httpx
@@ -131,6 +132,8 @@ assert [c.name for c in ag.tasks[3].context] == ["brief", "research", "draft"]
 
 # --- file tools stay inside their folder
 tmp = Path(tempfile.mkdtemp())
+import agentic_os.settings as _keys_mod
+_keys_mod.KEYS_FILE = tmp / "test-keys.env"  # the tests never read or write your real keys file
 w, rd, ls = (t.call for t in agentic_os.workspace_tools(tmp / "ws"))
 assert w({"path": "docs/a.md", "content": "hi"}).startswith("saved") and rd({"path": "docs/a.md"}) == "hi"
 assert w({"path": "../escape.md", "content": "x"}).startswith("error") and not (tmp / "escape.md").exists()
@@ -249,7 +252,14 @@ agency_page = urllib.request.urlopen(base + "/?team=agency.yaml").read().decode(
 assert '"file": "agency.yaml"' in agency_page and "notes.yaml" not in agency_page
 assert '"file": "co.yaml"' in urllib.request.urlopen(base + "/?team=../etc/passwd").read().decode()
 post("/save", {"yaml": "roles:\n  writer:\n    role: Editor\n    goal: edit\n", "file": "agency.yaml"})
-assert "Editor" in (tmp / "agency.yaml").read_text() and "Editor" not in (tmp / "co.yaml").read_text()
+# team files live in the database: saved only there (no file on disk), listed from it, and an edit made outside the app comes in
+assert "role: Editor" in H.store.team("agency.yaml") and "role: Writer" in (tmp / "agency.yaml").read_text()  # the file on disk isn't written
+assert {t["file"] for t in get_json("/teams")} >= {"co.yaml", "agency.yaml"} and "notes.yaml" not in {t["file"] for t in get_json("/teams")}
+time.sleep(1.1); (tmp / "agency.yaml").write_text("roles:\n  writer:\n    role: Outside edit\n    goal: edit\n"); _t = time.time() + 5; os.utime(tmp / "agency.yaml", (_t, _t))
+get_json("/teams"); assert "Outside edit" in H.store.team("agency.yaml")
+os.utime(tmp / "agency.yaml", (time.time() - 60, time.time() - 60))  # an old file: the database's later save wins
+post("/save", {"yaml": "roles:\n  writer:\n    role: Editor\n    goal: edit\n", "file": "agency.yaml"}); get_json("/teams")
+assert "role: Editor" in H.store.team("agency.yaml") and "Outside edit" in (tmp / "agency.yaml").read_text() and "Editor" not in (tmp / "co.yaml").read_text()  # the file isn't written
 (tmp / "agency.yaml").unlink(); (tmp / "notes.yaml").unlink()
 
 
@@ -326,30 +336,119 @@ try:
         time.sleep(0.1)
     assert _st["status"] == "done" and _st["file"].endswith("_team.yaml") and _st["config"]["setup"]["roles"], _st
     assert any(t["file"] == _st["file"] for t in _st["config"]["teams"])  # joins the company switcher
+    assert H.store.team(_st["file"]) and not (tmp / _st["file"]).exists()  # kept in the database only
     _page = urllib.request.urlopen(base + "/super").read().decode()
     assert "Design the team" in _page and "__CONFIG__" not in _page  # its own page
     _main = urllib.request.urlopen(base + "/").read().decode()
     assert "orgRing" in _main and "--phase" in _main and "prefers-reduced-motion" in _main  # org chart motion, phase-locked
     assert 'id="orgFx"' in _main and "function fly(" in _main and "fxNode(" in _main  # handoff / done / hire effects
+    assert "const fmtDHMS" in _main and 'fmtDHMS(((runActive' in _main  # run time as days, hours, minutes, seconds
+    assert 'n >= 1e9 ? (n / 1e9).toFixed(2) + "B"' in _main and ".kpi .v { white-space: nowrap" in _main and "pjCol" in _main  # card numbers fit; total cards and table headers sort
+    assert 'data-st="teams"' in _main and "/teams" in _main  # settings: team files kept in the database
+    assert "function catPage(" in _main and "function catAdd(" in _main and 'data-st="skills"' in _main  # settings: skills, MCP, agents with Add
+    assert "function renderSummary(" in _main and "function renderSt(" in _main and 'id="cmdk"' in _main and "notifOn(" in _main  # executive summary, settings sections, command palette
+    assert "function openRun(" in _main and "function compareRuns(" in _main and "function openProjDrawer(" in _main and "function pjInfo(" in _main  # runs and projects centers
+    assert 'id="memoryView"' in _main and "function renderIters(" in _main and "function handoverDoc(" in _main and "function renderHandovers(" in _main  # memory, handovers, iterations
+    assert 'id="fsKpis"' in _main and "function uploadFiles(" in _main and "function renderFilePanel(" in _main and "xhr.upload.onprogress" in _main and "function openTrash(" in _main  # file system page
+    assert "function renderFeed(" in _main and "function renderDeleg(" in _main and "function renderModelUse(" in _main and "function setConn(" in _main and "ev.seq <= lastSeq" in _main  # activity center, reconnect and de-dup
+    assert "function renderKanban(" in _main and "function renderTimeline(" in _main and "function openTask(" in _main and 'id="tkNew"' in _main and ".tml {" in _main  # task command center
+    assert 'id="financeView"' in _main and "function renderFinance(" in _main and 'class="wf-actions"' in _main and "pedit" in _main  # finance, pinned run actions, editable prompts
+    assert "function rerun(" in _main and "const runOpen" in _main  # runs unfold to their prompt; Run again fills the form
+    assert "function catNavCounts(" in _main and '"fchip"' in _main and "cgx-h" in _main and "catx-kpis" in _main and "function catDefs(" in _main  # catalog sections: totals in the menu, filters, groups, sort
+    assert 'fetch("/providers"' in _main  # Settings shows providers.yaml from the database
+    assert 'id="workflow"' in _main and 'data-st="workflowlist"' in _main and "workflow: $(\"workflow\").value" in _main and "function pickWorkflow(" in _main  # workflows: Settings section and run picker
+    assert 'id="wfg"' in _main and "function renderWfMap(" in _main and "function qaVerdict(" in _main and 'id="wdTable"' in _main  # workflow command center
+    assert 'id="agTable"' in _main and "function exportTasks(" in _main and 'data-t="memory"' in _main and 'id="cwCollapse"' in _main  # agent operations center, create AI workforce
+    assert "function renderOrgHier(" in _main and "function openAgent(" in _main and 'id="atip"' in _main and "[hidden] { display: none !important }" in _main  # platinum org chart, drawer, hover card
+    assert 'id="overview"' in _main and "function renderOverview(" in _main and "function celebrate(" in _main and 'id="q"' in _main  # platinum overview, search, celebration
+    assert 'class="rail"' in _main and 'id="railToggle"' in _main and "--primary:" in _main  # platinum shell: left menu, tokens
     assert "if (r.ok) return onDecision({ approved })" in _main  # the approval bar closes without waiting on the stream
     assert any(x["file"] == _st["file"] for x in get_json("/supers"))  # listed for review again
     _rev = get_json(f"/team?file={_st['file']}")
     assert _rev["yaml"] and all("instructions" in r for r in _rev["config"]["setup"]["roles"])  # the cards show them
     assert http_error(lambda: urllib.request.urlopen(base + "/team?file=../etc/passwd")) == 404
-    (tmp / _st["file"]).unlink()
+    (tmp / _st["file"]).unlink(missing_ok=True)
     # a requirements document is enough on its own: the designer reads it, and the idea names it
     _doc = base64.b64encode(b"# Requirements\nOnline booking and SMS reminders for dog groomers.").decode()
     _st = _design({"idea": "", "files": [{"name": "reqs.md", "data": _doc}]})
     assert _st["status"] == "done", _st
     assert "SMS reminders" in _seen["brief"] and "reqs.md" in _seen["idea"]
     assert http_error(lambda: post("/design", {"idea": "", "files": [{"name": "x.exe", "data": _doc}]})) == 400
-    (tmp / _st["file"]).unlink()
+    (tmp / _st["file"]).unlink(missing_ok=True)
 finally:
     _tb.design = _saved_design
 assert get_json(f"/setup?run={run1}")["roles"] and http_error(lambda: urllib.request.urlopen(base + "/setup?run=nope")) == 404
 runs = get_json("/runs")
 assert runs["active"] is None and runs["runs"][0]["id"] == run1 and runs["runs"][0]["status"] == "approved"
 assert len(H.store.memory(run1)["CEAO"]) == 4  # two CEAO turns saved
+os.environ["AGENTIC_OS_READONLY"] = "1"  # a look-only server refuses anything that runs or saves
+assert http_error(lambda: urllib.request.urlopen(urllib.request.Request(base + "/resume", data=json.dumps({"run": run1}).encode(), method="POST"))) == 403
+del os.environ["AGENTIC_OS_READONLY"]
+# Settings: the catalog lists every skill, agent and MCP server, and adds new ones (into temporary folders here)
+from agentic_os import talent as _tal, mcp_servers as _mcps
+_saved_cat = (_tal.SKILLS, _tal.AGENTS, _mcps.CUSTOM_FILE)
+(tmp / "cat-skills").mkdir(); (tmp / "cat-agents").mkdir()
+_tal.SKILLS, _tal.AGENTS, _mcps.CUSTOM_FILE = tmp / "cat-skills", tmp / "cat-agents", tmp / "mcp.json"
+try:
+    _cat = get_json("/catalog"); assert {"skills", "agents", "mcp", "roles"} <= set(_cat) and any(m["name"] == "fetch" and m["builtin"] for m in _cat["mcp"])
+    assert _cat["stored"] == "database" and len(H.store.catalog("skill")) == len(_tal.file_entries(_saved_cat[1], _saved_cat[0])) - len(H.store.catalog("agent"))  # seeded from the files
+    post("/catalog", {"kind": "skill", "name": "Release Notes", "description": "Write release notes from the changes", "body": "Read the diff, then write notes."})
+    assert not (tmp / "cat-skills" / "release-notes").exists() and any(r["name"] == "release-notes" and r["source"] == "you" for r in H.store.catalog("skill"))  # kept in the database
+    assert any(x["name"] == "release-notes" for x in get_json("/catalog")["skills"]) and "Read the diff" in _tal.skill_texts("follow the release-notes skill")  # and used from there
+    assert http_error(lambda: post("/catalog", {"kind": "skill", "name": "release notes", "description": "d", "body": "b"})) == 400  # duplicate
+    post("/catalog", {"kind": "agent", "name": "Release Manager", "role": "Ships releases", "department": "Engineering", "description": "Plans and ships releases", "skills": ["release-notes", "nope"], "instructions": "You own releases."})
+    _ag = next(x for x in get_json("/catalog")["agents"] if x["name"] == "Release Manager"); assert _ag["skills"] == ["release-notes"]  # unknown skills dropped
+    post("/catalog", {"kind": "mcp", "name": "my-docs", "about": "Our docs", "url": "https://docs.example.com/mcp", "env": ["DOCS_TOKEN", "bad name"]})
+    assert _mcps.spec("my-docs", True)["url"] == "https://docs.example.com/mcp" and _mcps.custom()["my-docs"]["env"] == ["DOCS_TOKEN"]  # usable by name, like a built-in
+    assert not (tmp / "mcp.json").exists() and any(r["name"] == "my-docs" for r in H.store.catalog("mcp"))  # in the database, not the file
+    assert any(r["name"] == "fetch" and r["source"] == "builtin" for r in H.store.catalog("mcp"))  # built-ins are in the table too
+    assert http_error(lambda: post("/catalog", {"kind": "mcp", "name": "fetch", "command": "x"})) == 400 and http_error(lambda: post("/catalog", {"kind": "mcp", "name": "http-one", "url": "http://x"})) == 400
+    assert "Read the diff" in urllib.request.urlopen(base + "/catalog?kind=skill&file=release-notes").read().decode()
+    # providers.yaml is kept in the database: taken in from disk, read from there by the gateway and runs, and an edit
+    # to the file on disk is taken in as the newer version
+    import agentic_os.settings as _sett
+    _pf = tmp / "providers.yaml"; _pf.write_text("pv1:\n  label: From disk\n  simple: a\n  standard: b\n  complex: c\n"); os.utime(_pf, (time.time() - 60, time.time() - 60))
+    _pv = get_json("/providers"); assert _pv["stored"] == "database" and "From disk" in _pv["yaml"] and "From disk" in H.store.config("providers.yaml")
+    H.store.save_config("providers.yaml", "pv1:\n  label: From the DB\n  simple: a\n  standard: b\n  complex: c\n")
+    assert _sett.read_providers(tmp)["pv1"]["label"] == "From the DB"  # the database wins over an older file
+    agentic_os.load_providers(tmp); assert agentic_os.LABELS["pv1"] == "From the DB"
+    time.sleep(1.2); _pf.write_text("pv1:\n  label: Edited on disk\n  simple: a\n  standard: b\n  complex: c\n"); os.utime(_pf, (time.time() + 5, time.time() + 5))
+    assert _sett.read_providers(tmp)["pv1"]["label"] == "Edited on disk"  # an outside edit is taken in
+    _pf.unlink(); H.store.save_config("providers.yaml", ""); [d.pop("pv1", None) for d in (agentic_os.TIER_SETS, agentic_os.LABELS)]
+    # MCP server keys from Settings: saved with the API keys in the local keys file (never the database), never sent back
+    _bk = next(m for m in get_json("/catalog")["mcp"] if m["name"] == "brave-search"); assert _bk["env"] == ["BRAVE_API_KEY"] and _bk["env_set"] == [] or "BRAVE_API_KEY" in os.environ
+    _r = json.loads(post("/mcpkey", {"name": "BRAVE_API_KEY", "value": "test-brave-value-123"}).read()); assert _r["set"] and "test-keys.env" in _r["stored"]
+    assert "BRAVE_API_KEY" in next(m for m in get_json("/catalog")["mcp"] if m["name"] == "brave-search")["env_set"] and "test-brave-value-123" not in urllib.request.urlopen(base + "/catalog").read().decode()
+    assert _keys_mod.read_keys()["BRAVE_API_KEY"] == "test-brave-value-123" and oct(_keys_mod.KEYS_FILE.stat().st_mode & 0o777) == "0o600"
+    post("/mcpkey", {"name": "MDB_MCP_CONNECTION_STRING", "value": "mongodb+srv://u:p@host/db?retryWrites=true"})  # connection strings are fine
+    assert http_error(lambda: post("/mcpkey", {"name": "PATH", "value": "x"})) == 400 and http_error(lambda: post("/mcpkey", {"name": "BRAVE_API_KEY", "value": "has space"})) == 400
+    post("/mcpkey", {"name": "BRAVE_API_KEY", "value": ""}); post("/mcpkey", {"name": "MDB_MCP_CONNECTION_STRING", "value": ""})
+    assert "BRAVE_API_KEY" not in _keys_mod.read_keys() and "BRAVE_API_KEY" not in os.environ  # removed
+    assert "BRAVE" not in str(H.store._all("SELECT * FROM config")) and "secrets" not in str(H.store._all("SELECT name FROM sqlite_master"))  # keys never in the database
+    # workflows: ours are seeded into the database, more can be added, and unknown skills or servers are refused
+    assert all(x["area"] for x in get_json("/catalog")["skills"]) and next(x for x in get_json("/catalog")["skills"] if x["name"] == "release-notes")["area"] == "Added by you"
+    assert _tal.skill_area("expo-router") == "Mobile" and _tal.skill_area("seo-audit") == "Marketing & sales" and _tal.skill_area("codebase-onboarding") == "Engineering practice"
+    _wfs = get_json("/catalog")["workflows"]; assert any(w["name"] == "saas-mvp" and w["source"] == "ours" and w["steps"][0]["skills"] for w in _wfs)
+    post("/catalog", {"kind": "workflow", "name": "Release Flow", "about": "Ship a release", "steps": [{"what": "Write notes", "skills": ["release-notes"], "mcp": ["git"]}, {"what": ""}]})
+    _wf = next(w for w in get_json("/catalog")["workflows"] if w["name"] == "release-flow"); assert _wf["source"] == "you" and len(_wf["steps"]) == 1
+    assert any(r["name"] == "release-flow" for r in H.store.catalog("workflow"))
+    assert http_error(lambda: post("/catalog", {"kind": "workflow", "name": "bad", "steps": [{"what": "x", "skills": ["no-such-skill"]}]})) == 400
+    assert http_error(lambda: post("/catalog", {"kind": "workflow", "name": "release-flow", "steps": [{"what": "x"}]})) == 400  # duplicate
+    from agentic_os import workflows as _wfm
+    assert "## Workflow to follow: release-flow" in _wfm.guide("release-flow") and "skills: release-notes; MCP: git" in _wfm.guide("release-flow") and _wfm.guide("nope") == ""
+    assert http_error(lambda: post("/run", body | {"workflow": "no-such-flow"})) == 400  # a run names a known workflow or none
+finally:
+    _tal.SKILLS, _tal.AGENTS, _mcps.CUSTOM_FILE = _saved_cat
+_rs = get_json(f"/runstats?run={run1}")  # Runs, Projects and Summary pages: per-run totals, range insights, health
+assert _rs["tasks"] >= 1 and _rs["done"] >= 1 and "CEAO" in _rs["agents"] and any(c["type"] == "approval" for c in _rs["checkpoints"])
+_in = get_json("/insights?days=3650"); assert any(r["run"] == run1 for r in _in["runs"]) and _in["agents"]
+_hl = get_json("/health"); assert {c["name"] for c in _hl["checks"]} >= {"Backend", "Database", "Model gateway"} and "max_hires" in _hl["limits"]
+assert http_error(lambda: urllib.request.urlopen(base + "/runstats?run=nope")) == 404
+_mem = get_json(f"/memory?run={run1}&agent=CEAO")  # the Agents page's Memory tab: one agent, read-only
+assert _mem["total"] == 4 and _mem["messages"][0]["role"] and isinstance(_mem["messages"][0]["text"], str)
+_ms = get_json(f"/memories?run={run1}")  # the Memory page: every agent summarised, and a search across them
+assert any(m["agent"] == "CEAO" and m["messages"] == 4 for m in _ms) and get_json(f"/memories?run={run1}&q=zzz-nothing") == []
+assert get_json(f"/memory?run={run1}&agent=nobody")["total"] == 0 and http_error(lambda: urllib.request.urlopen(base + "/memory?run=nope")) == 404
 assert [e["type"] for e in follow(run1, lambda e: None)] == types  # a finished run replays from the db
 
 # --- ideas attached as files: documents give their text, pictures (also inside documents) a cached description
@@ -417,6 +516,33 @@ assert http_error(lambda: urllib.request.urlopen(base + "/file?project=ui-test&p
 assert http_error(lambda: post("/file", {"project": "ui-test", "path": "../../co.yaml", "content": "x"})) == 404
 assert "roles" in (tmp / "co.yaml").read_text()
 assert http_error(lambda: post("/file", {"project": "ui-test", "path": "new.md", "content": "x"})) == 404
+# the Files page: modified times, uploads with duplicate checks, folders, rename/move/copy, trash and restore, previews
+assert all("mtime" in f for f in get_json("/files?project=ui-test"))
+b64 = lambda b: base64.b64encode(b).decode()
+up = json.loads(post("/upload", {"project": "ui-test", "folder": "notes", "name": "plan.md", "data": b64(b"# plan")}).read())
+assert up["path"] == "notes/plan.md" and (tmp / "output" / "ui-test" / "notes" / "plan.md").read_bytes() == b"# plan" or up["path"] == "notes/plan.md"
+assert http_error(lambda: post("/upload", {"project": "ui-test", "folder": "notes", "name": "plan.md", "data": b64(b"again")})) == 409  # a duplicate asks first
+post("/upload", {"project": "ui-test", "folder": "notes", "name": "plan.md", "data": b64(b"again"), "overwrite": True})
+assert urllib.request.urlopen(base + "/file?project=ui-test&path=notes/plan.md").read() == b"again"
+assert http_error(lambda: post("/upload", {"project": "ui-test", "name": "run.exe", "data": b64(b"MZ")})) == 415
+assert http_error(lambda: post("/upload", {"project": "ui-test", "folder": "../..", "name": "x.md", "data": b64(b"x")})) == 400
+fs = lambda **k: post("/fs", {"project": "ui-test", **k})
+fs(op="mkdir", to="drafts"); fs(op="copy", path="notes/plan.md", to="drafts/plan-copy.md"); fs(op="rename", path="drafts/plan-copy.md", to="drafts/plan-2.md")
+fs(op="move", path="drafts/plan-2.md", to="notes/plan-2.md")
+assert {"notes/plan.md", "notes/plan-2.md"} <= {f["path"] for f in get_json("/files?project=ui-test")}
+assert http_error(lambda: fs(op="move", path="notes/plan.md", to="../../escape.md")) == 400 and http_error(lambda: fs(op="copy", path="notes/plan.md", to="notes/plan-2.md")) == 409
+assert http_error(lambda: fs(op="move", path="notes", to="notes/inner")) == 400  # not into itself
+tid = json.loads(fs(op="trash", path="notes/plan-2.md").read())["id"]
+assert "notes/plan-2.md" not in {f["path"] for f in get_json("/files?project=ui-test")}  # the trash isn't listed or zipped
+assert any(t["path"] == "notes/plan-2.md" for t in get_json("/trash?project=ui-test"))
+fs(op="restore", id=tid, path="notes/plan-2.md")
+assert "notes/plan-2.md" in {f["path"] for f in get_json("/files?project=ui-test")}
+z2 = zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(base + "/zip?project=ui-test&paths=notes/plan.md").read()))
+assert z2.namelist() == ["ui-test/notes/plan.md"]  # a chosen few
+post("/upload", {"project": "ui-test", "name": "pic.png", "data": b64(b"\x89PNG fake")})
+raw = urllib.request.urlopen(base + "/raw?project=ui-test&path=pic.png")
+assert raw.headers["Content-Type"] == "image/png" and "sandbox" in raw.headers["Content-Security-Policy"]
+assert http_error(lambda: urllib.request.urlopen(base + "/raw?project=ui-test&path=notes/plan.md")) == 415  # text isn't served raw
 
 # stop mid-run, then resume from the checkpoint
 gate.update(agent="Recruiter")
@@ -1045,6 +1171,13 @@ _starter = _tal.read_guide("skills/javascript-animation/templates/starter.html")
 assert len(_starter) > _tal.SKILL_CHARS and _starter.rstrip().endswith("</html>")
 assert "templates/starter.html" in _tal.read_guide("javascript-animation")
 assert _tal.read_guide("skills/../../etc/passwd.md").startswith("No bundled file")
+from agentic_os import workflows as _wfb, mcp_servers as _mcb
+_skills_on_disk = {d.name for d in Path("agentic_os/skills").iterdir() if (d / "SKILL.md").exists()}
+for _n, _w in _wfb.BUILTIN.items():  # every built-in workflow names skills and MCP servers that exist
+    for _what, _sk, _mc in _w["steps"]:
+        assert set(_sk) <= _skills_on_disk and set(_mc) <= set(_mcb.CATALOG), (_n, _what)
+assert {"markitdown", "repomix", "git", "sequential-thinking", "tavily", "exa", "firecrawl"} <= set(_mcb.CATALOG)
+assert all(c.get("url", "https://").startswith("https://") and all(k.isupper() for k in c.get("env", [])) for c in _mcb.CATALOG.values())
 _cat = _tal.read_guide("skills/design-md/references/catalog.md")
 assert "awesome-design-md/blob/" in _cat and "`stripe`" in Path("agentic_os/skills/design-md/references/catalog.md").read_text()
 
@@ -1178,6 +1311,54 @@ assert _norm["workspace"] == "output/{project}" and _norm["project"] == "my-idea
 _sdir = Path(tempfile.mkdtemp())
 _p1 = _tb.save(_tb.dump(_norm, "an idea"), _norm, _sdir); _p2 = _tb.save(_tb.dump(_norm, "an idea"), _norm, _sdir)
 assert _p1.name == "my-idea_team.yaml" and _p2.name == "my-idea_team_2.yaml"  # never over an existing team
+assert _tb.save("x", _norm, _sdir, write=False).name == "my-idea_team_3.yaml" and not (_sdir / "my-idea_team_3.yaml").exists()  # the server names it, the database keeps it
+import agentic_os.cli as _cli
+_argv = sys.argv; sys.argv = ["agentic-os", str(_sdir / "gone_team.yaml")]
+try:
+    _cli.main(); raise AssertionError("expected an exit")
+except SystemExit as e:
+    assert "No such team" in str(e)  # not on disk and not in a database beside it
+finally:
+    sys.argv = _argv
 assert from_yaml(_p1, verbose=False).agents  # the saved team runs
 
+# --- encryption at rest: the catalog, team YAMLs and providers.yaml are sealed with the key file's secret
+import sqlite3 as _sq
+from agentic_os import vault as _vault
+from agentic_os.store import Store as _VS
+_vd = Path(tempfile.mkdtemp()); _vdb = _vd / "agentic-os.db"
+_plain = _VS(_vdb)  # an older, plain database with rows in it
+_plain.save_team("co.yaml", "roles:\n  ceo:\n    role: Secret plan\n"); _plain.add_catalog("skill", "s1", {"about": "Secret skill"}, "Secret body"); _plain.save_config("providers.yaml", "p: {label: Secret}")
+_kf = _vd / "db.key"; _kf.write_text("a long test secret, not a real one\n"); os.chmod(_kf, 0o600)
+os.environ["AGENTIC_OS_DB_KEY_FILE"] = str(_kf)
+try:
+    _sec = _vault.load_secret(); _enc = _VS(_vdb, _sec)  # opening with the key seals what was plain
+    assert _enc.encrypted() and _enc.team("co.yaml").endswith("Secret plan\n") and _enc.catalog("skill")[0]["data"]["about"] == "Secret skill"
+    assert _enc.catalog("skill")[0]["body"] == "Secret body" and _enc.config("providers.yaml") == "p: {label: Secret}"
+    _enc.add_catalog("workflow", "w1", {"about": "Secret flow", "steps": []}); _enc.sync_teams([("new.yaml", "roles: {x: {role: Secret new}}", time.time())])
+    _raw = _sq.connect(_vdb); _dump = "\n".join(str(r) for t in ("catalog", "teams", "config") for r in _raw.execute(f"SELECT * FROM {t}"))
+    assert "Secret" not in _dump and _dump.count(_vault.PREFIX) >= 6  # nothing readable in the file
+    assert _raw.execute("SELECT name FROM catalog WHERE kind = 'workflow'").fetchone()[0] == "w1"  # names stay plain, for lookups
+    assert "roles: {x: {role: Secret new}}" == _enc.team("new.yaml")
+    try:
+        _VS(_vdb); raise AssertionError("opened without its key")
+    except ValueError as e:
+        assert "encrypted" in str(e)
+    try:
+        _VS(_vdb, b"a different secret entirely"); raise AssertionError("opened with a wrong key")
+    except ValueError as e:
+        assert "doesn't match" in str(e)
+    os.chmod(_kf, 0o644)
+    try:
+        _vault.load_secret(); raise AssertionError("a key file others can read was accepted")
+    except ValueError as e:
+        assert "chmod 600" in str(e)
+    os.chmod(_kf, 0o600); _kf.write_text("short")
+    try:
+        _vault.load_secret(); raise AssertionError("a short key was accepted")
+    except ValueError as e:
+        assert "too short" in str(e)
+finally:
+    del os.environ["AGENTIC_OS_DB_KEY_FILE"]
+assert _vault.key_file() is None or _vault.key_file() == Path("~/.config/agentic-os/db.key").expanduser()
 print("ok")

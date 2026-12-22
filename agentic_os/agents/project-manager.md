@@ -3,7 +3,7 @@ name: Project Manager
 role: Project Manager
 department: Business
 description: 'Produces business/roadmap.md: milestones for the next 6 months, a 4-week plan to version 1, dependencies between departments, and a risk register (risk, likelihood, impact, owner, mitigation).'
-skills: [writing-plans, resumable-implementation-contracts, planning-and-task-breakdown]
+skills: [writing-plans, resumable-implementation-contracts, planning-and-task-breakdown, executing-plans, linear, notion-knowledge-capture]
 from: software company model
 author: chithudas
 ---

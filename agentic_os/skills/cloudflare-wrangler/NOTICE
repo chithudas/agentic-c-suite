@@ -1,0 +1,1 @@
+Copied from https://github.com/cloudflare/skills (commit 632f781), path skills/wrangler. Changed: the name field in SKILL.md set to "cloudflare-wrangler"; nothing else.

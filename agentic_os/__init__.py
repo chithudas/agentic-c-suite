@@ -38,11 +38,26 @@ ROUTERS = {"claude": "claude-haiku-5-5"}  # provider -> model that rates tasks (
 VISION = {"claude": "claude-sonnet-5-5"}  # provider -> model that describes attached pictures (`vision:` in providers.yaml)
 
 
-def load_providers(folder):
-    """Read providers.yaml in `folder`: name -> {label, simple, standard, complex, router (optional)}."""
+# Where providers.yaml is read from: the app's server keeps it in its database and sets this to fn(folder) -> text, or
+# None for a folder it doesn't keep; without a server (the CLI) the file is read.
+PROVIDERS_SOURCE = None
+
+
+def providers_text(folder):
+    """providers.yaml for `folder`: from the database when the server keeps it there, otherwise the file ('' if none)."""
+    if PROVIDERS_SOURCE is not None:
+        text = PROVIDERS_SOURCE(folder)
+        if text is not None:
+            return text
     path = Path(folder) / "providers.yaml"
-    if path.exists():
-        for name, p in (yaml.safe_load(path.read_text()) or {}).items():
+    return path.read_text() if path.exists() else ""
+
+
+def load_providers(folder):
+    """Read providers.yaml for `folder`: name -> {label, simple, standard, complex, router (optional)}."""
+    text = providers_text(folder)
+    if text:
+        for name, p in (yaml.safe_load(text) or {}).items():
             TIER_SETS[name] = {t: (p[t], None) for t in LADDER}
             LABELS[name] = p.get("label", name)
             if p.get("router"):

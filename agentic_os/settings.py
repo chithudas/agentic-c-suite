@@ -30,6 +30,11 @@ SWITCH = "AGENTIC_OS_KEY_SWITCH"  # "off" = only ever use each provider's first 
 _VALUE = re.compile(r"^[A-Za-z0-9._\-:+/=]{8,512}$")  # what API keys look like; no quotes, spaces or newlines
 
 
+def keys_where(path=None):
+    """Where the keys are kept, for the Settings page: a local file readable by you alone, never the database."""
+    return str(path or KEYS_FILE).replace(str(Path.home()), "~", 1)
+
+
 def read_keys(path=None):
     path = path or KEYS_FILE
     if not path.exists():
@@ -44,12 +49,34 @@ def read_keys(path=None):
 
 def write_keys(values, path=None):
     path = path or KEYS_FILE
-    path.parent.mkdir(parents=True, exist_ok=True)
     body = "".join(f"{k}='{v}'\n" for k, v in sorted(values.items()) if v)
+    path.parent.mkdir(parents=True, exist_ok=True)
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:
         f.write(body)
     os.chmod(path, 0o600)
+
+
+_MCP_VALUE = re.compile(r"^[^\s'\"\\]{1,2048}$")  # MCP settings can be URLs or connection strings: no spaces, quotes or backslashes
+
+
+def save_mcp_key(name, value, allowed, path=None):
+    """Set (or with "" remove) an MCP server's key, `name` being one of the env vars a server needs (`allowed`).
+    Kept with the LLM keys in the local keys file (never the database) and put in this process's environment, so
+    servers started from now on get it. The value never goes back to the page."""
+    if name not in allowed:
+        raise ValueError(f"No MCP server needs {name}.")
+    keys = read_keys(path)
+    value = (value or "").strip()
+    if value:
+        if not _MCP_VALUE.match(value):
+            raise ValueError(f"{name} can't have spaces, quotes or backslashes.")
+        keys[name] = os.environ[name] = value
+    else:
+        keys.pop(name, None)
+        os.environ.pop(name, None)
+    write_keys(keys, path)
+    return bool(value)
 
 
 MAX_KEYS = 10       # key slots per gateway provider: NVIDIA_API_KEY, NVIDIA_API_KEY_2 ... NVIDIA_API_KEY_10
@@ -111,10 +138,11 @@ def gateway_config(providers, token_env=TOKEN, keys=None):
 
 
 def read_providers(folder):
-    path = Path(folder) / "providers.yaml"
+    import agentic_os
     out = {"claude": {"label": "Claude", "signup": "https://console.anthropic.com/settings/keys"}}
-    if path.exists():
-        out.update(yaml.safe_load(path.read_text()) or {})
+    text = agentic_os.providers_text(folder)
+    if text:
+        out.update(yaml.safe_load(text) or {})
     return out
 
 
@@ -287,7 +315,7 @@ class Gateway:
                                             for s in slot_names(env, n) if keys.get(s)]}
                               for n, env in key_names(providers).items() for p in [providers[n]]},
                 "cooldown_s": COOLDOWN_S, "switch": keys.get(SWITCH) != "off",
-                "provider": agentic_os.DEFAULT_PROVIDER, "gateway": self.status, "keys_file": str(self.keys_path).replace(str(Path.home()), "~", 1)}
+                "provider": agentic_os.DEFAULT_PROVIDER, "gateway": self.status, "keys_file": keys_where(self.keys_path)}
 
     def start(self, swap_from=None):
         """Start LiteLLM on a free port. With swap_from (the gateway now serving), calls keep going to the old

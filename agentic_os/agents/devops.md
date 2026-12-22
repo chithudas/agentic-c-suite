@@ -3,7 +3,7 @@ name: DevOps
 role: DevOps Engineer
 department: Engineering
 description: Produces Dockerfile (small Python base image, non-root user), .env.example, and docs/deploy.md (run locally without Docker, run with Docker, deploy to one cloud host, backups of the SQLite file, rollback steps).
-skills: [systematic-debugging, verification-before-completion, ci-cd-and-automation, shipping-and-launch, observability-and-instrumentation, git-workflow-and-versioning, docker-patterns, deployment-patterns]
+skills: [systematic-debugging, verification-before-completion, ci-cd-and-automation, shipping-and-launch, observability-and-instrumentation, git-workflow-and-versioning, docker-patterns, deployment-patterns, gh-fix-ci, find-bugs, netlify-deploy, render-deploy, sentry]
 from: software company model
 author: chithudas
 ---

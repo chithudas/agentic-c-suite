@@ -3,7 +3,7 @@ name: Data Migration Specialist
 role: Data Migration Specialist
 department: Engineering
 description: 'Produces docs/data-migration.md (moving from spreadsheets: templates, validation rules, opening balances, cut-over day checklist) and backend/importer.py (CSV import for items, customers, suppliers and opening stock,…'
-skills: [database-design, systematic-debugging, verification-before-completion, database-migrations, postgres-patterns]
+skills: [database-design, systematic-debugging, verification-before-completion, database-migrations, postgres-patterns, find-bugs, supabase-postgres-best-practices]
 from: erp company model
 author: chithudas
 ---

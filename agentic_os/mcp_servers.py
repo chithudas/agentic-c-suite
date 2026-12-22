@@ -10,6 +10,7 @@ A server that fails to start is reported once and skipped: the run carries on wi
 import asyncio
 import json
 import os
+import re
 import shlex
 import threading
 from pathlib import Path
@@ -44,6 +45,59 @@ CATALOG = {
     "serena": {
         "about": "Semantic code search and symbol-level editing for the project (Serena)",
         "command": "uvx --from git+https://github.com/oraios/serena serena start-mcp-server --context ide-assistant --project {workspace}"},
+    # Official servers from their makers' own GitHub repositories (commands as their READMEs give them). Each is off
+    # until a team turns it on; one whose keys aren't set is skipped with a note, and the run carries on.
+    "sequential-thinking": {
+        "about": "Step-by-step reasoning with revisable thoughts for hard problems (MCP reference server)",
+        "command": "npx -y @modelcontextprotocol/server-sequential-thinking"},
+    "time": {
+        "about": "Current time and time-zone conversion (MCP reference server)",
+        "command": "uvx mcp-server-time"},
+    "git": {
+        "about": "Read the project's git history, diffs and branches (MCP reference server)",
+        "command": "uvx mcp-server-git --repository {workspace}"},
+    "markitdown": {
+        "about": "Turn PDF, Word, Excel, PowerPoint, HTML and images into Markdown (Microsoft MarkItDown)",
+        "command": "uvx markitdown-mcp"},
+    "repomix": {
+        "about": "Pack a codebase into one AI-friendly file for review or hand-over (Repomix)",
+        "command": "npx -y repomix --mcp"},
+    "brave-search": {
+        "about": "Web, news, image and video search (Brave Search's official server)",
+        "command": "npx -y @brave/brave-search-mcp-server --transport stdio", "env": ["BRAVE_API_KEY"]},
+    "tavily": {
+        "about": "Search, extract and crawl the web for research (Tavily's official remote server)",
+        "url": "https://mcp.tavily.com/mcp/", "headers": {"Authorization": "Bearer ${TAVILY_API_KEY}"},
+        "env": ["TAVILY_API_KEY"]},
+    "exa": {
+        "about": "Neural web and code search, company and people research (Exa's official remote server)",
+        "url": "https://mcp.exa.ai/mcp", "headers": {"Authorization": "Bearer ${EXA_API_KEY}"},
+        "env": ["EXA_API_KEY"]},
+    "firecrawl": {
+        "about": "Scrape, crawl and extract structured data from websites (Firecrawl's official server)",
+        "command": "npx -y firecrawl-mcp@latest", "env": ["FIRECRAWL_API_KEY"]},
+    "browserbase": {
+        "about": "Cloud browsers for automation and scraping (Browserbase's official server)",
+        "command": "npx -y @browserbasehq/mcp", "env": ["BROWSERBASE_API_KEY", "BROWSERBASE_PROJECT_ID"]},
+    "apify": {
+        "about": "Run Apify Actors: ready-made scrapers and automations (Apify's official server)",
+        "command": "npx -y @apify/actors-mcp-server", "env": ["APIFY_TOKEN"]},
+    "notion": {
+        "about": "Search, read and write Notion pages and databases (Notion's official server)",
+        "command": "npx -y @notionhq/notion-mcp-server", "env": ["NOTION_TOKEN"]},
+    "mongodb": {
+        "about": "Query MongoDB databases and Atlas, read-only (MongoDB's official server)",
+        "command": "npx -y mongodb-mcp-server@latest --readOnly", "env": ["MDB_MCP_CONNECTION_STRING"]},
+    "clickhouse": {
+        "about": "Explore and query ClickHouse databases (ClickHouse's official server)",
+        "command": "uv run --with mcp-clickhouse --python 3.12 mcp-clickhouse",
+        "env": ["CLICKHOUSE_HOST", "CLICKHOUSE_USER", "CLICKHOUSE_PASSWORD"]},
+    "elevenlabs": {
+        "about": "Text to speech, voice cloning and transcription (ElevenLabs' official server)",
+        "command": "uvx elevenlabs-mcp", "env": ["ELEVENLABS_API_KEY"]},
+    "magic-ui": {
+        "about": "Generate modern UI components from a description (21st.dev Magic)",
+        "command": "npx -y @21st-dev/magic@latest", "env": ["TWENTY_FIRST_API_KEY"]},
 }
 RESULT_CHARS = 20_000   # a tool result keeps at most this much text (page snapshots can be huge)
 START_TIMEOUT = 180     # first start downloads the server
@@ -63,9 +117,56 @@ def _event_loop():
         return _loop
 
 
+CUSTOM_FILE = Path(os.environ.get("AGENTIC_OS_MCP_FILE", "~/.config/agentic-os/mcp.json")).expanduser()
+
+
+def custom():
+    """Servers added from the Settings page: {name: {about, command or url, env}}, from the database when the server
+    keeps the catalog there, otherwise from mcp.json."""
+    from agentic_os import talent
+    if talent._store is not None:
+        return {r["name"]: r["data"] for r in talent._store.catalog("mcp") if r["source"] != "builtin"}
+    return json_custom()
+
+
+def json_custom():
+    """Servers in mcp.json (where they were kept before the database, and still are without a server)."""
+    try:
+        data = json.loads(CUSTOM_FILE.read_text())
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def add_custom(name, about, command=None, url=None, env=()):
+    """Register a server by name, so a team can turn it on with `mcp: {name: true}` like a built-in one."""
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,40}", name or ""):
+        raise ValueError("Name: 2-41 lowercase letters, digits or dashes.")
+    if name in CATALOG or name in custom():
+        raise ValueError(f"{name} exists already.")
+    if bool(command) == bool(url):
+        raise ValueError("Give either a command (a local server) or a URL (a remote one).")
+    if url and not re.match(r"https://", url):
+        raise ValueError("A remote server's URL must start with https://")
+    env = [e for e in (env or []) if re.fullmatch(r"[A-Z][A-Z0-9_]{1,60}", e)]
+    entry = {"about": (about or "").strip()[:300], **({"command": command.strip()} if command else {"url": url.strip()}), **({"env": env} if env else {})}
+    from agentic_os import talent
+    if talent._store is not None:
+        talent._store.add_catalog("mcp", name, entry)
+        return entry
+    data = custom() | {name: entry}
+    CUSTOM_FILE.parent.mkdir(parents=True, exist_ok=True)
+    CUSTOM_FILE.write_text(json.dumps(data, indent=2))
+    os.chmod(CUSTOM_FILE, 0o600)
+    return entry
+
+
 def spec(name, cfg):
-    """The server's settings: the catalog entry, overridden by the YAML's (`true` means the catalog as is)."""
-    base = dict(CATALOG.get(name, {}))
+    """The server's settings: the catalog entry (built in, or added in Settings), overridden by the YAML's (`true`
+    means the catalog as is)."""
+    from agentic_os import talent
+    row = next((r["data"] for r in talent._store.catalog("mcp") if r["name"] == name), None) if talent._store is not None else None
+    base = dict(row or CATALOG.get(name) or custom().get(name) or {})
     if isinstance(cfg, dict):
         base.update(cfg)
     elif cfg is not True:
@@ -90,7 +191,9 @@ class _Server:
     async def _run(self, ready):
         from mcp import ClientSession, StdioServerParameters
         from mcp.client.stdio import stdio_client
-        env = {k: os.environ[k] for k in self.cfg.get("env", []) if os.environ.get(k)}
+        from agentic_os import settings as _keys
+        saved = _keys.read_keys()  # keys entered in Settings, from the local keys file
+        env = {k: os.environ.get(k) or saved.get(k) for k in self.cfg.get("env", []) if os.environ.get(k) or saved.get(k)}
         try:
             if self.cfg.get("url"):
                 from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client

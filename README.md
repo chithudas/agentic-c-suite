@@ -7,13 +7,13 @@
 **Your AI mini-factory. Put an idea in, get finished, checked work out.**
 
 A whole AI company runs from one idea. A CEAO agent plans the work, department heads hand it to specialists,
-everyone works in parallel with 150 built-in skills, QA runs the real checks, and you approve the result.
+everyone works in parallel with 275 built-in skills, QA runs the real checks, and you approve the result.
 Works with NVIDIA (free tier), Claude, OpenAI or any model you plug in.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Providers](https://img.shields.io/badge/models-NVIDIA%20%7C%20Claude%20%7C%20OpenAI-76b900)
-![Skills](https://img.shields.io/badge/skills-150-8a63d2)
+![Skills](https://img.shields.io/badge/skills-275-8a63d2)
 [![Watch for new company models](https://img.shields.io/github/watchers/chithudas/agentic-c-suite?style=social&label=Watch%20for%20new%20models)](https://github.com/chithudas/agentic-c-suite/subscription)
 
 ![UI tour: a software company builds TeamTodo. The org chart fills in as work is handed down, the CEAO runs parallel CTAO copies with their own developers, a specialist is hired, QA runs every check, the Workflow tab shows the skills and MCP servers in use, and the result waits for approval with QA's verdict](docs/ui-tour-v3.gif)
@@ -27,7 +27,7 @@ Works with NVIDIA (free tier), Claude, OpenAI or any model you plug in.
 - **Work that's checked, not just claimed.** Developers run their own tests in a sandbox, and before anything
   reaches you QA runs every check in the project. A check that passed in an earlier round and fails now counts as
   a regression. You see QA's verdict next to the result.
-- **150 skills, built in.** Proven methods for debugging, TDD, planning, code review, design systems, Word, Excel
+- **275 skills, built in.** Proven methods for debugging, TDD, planning, code review, design systems, Word, Excel
   and PowerPoint, security audits, marketing and more. Each role gets the skills its job needs and opens them only
   when a task calls for one.
 - **Parallel by default.** Independent work goes out at once, under a per-provider request cap that keeps you
@@ -72,11 +72,233 @@ python -m pip install -e ".[gateway]"
 agentic-os ui examples/software_company.yaml     # opens http://127.0.0.1:8000
 ```
 
-Open **Settings**, paste a free [NVIDIA API key](https://build.nvidia.com/settings/api-keys) (or a Claude or
-OpenAI key), type your idea and press **Run**. Next time, activate the environment again and run the last line.
+Open **Settings → AI models & keys**, paste a free [NVIDIA API key](https://build.nvidia.com/settings/api-keys) (or a
+Claude or OpenAI key), open **✦ Create AI Workforce**, type your idea and press **Run**. Next time, activate the
+environment again and run the last line.
 
 On Linux, install [bubblewrap](https://github.com/containers/bubblewrap) (`sudo apt install bubblewrap`) so agents
 can run tests and builds in a sandbox. Without it everything else still works, but work is reviewed by reading.
+
+## The app, page by page
+
+One browser tab, with a menu on the left. Every number on every page comes from the run's own records: nothing is
+estimated or made up, and what the app doesn't record (prices, priorities, deadlines) isn't shown.
+
+| Page | What it's for |
+|---|---|
+| [**✦ Create AI Workforce**](#create-ai-workforce) | Describe the idea, attach documents, shape the team, pick a workflow and models, press Run |
+| [**Overview**](#overview) | The command center: what's running, what needs you, a live mini org chart |
+| [**Organization**](#organization) | The org chart, with hover cards and a side panel for every agent |
+| [**Agents**](#agents) | The operations center: every agent's status, work, tokens and model |
+| [**Projects**](#projects-and-runs) | The portfolio: progress, health and risk for every project |
+| [**Workflows**](#workflows-page) | One run's stages, execution map, QA verdicts and approval rounds |
+| [**Tasks**](#tasks) | Every task as a table, Kanban board, timeline or insights |
+| [**Activity**](#activity) | The live feed, delegation, model usage, deliverables and errors |
+| [**Memory**](#memory-and-handovers) | What each agent remembers, every hand-off, each round, and a handover document |
+| [**Files**](#files) | The project's files: preview, upload, organise, download |
+| [**Summary**](#summary) | The executive dashboard for any date range, with insights and exports |
+| [**Runs**](#projects-and-runs) | Every run: compare, resume, run again |
+| [**Finance**](#finance) | Where the tokens went, by department, model, agent and API key |
+| [**Settings**](#settings) | Models and keys, routing, the catalog of skills, MCP servers, agents and workflows, security and health |
+
+### Create AI Workforce
+
+The **✦ Create AI Workforce** panel (top right, folds away) is where a run starts:
+
+- **Idea**: one sentence is enough. Attach a brief, a spec or mockups (PDF, Word, PowerPoint, text, pictures): drop them
+  on the box or paste a screenshot. Pictures are described in writing for the whole team.
+- **Project folder**, **team size** (full team, or lite: heads only) and **departments** to include.
+- **Workflow**: none, or a recipe the team follows step by step (see [Workflows](#workflows-recipes-a-run-follows)).
+- **Provider** and **models**: smart routing by task difficulty, mixed, or one model for everyone.
+- **Run** shows an estimate first; **Stop run** stops it and keeps everything for Resume.
+
+### Overview
+
+An animated start-up, then cards for agents, active work, tasks done and anything needing your attention, a live mini
+org chart, an activity chart, each department's share of the work, recent events and quick actions. Times read as days,
+hours, minutes and seconds. Approving a final result gets a small celebration.
+
+### Organization
+
+You at the top, the CEAO under you, and one column per department (**+ more** unfolds long teams). The chart comes
+alive as work moves: a comet flies from a manager to whoever it hands work to and back with the result, finished work
+flashes green, failures red, a new hire arrives in a burst of sparks, and whoever is working gets a pulsing ring.
+
+- **Hover** anyone for a card: how long they've been working, which LLM they're on, tasks and tokens, and their skills
+  and MCP servers (the ones used this run lit up).
+- **Click** anyone for a side panel: Overview, Tasks, Activity, Tools, Model, Memory, Traces (each task step by step:
+  model choice, skills, MCP calls, hand-offs), Performance and History.
+- Other views: **Department** (who worked for whom), **Workload** (tasks and tokens per agent) and **Performance**
+  (each department's success rate). Zoom, fit, full screen and drag to pan.
+- A run with many rounds of changes opens where it is now: the history loads behind a dimmed chart instead of replaying.
+
+### Agents
+
+Cards for total, running, idle, stopped and failed agents, tasks, failures, work in parallel and tokens; then a table of
+every agent (department, kind, status, tasks with a live progress bar, failures, time busy, first start, last activity,
+tokens, model). Sort any column, filter, choose columns, select rows, and export agents or execution records as CSV or
+JSON. **Pause run** and **Resume run** act on the whole run. **Assign task** writes a change request for that agent
+while a round waits for your approval (work reaches agents through the CEAO).
+
+### Workflows page
+
+The command center for one run:
+
+- The five stages (Starting, Team at work, QA check, Waiting for you, Done), the current one glowing.
+- Ten cards: team size, working now, agents used, skills assigned, in use and used, MCP servers and calls, failed tasks
+  and retries.
+- An **execution map** drawn from the team's real structure (idea, CEAO, each executive with its team, specialists, QA,
+  your approval, done), with moving comets on the live connections.
+- Run intelligence, a searchable delegation table, every QA check with its PASS or FAIL verdict, and every approval
+  round and change request. **Approve** goes through the same gate as the approval bar.
+- **Pause**, **Resume**, **Retry failed** and **View traces** sit in the header. The full skills and MCP tables, used
+  and in use, are one click below.
+
+### Tasks
+
+Cards for total, in progress, waiting for an agent, waiting for you, completed, failed and cancelled (click one to
+filter), status pills, search, and filters by agent, department, project and start time. Four views:
+
+- **Table**, paged, with real progress (a manager's task counts the tasks it delegated).
+- **Kanban**: to do, in progress, waiting, review, done and failed, with cards gliding between columns as they move.
+- **Timeline**: every task on a time axis, indented by delegation, with QA checks, approvals and change requests marked.
+- **Insights**: success rate, average duration, trends, workload by agent and department, retries and failures.
+
+Click a task for its description, agent, manager, progress, timeline, delegation chain, retries, tool calls, result or
+error, and deliverables. **New Task** reaches the CEAO as a change request during an approval round, or starts a run.
+
+### Activity
+
+Cards for events, tasks started, completed and failed, active agents, delegations, model calls and tokens, a trend and
+the success rate, and six views: **Live feed** (every event, searchable and filterable, with a raw Log tab per task),
+**Delegation** (who handed work to whom), **Executions** (the step-by-step tree), **Model usage** (tokens by model,
+input and output, calls, provider errors), **Deliverables** (every file saved, linked to the task that wrote it) and
+**Errors** (failed tasks, run errors and failed MCP calls, with Retry for a failed run). If the live stream drops, the
+page reconnects from the last event it saw and says when updates have stalled.
+
+### Memory and handovers
+
+- **Agent memory**: what each agent carries into its next task (its last 10 tasks and answers), searchable across agents.
+- **Handovers**: every hand-off with the brief and what came back, grouped by round.
+- **Iteration history**: each round as a timeline card (tasks, failures, agents, tokens, files, QA verdicts, stops and
+  resumes, the result sent to you and your decision).
+- **Handover document**: where the run stands (brief, status, latest result, change requests, open work, failures,
+  recent files, busiest agents) as Markdown to copy or download, for a person or the next run.
+
+### Files
+
+Cards for files, folders, storage, this week's changes, what agents made in the open run and the trash; a folder tree
+with breadcrumbs; grid and table views; search; type filters; sorting; and recent files.
+
+- **Upload** by dropping files anywhere (or onto a folder): progress, cancel, retry, type and size checks (20 MB) and
+  duplicate detection (replace or keep both).
+- **Preview** Markdown, code, CSV, JSON, images and PDFs, with details (who made it, the task, related files, an
+  outline) and history (every save recorded in the run).
+- **New folder, rename, copy, move** (also by dragging), copy path, download, **ZIP** of a selection, and **move to
+  trash**, which asks first and can be undone. Nothing is deleted for good here. Earlier versions aren't kept.
+
+### Projects and Runs
+
+**Projects** is the portfolio: cards for total, active, completed, interrupted, failed and at-risk projects; each project
+with progress, tasks, failures, agents, runs, files, last activity and a health score (the success rate of its finished
+tasks, less for a failed latest run or a quiet week) with its delivery risk; grid, table and timeline views; sortable
+column headers; filters; and a panel with Open, Resume, Run again and Export.
+
+**Runs** is the execution and recovery center: counts by outcome, success rate, average duration, tasks and tokens; a
+sortable, searchable table with column choice and CSV export; and a run panel (overview with the prompt, timeline,
+delegation, tasks, models, tools and logs, deliverables, errors, checkpoints).
+
+- Click a run to unfold its **prompt** (with Copy), settings, attached files and change requests.
+- The prompt is **editable**: change it and press **Start run with this prompt**. The original run keeps its own.
+- **Run again** loads a run's prompt and settings into Create AI Workforce; nothing starts by itself.
+- **Resume** continues from the last checkpoint. **Compare** puts any two runs side by side.
+
+### Summary
+
+The executive dashboard for 7, 30 or 90 days or a custom range: projects, agents, tasks done and failed, run success
+rate, tokens, average run time and approval requests (each opens its page); insights from the records (most productive
+department, top agents, projects needing attention, unusual token days, repeated failures); and charts for execution,
+completion, tokens, productivity, department performance, success versus failure, and models. Export **CSV**, or
+**PDF** through the print dialog. The open run's result has its own **Run result** tab, which a live approval opens.
+
+### Finance
+
+Where the tokens went: this run by department, model and agent, tokens over time, and each saved API key's calls and
+tokens today and in all (key names only, never the keys). The providers don't report prices, so it counts tokens.
+
+### Settings
+
+| Section | What's there |
+|---|---|
+| **General** | Landing page, time format, motion |
+| **AI models & keys** | Paste each provider's keys (several per provider: the next takes over when one runs out), name them, set their order, pick the default provider |
+| **Model routing** | The simple, standard and complex models per provider, fallback, a log of each model choice with its reason, and **View providers.yaml** |
+| **Team files** | Every company YAML the app keeps, to open or edit |
+| **✦ Skills** · **⌁ MCP servers** · **☺ Agents** · **⇢ Workflows** | The catalog, below |
+| **Integrations** | The MCP servers this team turns on, and whether each is running |
+| **Security** | Local-only access, read-only mode, approvals, where keys live, the sandbox, and whether database encryption is on |
+| **Notifications** | Which live toasts you get |
+| **Storage & backup** | Database size, project files, disk, trash, and a ZIP of the project |
+| **Advanced** | Runtime limits and the variables that set them |
+| **System health** | Live checks: backend, database, model gateway, keys, storage, MCP servers, agent runtime |
+
+**The catalog.** Skills, MCP servers, agents and workflows each have a section, with its total beside it in the
+Settings menu. Each opens with animated totals (click one to filter by it), then:
+
+- **Search**, and **filter chips** that show how many entries each would match.
+- **Group** by area, department, status, key, kind or origin, in folding groups; **sort** by name, most used, size,
+  skills or steps, either way; **cards or a compact list**. The layout you pick is remembered in the browser.
+- **Details** for every entry: a skill's full text and which roles use it; a server's command, the keys it needs and the
+  snippet to turn it on; an agent's skills and servers; a workflow's steps, with **Use in Create AI Workforce**.
+- **+ Add** a skill, an agent profile (hireable at once), an MCP server (usable by name in a team file) or a workflow.
+- Skills are grouped into 12 areas: Engineering practice, Stacks, Quality and security, Design and interface, Mobile,
+  Platforms and data, AI and agents, Marketing and sales, Writing and comms, Documents, Media and Industry.
+
+**MCP server keys.** Open a server to see the keys it needs and whether each is set, and to save, replace or remove
+them. Cards mark each key ✓ or ✗, and a **Key missing** filter shows what still needs one. Keys are kept with the LLM
+keys in the local keys file, never in the database, and never sent back to the page.
+
+### Everywhere
+
+- **Search** agents, projects and files from the top bar (press `/`); **Ctrl+K** opens the command palette (pages,
+  actions, projects, runs, agents).
+- The **bell** keeps the approvals, results, hires and failures that also pop up as toasts.
+- The left menu folds to icons with **Collapse**; **☰ Setup** hides the run setup column. Both are remembered.
+- Motion is off if your system asks for reduced motion, or if you pick **No animation** in Settings → General.
+- **Read-only mode**: start with `AGENTIC_OS_READONLY=1` to show the app without letting anyone run anything (a demo,
+  or a preview of a branch). Every page works, but running, stopping, approving and saving answer 403.
+
+### Where things are kept
+
+| What | Where |
+|---|---|
+| Runs, events, agent memory, task outputs, projects | `agentic-os.db` beside the team file (SQLite) |
+| The catalog: skills, agent profiles, MCP servers, workflows | the `catalog` table. The bundled ones are copied in at start; skill folders stay on disk for their templates and scripts |
+| Team YAMLs | the `teams` table. Teams saved in the app are kept only there; the YAMLs in `examples/` seed a new install, and a file you drop or edit on disk is taken in as the newer version |
+| `providers.yaml` | the `config` table, taken in from the file (and again when the file is edited) |
+| API keys, LLM and MCP | `~/.config/agentic-os/keys.env`, readable by you alone. Never in the database |
+| Project files | `output/<project>/` beside the team file |
+
+**Encryption at rest.** Point `AGENTIC_OS_DB_KEY_FILE` at a private file holding a secret (at least 12 characters,
+`chmod 600`; `~/.config/agentic-os/db.key` is used if it exists). The catalog, the team YAMLs and `providers.yaml` are
+then sealed in `agentic-os.db`: a key is derived from the secret with scrypt, and each value is encrypted and
+authenticated with Fernet (`cryptography`). Without the key those columns are unreadable, and the server won't start
+without it or with a wrong one. Plain rows are sealed on the first start with a key. Entry names stay plain for
+lookups, and run history isn't covered. **Keep a copy of the secret somewhere safe:** without it, what you added
+can't be recovered.
+
+### The API behind the page
+
+Everything the page does goes through a small local HTTP API (127.0.0.1 only). The read-only parts are handy for
+scripts:
+
+| Read | Change (refused in read-only mode) |
+|---|---|
+| `GET /runs`, `/runstats?run=…`, `/insights`, `/health` | `POST /run` (with `workflow`), `/resume`, `/stop`, `/approve` |
+| `GET /catalog` (skills with areas, agents, MCP servers with which keys are set, workflows) | `POST /catalog` (add a skill, agent, MCP server or workflow) |
+| `GET /teams`, `/team?file=…`, `/providers` | `POST /save` (a team YAML), `/design` (a super team) |
+| `GET /memory?run=…&agent=…`, `/memories?run=…` | `POST /mcpkey` (an MCP server's key), `/settings` (LLM keys) |
+| `GET /raw`, `/zip?paths=…` (files) | `POST /upload`, `/fs` (folders, rename, move, trash) |
 
 ## Super team: a company designed for your idea
 
@@ -139,7 +361,7 @@ Releases** to hear when a new one ships.
 ```mermaid
 %%{init: {"themeVariables": {"edgeLabelBackground": "#ffffff", "lineColor": "#8a94a6", "clusterBkg": "#f7f3ff", "titleColor": "#26165c"}}}%%
 flowchart TB
-    you(["🧑 You: idea + approval"]) --> ui["Browser UI<br/>Projects · Org chart · Tasks · Agents · Workflow · Files · Settings"]
+    you(["🧑 You: idea + approval"]) --> ui["Browser UI<br/>Overview · Organization · Agents · Projects · Workflows · Tasks · Activity<br/>Memory · Files · Summary · Runs · Finance · Settings"]
     ui --> runner["Runner"]
     runner <--> db[("SQLite checkpoints<br/>events · memory · task outputs")]
     runner --> ceo
@@ -150,7 +372,7 @@ flowchart TB
         hr -->|new specialist joins the team| specs
     end
     specs -->|write_file · run_command| ws[("Project folder<br/>bubblewrap sandbox")]
-    specs <-->|read_talent| skills[["150 skills"]]
+    specs <-->|read_talent| skills[["275 skills"]]
     specs <-->|tools| mcp[["MCP servers<br/>Context7 · Fetch · Playwright · DevTools"]]
     mcp -.-|run inside| ws
     ceo -->|result| qa["QA runs every check"]
@@ -203,7 +425,7 @@ sequenceDiagram
     rect rgb(255, 227, 236)
     Note over You,QA: Hiring, when nobody on the team fits
     CTAO->>HR: request_hire: accessibility audit
-    HR->>Kit: find_talent / read_talent (79 profiles, 150 skills)
+    HR->>Kit: find_talent / read_talent (79 profiles, 275 skills)
     HR-->>Hire: designs the role, with skills and MCP servers to match
     Hire-->>CTAO: joins the CTAO's team for the rest of the run
     CTAO->>Hire: audit the frontend (WCAG 2.2 AA)
@@ -248,7 +470,7 @@ Agents are good at saying work is done. Agentic C-Suite makes them prove it.
 
 Set `qa: false` in a team YAML to turn the QA step off, or `qa: <role>` to make another role do it.
 
-## 150 skills, all in the box
+## 275 skills, all in the box
 
 Skills are step-by-step methods with checklists, and often scripts and data. They live in
 [`agentic_os/skills/`](agentic_os/skills), one folder each:
@@ -258,6 +480,11 @@ Skills are step-by-step methods with checklists, and often scripts and data. The
 | Engineering practice | systematic debugging, test-driven development, verification before completion, writing and reviewing plans, code review (giving and receiving), minimal code, specs, incremental delivery, change impact |
 | Stacks | FastAPI, Python, React, TypeScript, Rust, Postgres and migrations, Docker, deployment, CI/CD, E2E testing, Vite, Next.js |
 | Quality and security | API contract testing, security audit and hardening, performance, observability, accessibility audit |
+| Interface craft | Jakub Krehel's better-UI set (layout, typography, colour, motion, accessibility, interface review), Emil Kowalski's design engineering and animation skills, Apple-style design, Google Stitch design-to-code and shadcn/ui |
+| Mobile | Expo (UI, router, design system, upgrades, app stores, updates), React Native (best practices, testing, upgrades, brownfield), SwiftUI, iOS simulator |
+| Platforms and data | Supabase and Postgres best practices, Neon, ClickHouse, Sanity, Cloudflare (Wrangler, Workers, Durable Objects, web performance), deploys to Vercel, Netlify, Render and Cloudflare, Azure (deploy, diagnostics, compliance, cost), .NET and C# |
+| Delivery workflow | brainstorming, executing plans, parallel and subagent-driven work, git worktrees, finishing a branch, finding bugs, code review, fixing CI, addressing PR comments, PR writing, Playwright browser testing |
+| Writing and comms | humanizer, better writing, Resend email (React Email, deliverability), Notion knowledge capture, Linear, Jupyter, Hugging Face CLI and datasets |
 | Design | DESIGN.md design systems (134 to start from), art direction, searchable UI/UX data (styles, palettes, fonts), design polish, diagrams, themes |
 | Documents | Word, Excel, PowerPoint, PDF, interface copywriting, ADRs |
 | Media | animated films drawn in code, Remotion launch films, music made in code |
@@ -323,8 +550,21 @@ done, Fetch for anything on the web. Every call is recorded and shows in the **W
 | `fetch` ([MCP reference servers](https://github.com/modelcontextprotocol/servers)) | Read any web page as Markdown | CTAO, Backend, DevOps, research and marketing roles |
 | `playwright` ([Microsoft Playwright MCP](https://github.com/microsoft/playwright-mcp)) | Use the app like a person would: open pages, click, type, fill forms | Frontend, UX, QA |
 | `chrome-devtools` ([Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp)) | Lighthouse audits, performance traces, console and network | QA |
+| `git`, `sequential-thinking`, `time` ([MCP reference servers](https://github.com/modelcontextprotocol/servers)) | The project's history and diffs; step-by-step reasoning; time zones | git: Backend, QA, Tech Writer · sequential-thinking: CTAO |
+| `markitdown` ([Microsoft MarkItDown](https://github.com/microsoft/markitdown)) | Read PDF, Word, Excel, PowerPoint and images as Markdown | Business Analyst, Tech Writer, Contracts Counsel |
+| `repomix` ([Repomix](https://github.com/yamadashy/repomix)) | Pack the codebase into one file for review and hand-over | CTAO, Tech Writer |
 | `github` (GitHub's official server) | Repositories, issues, pull requests, Actions; needs `GITHUB_TOKEN` | off by default |
 | `serena` ([Serena](https://github.com/oraios/serena)) | Semantic code search and symbol-level edits | off by default |
+| `brave-search`, `tavily`, `exa` ([Brave](https://github.com/brave/brave-search-mcp-server), [Tavily](https://github.com/tavily-ai/tavily-mcp), [Exa](https://github.com/exa-labs/exa-mcp-server)) | Web search for research; need `BRAVE_API_KEY`, `TAVILY_API_KEY`, `EXA_API_KEY` | off by default |
+| `firecrawl`, `browserbase`, `apify` ([Firecrawl](https://github.com/firecrawl/firecrawl-mcp-server), [Browserbase](https://github.com/browserbase/mcp-server-browserbase), [Apify](https://github.com/apify/apify-mcp-server)) | Scrape and crawl sites, cloud browsers, ready-made scrapers; need their keys | off by default |
+| `notion`, `mongodb`, `clickhouse` ([Notion](https://github.com/makenotion/notion-mcp-server), [MongoDB](https://github.com/mongodb-js/mongodb-mcp-server), [ClickHouse](https://github.com/ClickHouse/mcp-clickhouse)) | Notion pages and databases; MongoDB (read-only); ClickHouse queries | off by default |
+| `elevenlabs`, `magic-ui` ([ElevenLabs](https://github.com/elevenlabs/elevenlabs-mcp), [21st.dev Magic](https://github.com/21st-dev/magic-mcp)) | Speech and transcription; UI components from a description | off by default |
+
+Every server above is its maker's own, with the command its README gives. **Settings → MCP servers** shows which keys
+each server needs and whether they're set; open a server to enter, replace or remove its key (`POST /mcpkey`). Keys are
+kept with the LLM keys in the local keys file (`~/.config/agentic-os/keys.env`, readable by you alone), never in the
+database, and never sent back to the page. A remote server whose key isn't set is skipped with a note, and the run
+carries on.
 
 ```yaml
 mcp:                          # top level of a team YAML: the servers this team may use
@@ -344,6 +584,16 @@ run arbitrary code or reach outside the project (such as Playwright's `browser_r
 more servers in [awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-servers),
 [modelcontextprotocol/servers](https://github.com/modelcontextprotocol/servers) and
 [best-of-mcp-servers](https://github.com/tolkonepiu/best-of-mcp-servers).
+
+## Workflows: recipes a run follows
+
+A workflow is a named recipe of steps, each naming the skills to open and the MCP servers to use: `saas-mvp`,
+`landing-page`, `mobile-app`, `security-review`, `market-research-report`, `launch-campaign`, `codebase-onboarding`,
+`data-pipeline` and `ui-redesign` come built in (`agentic_os/workflows.py`). Pick one under **Workflow** in Create AI
+Workforce and its steps go with the brief, so the manager plans along them and every agent sees them; it's kept with
+the run, so a resumed run follows it too. **Settings → Workflows** lists them and adds new ones (one line per step:
+`what to do | skills | MCP servers`; names are checked against the catalog). They're stored in the database's
+`catalog` table with everything else. API: `GET /catalog` returns `workflows`; `POST /run` takes `workflow`.
 
 ## HR hires the specialists you need
 

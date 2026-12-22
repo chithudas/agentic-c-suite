@@ -5,6 +5,7 @@ import base64
 import io
 import json
 import os
+import shutil
 import threading
 import time
 import webbrowser
@@ -22,7 +23,7 @@ from agentic_os.store import ACTIVE, Store
 PAGE = Path(__file__).parent / "ui.html"  # read per request, so edits show on reload
 SUPER_PAGE = Path(__file__).parent / "super.html"  # the super-team designer: design, review as cards, then run
 # Installed dependencies and build output: tens of thousands of files nobody reads in the page.
-SKIP_DIRS = {"node_modules", ".git", ".venv", "venv", "__pycache__", ".next", ".pytest_cache", ".mypy_cache",
+SKIP_DIRS = {".trash", "node_modules", ".git", ".venv", "venv", "__pycache__", ".next", ".pytest_cache", ".mypy_cache",
              ".turbo", ".cache", "dist", "build", "coverage", "target", ".agent-home", ".playwright-mcp"}
 
 
@@ -33,6 +34,14 @@ def project_files(root):
         dirs[:] = [x for x in dirs if x not in SKIP_DIRS]
         out += [Path(d) / f for f in files]
     return sorted(out)
+
+
+RAW_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp",
+             ".svg": "image/svg+xml", ".pdf": "application/pdf"}  # previewed inline; everything else is text or a download
+UPLOAD_MAX = 20 << 20
+UPLOAD_EXT = {".pdf", ".docx", ".xlsx", ".pptx", ".txt", ".md", ".markdown", ".csv", ".tsv", ".json", ".yaml", ".yml", ".xml",
+              ".html", ".htm", ".css", ".js", ".ts", ".tsx", ".jsx", ".py", ".rs", ".go", ".java", ".rb", ".sh", ".sql", ".toml",
+              ".ini", ".cfg", ".env.example", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".zip", ".log"}
 
 
 def config(yaml_path, text):
@@ -54,7 +63,12 @@ def config(yaml_path, text):
                           for k, v in agentic_os.load_providers(yaml_path.parent).items()},
             "default_provider": agentic_os.tier_set("auto"),
             "topic": cfg.get("topic", ""), "project": cfg.get("project", ""), "title": cfg.get("title", ""),
-            "setup": setup(cfg)}
+            "setup": setup(cfg), "readonly": readonly()}
+
+
+def readonly():
+    """AGENTIC_OS_READONLY=1: a look-only server (a preview or a demo): nothing can run, stop, approve or be saved."""
+    return os.environ.get("AGENTIC_OS_READONLY", "") not in ("", "0", "false", "no")
 
 
 def setup(cfg):
@@ -159,6 +173,7 @@ class Runner:
             row = store.get(run_id)
             opts = json.loads(row["options"])
             files = opts.pop("attachments", None) or []
+            flow = opts.pop("workflow", None)
             brief = ""
             if files:  # re-read on resume too: descriptions are cached, so only new work costs anything
                 record({"type": "status", "text": f"Reading {len(files)} attached file(s)…"})
@@ -168,6 +183,12 @@ class Runner:
                                                 status=lambda t: record({"type": "status", "text": t}))
                 (folder / "brief.md").write_text(brief)
                 record({"type": "status", "text": "Attached files read: the brief is ready"})
+            if flow:  # the chosen workflow goes with the brief, so the manager plans along it and every agent sees it
+                from agentic_os import workflows
+                guide = workflows.guide(flow)
+                brief = "\n\n".join(x for x in (brief, guide) if x)
+                if guide:
+                    record({"type": "status", "text": f"Following the {flow} workflow"})
             team = agentic_os.from_yaml(self.yaml_path, text=row["yaml"], approve=ask, attachments=brief, **opts)
             result = revise = None
             if resume:
@@ -197,15 +218,62 @@ class Runner:
             self.lock.release()
 
 
+def _is_team(f):
+    """A YAML with roles: (a company), not providers.yaml or other settings."""
+    try:
+        cfg = yaml.safe_load(f.read_text()) or {}
+    except (yaml.YAMLError, OSError, UnicodeDecodeError):
+        return False
+    return isinstance(cfg, dict) and bool(cfg.get("roles"))
+
+
+def open_store(yaml_path):
+    """The database beside the team file; encrypted at rest with the key file's secret when one is set (vault.py)."""
+    folder = Path(yaml_path).resolve().parent
+    db, old = folder / "agentic-os.db", folder / "agentdas.db"
+    if not db.exists() and old.exists():
+        old.rename(db)  # history from before the rename comes along
+    from agentic_os import vault
+    return Store(db, vault.load_secret())
+
+
+def keep_providers(store, folder):
+    """providers.yaml lives in the database from here on: taken in from disk (and again whenever the file is edited
+    there), and read from the database by the gateway, the Settings page and every run."""
+    folder = Path(folder).resolve()
+
+    def source(f):
+        if Path(f).resolve() != folder:
+            return None
+        p = folder / "providers.yaml"
+        if p.exists():
+            store.sync_config("providers.yaml", p.read_text(), p.stat().st_mtime)
+        return store.config("providers.yaml")
+    source(folder)
+    agentic_os.PROVIDERS_SOURCE = source
+
+
 def make_handler(yaml_path, store=None, gateway=None):
     """gateway: a settings.Gateway to manage keys and the model gateway from the Settings tab (None in tests)."""
     yaml_path = Path(yaml_path).resolve()
-    db, old = yaml_path.parent / "agentic-os.db", yaml_path.parent / "agentdas.db"
-    if not store and not db.exists() and old.exists():
-        old.rename(db)  # history from before the rename comes along
-    store = store or Store(db)
+    store = store or open_store(yaml_path)
     store.mark_interrupted()
+    keep_providers(store, yaml_path.parent)
+    from agentic_os import talent as _talent
+    _talent.use_store(store)
+    store.sync_teams([(f.name, f.read_text(), f.stat().st_mtime) for f in sorted(yaml_path.parent.glob("*.yaml")) if _is_team(f)])
+    if store.team(yaml_path.name) is None and yaml_path.exists():  # the starting team, whatever it holds
+        store.save_team(yaml_path.name, yaml_path.read_text(), "file")  # skills, agent profiles and MCP servers: kept in this database and read from it
     runner = Runner(yaml_path, store)
+    stats_cache = {}
+
+    def run_stats(rid):
+        """store.run_stats, cached until the run gets new events."""
+        seq = store._all("SELECT COALESCE(MAX(seq), 0) AS s FROM events WHERE run_id = ?", (rid,))[0]["s"]
+        hit = stats_cache.get(rid)
+        if not hit or hit[0] != seq:
+            stats_cache[rid] = hit = (seq, store.run_stats(rid))
+        return hit[1]
     designs = {}  # super-team design jobs: id -> {status, text, file, yaml, config, error}
 
     def design_job(job, idea, model_mode, files=()):
@@ -221,7 +289,8 @@ def make_handler(yaml_path, store=None, gateway=None):
                                                 status=lambda s: state.update(text=s))
             text, cfg = team_builder.design(idea, yaml_path.parent, model_mode, brief=brief,
                                             status=lambda s: state.update(text=s))
-            path = team_builder.save(text, cfg, yaml_path.parent)
+            path = team_builder.save(text, cfg, yaml_path.parent, {r["file"] for r in store.teams()}, write=False)
+            store.save_team(path.name, text, "super team")
             state.update(status="done", file=path.name, yaml=text, text=f"Your super team is ready: {path.name}",
                          config=config(path, text) | {"file": path.name, "teams": teams()})
         except Exception as e:
@@ -229,21 +298,38 @@ def make_handler(yaml_path, store=None, gateway=None):
 
     def teams():
         """Team files beside the starting one (a YAML with `roles:`), for the company switcher."""
+        sync_disk()
         out = []
-        for f in sorted(yaml_path.parent.glob("*.yaml"), key=lambda f: (f != yaml_path, f.name)):  # starting team first
+        for r in sorted(store.teams(), key=lambda r: (r["file"] != yaml_path.name, r["file"])):  # starting team first
             try:
-                cfg = yaml.safe_load(f.read_text()) or {}
+                cfg = yaml.safe_load(r["yaml"]) or {}
             except yaml.YAMLError:
                 continue
             if isinstance(cfg, dict) and cfg.get("roles"):
-                out.append({"file": f.name, "label": cfg.get("title") or f.stem.replace("_", " ").capitalize()})
+                out.append({"file": r["file"], "label": cfg.get("title") or Path(r["file"]).stem.replace("_", " ").capitalize()})
         return out
+
+    def sync_disk():
+        """New team files dropped beside the starting one, or ones edited outside the app, come into the database."""
+        store.sync_teams([(f.name, f.read_text(), f.stat().st_mtime) for f in sorted(yaml_path.parent.glob("*.yaml")) if _is_team(f)])
+
+    def team_text(name=None):
+        """A team file's YAML, from the database (the starting team if none is named)."""
+        name = name or yaml_path.name
+        text = store.team(name)
+        if text is None and (yaml_path.parent / name).exists():
+            text = (yaml_path.parent / name).read_text()
+        return text if text is not None else ""
+
+    def save_team(name, text, source="you"):
+        """Into the database, the only copy (the CLI reads it from there too)."""
+        store.save_team(name, text, source)
 
     def team_path(name):
         return yaml_path.parent / name if name in {t["file"] for t in teams()} else yaml_path
 
     def workspace(project):
-        ws = (yaml.safe_load(yaml_path.read_text()) or {}).get("workspace")
+        ws = (yaml.safe_load(team_text()) or {}).get("workspace")
         return (yaml_path.parent / ws.replace("{project}", agentic_os.slug(project))).resolve() if ws else None
 
     def in_workspace(project, path):
@@ -323,24 +409,24 @@ def make_handler(yaml_path, store=None, gateway=None):
             q = {k: v[0] for k, v in parse_qs(url.query).items()}
             if url.path == "/":
                 path = team_path(q.get("team"))
-                text = path.read_text()
+                text = team_text(path.name)
                 cfg = config(path, text) | {"yaml": text, "file": path.name, "teams": teams()}
                 return self._send(200, PAGE.read_text().replace("__CONFIG__", json.dumps(cfg).replace("</", "<\\/")),
                                   "text/html; charset=utf-8")
             if url.path == "/super":
-                cfg = config(yaml_path, yaml_path.read_text())
+                cfg = config(yaml_path, team_text())
                 page_cfg = {"providers": cfg["providers"], "default_provider": cfg["default_provider"]}
                 return self._send(200, SUPER_PAGE.read_text().replace("__CONFIG__", json.dumps(page_cfg).replace("</", "<\\/")),
                                   "text/html; charset=utf-8")
             if url.path == "/supers":  # super teams designed so far, newest first
                 out = []
-                for f in sorted(yaml_path.parent.glob("*_team*.yaml"), key=lambda f: -f.stat().st_mtime):
+                for r in sorted((r for r in store.teams() if "_team" in r["file"]), key=lambda r: -(r["updated"] or 0)):
                     try:
-                        c = yaml.safe_load(f.read_text()) or {}
+                        c = yaml.safe_load(r["yaml"]) or {}
                     except yaml.YAMLError:
                         continue
                     if isinstance(c, dict) and c.get("roles"):
-                        out.append({"file": f.name, "label": c.get("title") or f.stem, "topic": c.get("topic", ""),
+                        out.append({"file": r["file"], "label": c.get("title") or Path(r["file"]).stem, "topic": c.get("topic", ""),
                                     "roles": len(c["roles"])})
                 return self._json(out)
             if url.path == "/team":  # one team file, for review: its text and the page config built from it
@@ -348,8 +434,22 @@ def make_handler(yaml_path, store=None, gateway=None):
                 if name not in {t["file"] for t in teams()}:
                     return self._send(404, "unknown team file")
                 path = yaml_path.parent / name
-                text = path.read_text()
+                text = team_text(name)
                 return self._json({"file": name, "yaml": text, "config": config(path, text) | {"file": name}})
+            if url.path == "/providers":  # providers.yaml as the database holds it (model names and key variable names, no keys)
+                return self._json({"file": "providers.yaml", "yaml": agentic_os.providers_text(yaml_path.parent), "stored": "database"})
+            if url.path == "/teams":  # every team file in the database, for Settings
+                sync_disk()
+                out = []
+                for r in store.teams():
+                    try:
+                        c = yaml.safe_load(r["yaml"]) or {}
+                    except yaml.YAMLError:
+                        c = {}
+                    out.append({"file": r["file"], "label": (c.get("title") if isinstance(c, dict) else None) or Path(r["file"]).stem, "source": r["source"],
+                                "roles": len(c.get("roles") or {}) if isinstance(c, dict) else 0, "updated": r["updated"], "created": r["created"],
+                                "chars": len(r["yaml"] or ""), "starting": r["file"] == yaml_path.name})
+                return self._json(out)
             if url.path == "/design":
                 state = designs.get(q.get("job", ""))
                 if not state:
@@ -363,6 +463,133 @@ def make_handler(yaml_path, store=None, gateway=None):
                     return self._json(setup(yaml.safe_load(row["yaml"]) or {}))
                 except yaml.YAMLError:
                     return self._send(400, "the run's team file doesn't parse")
+            if url.path == "/memories":  # every agent's memory in a run, summarised; with q, only those that mention it (read-only)
+                if not store.get(q.get("run", "")):
+                    return self._send(404, "unknown run")
+                needle, out = q.get("q", "").strip().lower(), []
+                for agent, hist in store.memory(q["run"]).items():
+                    texts = [m.get("content", "") if isinstance(m, dict) and isinstance(m.get("content"), str) else json.dumps(m) for m in hist]
+                    hit = ""
+                    if needle:
+                        for t in texts:
+                            i = t.lower().find(needle)
+                            if i >= 0:
+                                hit = t[max(0, i - 80): i + 120]
+                                break
+                        if not hit:
+                            continue
+                    out.append({"agent": agent, "messages": len(hist), "chars": sum(len(t) for t in texts), "snippet": hit,
+                                "last": (texts[-1] if texts else "")[:200]})
+                return self._json(sorted(out, key=lambda r: -r["chars"]))
+            if url.path == "/memory":  # one agent's saved conversation in a run, read-only (newest last, trimmed)
+                if not store.get(q.get("run", "")):
+                    return self._send(404, "unknown run")
+                hist = store.memory_of(q["run"], q.get("agent", ""))
+                def text(c):
+                    if isinstance(c, str):
+                        return c
+                    if isinstance(c, list):
+                        return "\n".join(x.get("text", "") if isinstance(x, dict) else str(x) for x in c)
+                    return json.dumps(c)
+                msgs = [{"role": m.get("role", "?") if isinstance(m, dict) else "?",
+                         "text": text(m.get("content", "") if isinstance(m, dict) else m)[:4000]} for m in hist]
+                return self._json({"agent": q.get("agent", ""), "total": len(msgs), "messages": msgs[-40:]})
+            if url.path == "/runstats":  # one run's totals (read-only; recomputed only when the run has new events)
+                rid = q.get("run", "")
+                if not store.get(rid):
+                    return self._send(404, "unknown run")
+                return self._json(run_stats(rid))
+            if url.path == "/insights":  # every run active in a date range, added up, for the Summary dashboard (read-only)
+                now = time.time()
+                lo = float(q.get("from") or now - 86400 * float(q.get("days") or 30))
+                hi = float(q.get("to") or now)
+                runs, out = store.runs(500), {"runs": [], "models": {}, "agents": {}, "departments": {}, "days": {}}
+                for r in runs:
+                    if r["updated"] < lo or r["created"] > hi:
+                        continue
+                    st = run_stats(r["id"])
+                    out["runs"].append({k: st[k] for k in ("run", "first", "last", "tasks", "done", "failed", "stopped", "working", "files", "tokens")} |
+                                       {"status": r["status"], "project": (r["options"] or {}).get("project", ""), "created": r["created"],
+                                        "updated": r["updated"], "approvals": sum(1 for c in st["checkpoints"] if c["type"] == "approval")})
+                    for book in ("models", "agents", "departments"):
+                        for k, v in st[book].items():
+                            tgt = out[book].setdefault(k, {kk: 0 for kk in v})
+                            for kk, vv in v.items():
+                                tgt[kk] = tgt.get(kk, 0) + vv
+                    for d, v in st["days"].items():
+                        dts = time.mktime(time.strptime(d, "%Y-%m-%d"))
+                        if lo - 86400 <= dts <= hi:
+                            tgt = out["days"].setdefault(d, {"done": 0, "failed": 0, "tokens": 0, "started": 0})
+                            for kk, vv in v.items():
+                                tgt[kk] += vv
+                out["projects"] = len({x["project"] for x in out["runs"]})
+                out["range"] = [lo, hi]
+                return self._json(out)
+            if url.path == "/health":  # live checks for Settings: nothing secret, only whether things work
+                checks = []
+                def check(name, ok, detail):
+                    checks.append({"name": name, "ok": ok, "detail": detail})
+                check("Backend", True, "this server answered")
+                try:
+                    n = store._all("SELECT COUNT(*) AS n FROM runs")[0]["n"]
+                    dbf = yaml_path.parent / "agentic-os.db"
+                    check("Database", True, f"{n} runs · {dbf.stat().st_size >> 20} MB" if dbf.exists() else f"{n} runs")
+                except Exception as e:
+                    check("Database", False, str(e)[:120])
+                gw = gateway.status if gateway else ("external" if os.environ.get("AGENTIC_OS_GATEWAY_URL") else "off")
+                check("Model gateway", gw in ("ready", "external", "off"), gw)
+                keys = gateway.state()["keys"] if gateway else {}
+                check("Provider keys", any(keys.values()), ", ".join(f"{k.split('_')[0].title()} {'set' if v else 'missing'}" for k, v in keys.items()) or "managed outside the app")
+                base = workspace("health-check-probe")
+                root = base.parent if base else None
+                if root:
+                    try:
+                        free = shutil.disk_usage(root if root.exists() else yaml_path.parent).free
+                        check("File storage", os.access(root if root.exists() else yaml_path.parent, os.W_OK), f"{free >> 30} GB free")
+                    except OSError as e:
+                        check("File storage", False, str(e)[:120])
+                else:
+                    check("File storage", True, "this team has no project folder")
+                from agentic_os import mcp_servers
+                ms = mcp_servers.status()
+                check("MCP servers", all(m["running"] or not m["error"] for m in ms), f"{sum(m['running'] for m in ms)} running, {sum(bool(m['error']) for m in ms)} with errors" if ms else "none started yet (they start with a run)")
+                active = runner.run_id
+                check("Agent runtime", True, f"running {active}" if active else "idle")
+                limits = {"max_calls": agentic_os.MAX_CALLS, "gateway_retries": agentic_os.GATEWAY_RETRIES, "model_down_s": agentic_os.MODEL_DOWN_S,
+                          "max_hires": agentic_os.MAX_HIRES, "memory_turns": agentic_os.MEMORY_TURNS, "context_budget": agentic_os.CONTEXT_BUDGET,
+                          "mcp": os.environ.get("AGENTIC_OS_MCP", "1") not in ("0", "false", "no"), "readonly": readonly(),
+                          "encrypted": store.encrypted()}
+                return self._json({"checks": checks, "limits": limits, "time": time.time()})
+            if url.path == "/catalog":  # every skill, agent profile, MCP server and workflow the app knows, with which roles use them
+                from agentic_os import mcp_servers, talent, workflows
+                if q.get("file"):  # one entry's text, to read it in the page
+                    hit = next((e for e in talent.local_entries() if e["kind"] == q.get("kind") and e["name"] == q["file"]), None)
+                    return self._send(200, hit.get("body") or (Path(hit["path"]).read_text() if hit.get("path") else "")) if hit else self._send(404, "not in the catalog")
+                cfg = yaml.safe_load(team_text()) or {}
+                roles = cfg.get("roles") or {}
+                used = lambda field, n: [r.get("name", k) for k, r in roles.items() if n in (r.get(field) or [])]
+                entries = talent.local_entries()
+                cust = mcp_servers.custom()
+                from agentic_os import settings as _keys
+                saved = _keys.read_keys(gateway.keys_path if gateway else None)
+                is_set = lambda k: bool(os.environ.get(k) or saved.get(k))
+                servers = ({r["name"]: (r["data"], r["source"] == "builtin") for r in store.catalog("mcp")} if talent._store is not None
+                           else {**{n: (c, True) for n, c in mcp_servers.CATALOG.items()}, **{n: (c, False) for n, c in cust.items()}})
+                return self._json({
+                    "skills": [{"name": e["name"], "about": e["about"], "category": e["category"], "source": e["source"], "used_by": used("skills", e["name"]),
+                                "area": "Added by you" if e["category"] == "Added by you" else talent.skill_area(e["name"]), "chars": len(e.get("body") or "")}
+                               for e in entries if e["kind"] == "skill"],
+                    "agents": [{"name": e["name"], "role": e["role"], "department": e["category"], "about": e["about"], "skills": e["skills"], "source": e["source"]}
+                               for e in entries if e["kind"] == "agent"],
+                    "mcp": [{"name": n, "about": c.get("about", ""), "kind": "remote" if c.get("url") else "local", "where": c.get("url") or c.get("command", ""),
+                             "env": c.get("env", []), "env_set": [k for k in c.get("env", []) if is_set(k)], "builtin": built, "on_in_team": n in (cfg.get("mcp") or {}), "used_by": used("mcp", n)}
+                            for n, (c, built) in servers.items()],
+                    "workflows": workflows.entries(),
+                    "roles": [{"key": k, "name": r.get("name", k), "role": r.get("role", ""), "department": r.get("department", ""), "skills": r.get("skills") or [], "mcp": r.get("mcp") or []}
+                              for k, r in roles.items()],
+                    "mcp_file": "the database (agentic-os.db)" if talent._store is not None else str(mcp_servers.CUSTOM_FILE).replace(str(Path.home()), "~", 1),
+                    "stored": "database" if talent._store is not None else "files",
+                    "keys_where": _keys.keys_where(gateway.keys_path if gateway else None)})
             if url.path == "/mcp":
                 from agentic_os import mcp_servers
                 return self._json(mcp_servers.status())
@@ -382,8 +609,28 @@ def make_handler(yaml_path, store=None, gateway=None):
             if url.path == "/files":
                 root = workspace(q.get("project", ""))
                 return self._json([] if not root or not root.exists() else [
-                    {"path": p.relative_to(root).as_posix(), "chars": p.stat().st_size}
-                    for p in project_files(root) if p.is_file()])
+                    {"path": p.relative_to(root).as_posix(), "chars": st.st_size, "mtime": st.st_mtime}
+                    for p in project_files(root) if p.is_file() for st in [p.stat()]])
+            if url.path == "/trash":  # files moved to the project's trash, newest first
+                root = workspace(q.get("project", ""))
+                t = root / ".trash" if root else None
+                out = []
+                if t and t.is_dir():
+                    for stamp in sorted(t.iterdir(), reverse=True):
+                        for p in (sorted(stamp.rglob("*")) if stamp.is_dir() else []):
+                            if p.is_file():
+                                out.append({"id": stamp.name, "path": p.relative_to(stamp).as_posix(), "chars": p.stat().st_size,
+                                            "trashed": stamp.stat().st_mtime})
+                return self._json(out)
+            if url.path == "/raw":  # an image or PDF shown in the page: sandboxed so nothing in it can run as the app
+                f = in_workspace(q.get("project", ""), q.get("path", ""))
+                ctype = RAW_TYPES.get(f.suffix.lower()) if f else None
+                if not f or not f.is_file() or not ctype:
+                    return self._send(404 if not f or not f.is_file() else 415, "not previewable")
+                safe = [("X-Content-Type-Options", "nosniff"), ("Content-Disposition", "inline")]
+                if ctype != "application/pdf":  # images (SVG can carry script) are sandboxed; Chrome won't show a PDF that is
+                    safe.append(("Content-Security-Policy", "sandbox; default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'"))
+                return self._send(200, f.read_bytes(), ctype, safe)
             if url.path in ("/file", "/download"):
                 f = in_workspace(q.get("project", ""), q.get("path", ""))
                 if not f or not f.is_file():
@@ -397,10 +644,12 @@ def make_handler(yaml_path, store=None, gateway=None):
                 if not root or not root.exists():
                     return self._send(404, "no files yet")
                 buf = io.BytesIO()
+                want = set(filter(None, q.get("paths", "").split("|")))  # a chosen few, or everything
                 with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-                    for p in sorted(root.rglob("*")):
-                        if p.is_file():
-                            z.write(p, f"{root.name}/{p.relative_to(root).as_posix()}")
+                    for p in project_files(root):
+                        rel = p.relative_to(root).as_posix()
+                        if p.is_file() and (not want or rel in want):
+                            z.write(p, f"{root.name}/{rel}")
                 return self._send(200, buf.getvalue(), "application/zip",
                                   [("Content-Disposition", f"attachment; filename*=UTF-8''{quote(root.name)}.zip")])
             self.send_error(404)
@@ -443,6 +692,8 @@ def make_handler(yaml_path, store=None, gateway=None):
             if not self._local():
                 return
             d = self._body()
+            if readonly() and self.path in ("/run", "/resume", "/stop", "/approve", "/save", "/file", "/settings", "/design", "/projects", "/upload", "/fs", "/catalog", "/mcpkey"):
+                return self._send(403, "This is a read-only preview: nothing runs, stops, gets approved or saved here.")
             if self.path == "/settings":
                 if not gateway:
                     return self._send(409, "Keys are managed outside the app (AGENTIC_OS_GATEWAY_URL is set).")
@@ -480,6 +731,10 @@ def make_handler(yaml_path, store=None, gateway=None):
                     run_cfg = yaml.safe_load(d["yaml"]) or {}
                 except yaml.YAMLError as e:
                     return self._send(400, f"YAML error: {e}")
+                if d.get("workflow"):
+                    from agentic_os import workflows
+                    if not workflows.get(d["workflow"]):
+                        return self._send(400, f"No workflow called {d['workflow']}.")
                 if runner.run_id:
                     return self._send(409, "Another run is active. Stop it first.")
                 try:
@@ -489,6 +744,8 @@ def make_handler(yaml_path, store=None, gateway=None):
                 opts = {"topic": d.get("topic") or None, "project": d.get("project"),
                         "only_departments": d.get("departments"), "lite": bool(d.get("lite")),
                         "model_mode": d.get("model_mode")}
+                if d.get("workflow"):
+                    opts["workflow"] = d["workflow"]
                 if files:
                     opts["attachments"] = files
                 run_id = store.new_run(d["yaml"], opts)
@@ -512,6 +769,100 @@ def make_handler(yaml_path, store=None, gateway=None):
                 if err:
                     return self._send(409 if err.startswith("Nothing") else 400, err)
                 return self._send(200, "ok")
+            if self.path == "/mcpkey":  # an MCP server's key from Settings: saved with the API keys, never sent back
+                from agentic_os import mcp_servers, settings as _keys
+                allowed = {k for r in store.catalog("mcp") for k in r["data"].get("env", [])} | {k for c in mcp_servers.CATALOG.values() for k in c.get("env", [])}
+                try:
+                    on = _keys.save_mcp_key(d.get("name"), d.get("value"), allowed, gateway.keys_path if gateway else None)
+                except ValueError as e:
+                    return self._send(400, str(e))
+                return self._json({"name": d.get("name"), "set": on, "stored": _keys.keys_where(gateway.keys_path if gateway else None)})
+            if self.path == "/catalog":  # add a skill, an agent profile or an MCP server from the Settings page
+                from agentic_os import mcp_servers, talent
+                try:
+                    kind = d.get("kind")
+                    if kind == "skill":
+                        return self._json(talent.add_skill(d.get("name"), d.get("description"), d.get("body")))
+                    if kind == "agent":
+                        return self._json(talent.add_agent(d.get("name"), d.get("role"), d.get("department"), d.get("description"),
+                                                           d.get("skills"), d.get("instructions")))
+                    if kind == "mcp":
+                        return self._json(mcp_servers.add_custom(d.get("name"), d.get("about"), d.get("command"), d.get("url"), d.get("env")))
+                    if kind == "workflow":
+                        from agentic_os import workflows
+                        return self._json(workflows.add(d.get("name"), d.get("about"), d.get("steps")))
+                except ValueError as e:
+                    return self._send(400, str(e))
+                return self._send(400, "Add a skill, an agent, an MCP server or a workflow.")
+            if self.path == "/upload":  # one file into the project folder: type, size, duplicate and path checked
+                root = workspace(d.get("project", ""))
+                if not root:
+                    return self._send(400, "This team has no project folder.")
+                name = attachments.safe_name(d.get("name"))
+                ext = "." + name.rsplit(".", 1)[-1].lower() if "." in name else ""
+                if ext not in UPLOAD_EXT:
+                    return self._send(415, f"{name}: this file type isn't accepted.")
+                folder = (d.get("folder") or "").strip("/")
+                f = in_workspace(d.get("project", ""), f"{folder}/{name}" if folder else name)
+                if not f or f.relative_to(root).parts[0] == ".trash":
+                    return self._send(400, "That folder is outside the project.")
+                try:
+                    data = base64.b64decode(d.get("data") or "", validate=True)
+                except ValueError:
+                    return self._send(400, f"{name}: the file didn't arrive intact; try again.")
+                if len(data) > UPLOAD_MAX:
+                    return self._send(413, f"{name}: larger than {UPLOAD_MAX >> 20} MB.")
+                if f.exists() and not d.get("overwrite"):
+                    return self._json({"exists": True, "path": f.relative_to(root).as_posix(), "chars": f.stat().st_size}, 409)
+                root.mkdir(parents=True, exist_ok=True)
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_bytes(data)
+                return self._json({"path": f.relative_to(root).as_posix(), "chars": len(data)})
+            if self.path == "/fs":  # folder, rename, move, copy, trash and restore; never outside the project, never a hard delete
+                proj, op = d.get("project", ""), d.get("op")
+                root = workspace(proj)
+                if not root or not root.exists():
+                    return self._send(400, "This project has no folder yet.")
+                src = in_workspace(proj, d.get("path", "")) if d.get("path") else None
+                dst = in_workspace(proj, d.get("to", "")) if d.get("to") else None
+                inside = lambda p: p is not None and p != root and p.relative_to(root).parts[0] != ".trash"
+                if op == "mkdir":
+                    if not inside(dst) or dst.exists():
+                        return self._send(400, "That folder exists already or is outside the project.")
+                    dst.mkdir(parents=True)
+                    return self._json({"ok": True})
+                if op in ("rename", "move", "copy"):
+                    if not inside(src) or not src.exists() or not inside(dst):
+                        return self._send(400, "Pick a file or folder inside the project, and a place inside it.")
+                    if dst.exists():
+                        return self._send(409, f"{dst.relative_to(root).as_posix()} exists already.")
+                    if src.is_dir() and dst.is_relative_to(src):
+                        return self._send(400, "A folder can't go inside itself.")
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    (shutil.copytree if src.is_dir() else shutil.copy2)(src, dst) if op == "copy" else src.rename(dst)
+                    return self._json({"ok": True})
+                if op == "trash":
+                    if not inside(src) or not src.exists():
+                        return self._send(400, "Pick a file or folder inside the project.")
+                    stamp = root / ".trash" / (time.strftime("%Y%m%d-%H%M%S-") + f"{time.time_ns() % 10**6:06d}")
+                    target = stamp / src.relative_to(root)
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    src.rename(target)
+                    return self._json({"ok": True, "id": stamp.name})
+                if op == "restore":
+                    sid = d.get("id", "")
+                    t = (root / ".trash" / sid / d.get("path", "")).resolve() if sid and d.get("path") else None
+                    if not t or not t.is_relative_to(root / ".trash" / sid) or not t.exists():
+                        return self._send(404, "Not in the trash.")
+                    back = root / d["path"]
+                    if not back.resolve().is_relative_to(root):
+                        return self._send(400, "That place is outside the project.")
+                    if back.exists():
+                        return self._send(409, f"{d['path']} exists again: rename or move it first.")
+                    back.parent.mkdir(parents=True, exist_ok=True)
+                    t.rename(back)
+                    return self._json({"ok": True})
+                return self._send(400, "Unknown file operation.")
             if self.path == "/file":
                 f = in_workspace(d.get("project", ""), d.get("path", ""))
                 if not f or not f.is_file():
@@ -523,7 +874,7 @@ def make_handler(yaml_path, store=None, gateway=None):
                     cfg = config(yaml_path, d["yaml"])
                 except yaml.YAMLError as e:
                     return self._send(400, f"YAML error: {e}")
-                team_path(d.get("file")).write_text(d["yaml"])
+                save_team(team_path(d.get("file")).name, d["yaml"])
                 return self._json(cfg)
             self.send_error(404)
 
@@ -535,11 +886,13 @@ def serve(yaml_path="agents.yaml", port=8000, open_browser=True):
     # Localhost only: the page can run tools.py, write files, overwrite the YAML file and set API keys.
     from agentic_os.settings import Gateway
     gateway = None
+    store = open_store(yaml_path)
+    keep_providers(store, Path(yaml_path).resolve().parent)  # before the gateway reads its models
     if not os.environ.get("AGENTIC_OS_GATEWAY_URL"):  # set = you run your own gateway; keys stay yours to manage
         gateway = Gateway(Path(yaml_path).resolve().parent)
         gateway.load()
         gateway.start()
-    srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(yaml_path, gateway=gateway))
+    srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(yaml_path, store=store, gateway=gateway))
     url = f"http://127.0.0.1:{srv.server_port}"
     print(f"agentic-os UI on {url}  (Ctrl+C to stop; runs and memory are saved in agentic-os.db)")
     if open_browser:
