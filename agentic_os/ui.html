@@ -1607,7 +1607,7 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
       <div class="ops-head pg-head"><div><h2>Settings</h2><div class="hint">Platform administration: preferences, models, routing, integrations, security and health</div></div><span class="spacer"></span></div>
       <div class="st-wrap">
         <nav class="panel st-nav" id="stNav" aria-label="Settings sections">
-          <button data-st="general">⚙ General</button><button data-st="models" aria-current="true">◆ AI models &amp; keys</button><button data-st="routing">⇄ Model routing</button><button data-st="skills">✦ Skills</button><button data-st="mcplist">⌁ MCP servers</button><button data-st="agentlist">☺ Agents</button><button data-st="integrations">⇆ Integrations</button>
+          <button data-st="general">⚙ General</button><button data-st="models" aria-current="true">◆ AI models &amp; keys</button><button data-st="routing">⇄ Model routing</button><button data-st="teams">▤ Team files</button><button data-st="skills">✦ Skills</button><button data-st="mcplist">⌁ MCP servers</button><button data-st="agentlist">☺ Agents</button><button data-st="integrations">⇆ Integrations</button>
           <button data-st="security">🛡 Security</button><button data-st="notify">🔔 Notifications</button><button data-st="storage">🗄 Storage &amp; backup</button><button data-st="advanced">⚒ Advanced</button><button data-st="health">♥ System health</button>
         </nav>
         <div class="st-body">
@@ -3017,6 +3017,21 @@ const sel = (opts, val, on) => { const s2 = el("select"); opts.forEach(([v, l]) 
 const sw = (on, f) => { const w = el("label", "sw"), i = el("input"); i.type = "checkbox"; i.checked = on; i.onchange = () => f(i.checked); w.append(i, el("span")); return w; };
 async function renderSt() {
   const box = $("stOther"), out = [];
+  if (stSec === "teams") {
+    box.replaceChildren(el("div", "hint", "Loading…"));
+    let list; try { list = await (await fetch("/teams", { cache: "no-store" })).json(); } catch (e) { box.replaceChildren(el("div", "ops-state err", `<b>Couldn't load the team files</b>${esc(String(e))}`)); return; }
+    const grid = el("div", "cat-grid");
+    list.sort((a, b) => (b.starting - a.starting) || (b.updated || 0) - (a.updated || 0)).forEach((t, k) => {
+      const c = el("button", "cat"); c.style.setProperty("--c", t.file === CFG.file ? "var(--ok)" : t.source === "super team" ? "var(--accent)" : "var(--primary)"); c.style.setProperty("--k", Math.min(k, 30));
+      c.innerHTML = `<div class="top"><i>▤</i><b title="${esc(t.file)}">${esc(t.label)}</b><span class="tag3">${t.file === CFG.file ? "open now" : t.starting ? "starting team" : esc(t.source)}</span></div><p>${esc(t.file)} · ${t.roles} roles</p><small>saved ${esc(t.updated ? ago(t.updated) : "–")} · ${fsize(t.chars)}</small>`;
+      c.onclick = async () => { const r = await fetch(`/team?file=${encodeURIComponent(t.file)}`); const d = r.ok ? await r.json() : null; const pre = el("pre", "code"); pre.style.cssText = "max-height:55vh;overflow:auto;white-space:pre-wrap;font-size:12px;background:var(--bg2);padding:10px;border-radius:10px"; pre.textContent = d ? d.yaml : "Couldn't load it.";
+        const wrap = el("div"); wrap.append(pre); const row = el("div", "rd-links"); const op = el("button", "ghost", t.file === CFG.file ? "Edit it (Team YAML)" : "Open this team");
+        op.onclick = () => { $("fsDlg").close(); if (t.file === CFG.file) $("editYaml").click(); else location.href = `/?team=${encodeURIComponent(t.file)}`; }; row.append(op); wrap.append(row);
+        fsAsk(t.label, `${t.file} · kept in the database (agentic-os.db), with a copy on disk for the CLI`, wrap, async () => true, "Close"); };
+      grid.append(c); });
+    box.replaceChildren(card("Team files", `${list.length} team${list.length === 1 ? "" : "s"} (company YAMLs), kept in the database. Saving in the Team YAML editor and new super teams go there, with a copy on disk so the command line can run them; a file you change on disk is picked up as the newer version.`, grid));
+    return;
+  }
   if (["skills", "mcplist", "agentlist"].includes(stSec)) {
     box.replaceChildren(el("div", "hint", "Loading the catalog…"));
     try { await loadCatalog(); } catch (e) { box.replaceChildren(el("div", "ops-state err", `<b>Couldn't load the catalog</b>${esc(String(e.message || e))}`)); return; }

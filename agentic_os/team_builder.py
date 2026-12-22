@@ -389,12 +389,13 @@ def design(idea, folder, model_mode=None, status=None, brief=""):
     return dump(cfg, idea), cfg
 
 
-def save(text, cfg, folder):
-    """Write the team beside the other team files as <project>_team.yaml (never over an existing file)."""
+def save(text, cfg, folder, taken=()):
+    """Write the team beside the other team files as <project>_team.yaml (never over an existing file, nor a name in
+    `taken`: team files kept in the database)."""
     base = cfg.get("project") or "super"
     path = Path(folder) / f"{base}_team.yaml"
     n = 2
-    while path.exists():
+    while path.exists() or path.name in taken:
         path = Path(folder) / f"{base}_team_{n}.yaml"
         n += 1
     path.write_text(text)

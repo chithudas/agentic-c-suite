@@ -162,7 +162,11 @@ the built-in MCP servers and any servers kept in `~/.config/agentic-os/mcp.json`
 on the Settings page and the running agents read it from there. **+ Add** puts a new skill, agent profile (hireable at
 once) or MCP server (usable by name in a team file, like a built-in one) straight into the database. Bundled skills keep
 their folders on disk for the templates and scripts agents run; without the server (the CLI) the files are read as before. API additions:
-`GET /catalog` and `POST /catalog` (refused in read-only mode). Press **Ctrl+K** anywhere for the command palette: pages, actions, projects, runs and agents.
+`GET /catalog` and `POST /catalog` (refused in read-only mode). Team files (the company YAMLs) are kept in the database too (a `teams` table): the server takes in the `*.yaml` teams
+beside the starting one, every page reads them from there, and the Team YAML editor and new super teams save there, with
+a copy on disk so `agentic-os ui team.yaml` still works. A file you change on disk is taken in as the newer version.
+**Settings → Team files** lists them all (`GET /teams`). `providers.yaml` stays a file: it's settings, not a team.
+Press **Ctrl+K** anywhere for the command palette: pages, actions, projects, runs and agents.
 
 **Memory** shows what each agent remembers (the last 10 tasks and answers it carries into its next task), with a search
 across every agent's memory; **Handovers**, every hand-off from one agent to another with the brief and what came back,

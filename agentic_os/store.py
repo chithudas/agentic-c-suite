@@ -28,6 +28,8 @@ class Store:
                     run_id TEXT, task TEXT, output TEXT, PRIMARY KEY (run_id, task));
                 CREATE TABLE IF NOT EXISTS projects (
                     name TEXT PRIMARY KEY, topic TEXT, created REAL, updated REAL);
+                CREATE TABLE IF NOT EXISTS teams (
+                    file TEXT PRIMARY KEY, yaml TEXT, source TEXT, created REAL, updated REAL);
                 CREATE TABLE IF NOT EXISTS catalog (
                     kind TEXT, name TEXT, source TEXT, data TEXT, body TEXT, created REAL, updated REAL,
                     PRIMARY KEY (kind, name));
@@ -44,6 +46,32 @@ class Store:
     def _all(self, sql, args=()):
         with self.lock:
             return self.db.execute(sql, args).fetchall()
+
+    # team files (the company YAMLs): kept here, with a copy on disk for the CLI
+    def sync_teams(self, files):
+        """files: [(name, text, mtime)] from disk. A team not here yet is added; one whose file changed on disk after
+        it was last saved here takes the file's text (an edit made outside the app); otherwise the database wins."""
+        now = time.time()
+        have = {r["file"]: r for r in self._all("SELECT file, yaml, updated FROM teams")}
+        with self.lock, self.db:
+            for name, text, mtime in files:
+                row = have.get(name)
+                if row is None:
+                    self.db.execute("INSERT INTO teams VALUES (?,?,?,?,?)", (name, text, "file", mtime, mtime))
+                elif mtime > (row["updated"] or 0) + 1 and text != row["yaml"]:
+                    self.db.execute("UPDATE teams SET yaml = ?, source = 'file', updated = ? WHERE file = ?", (text, now, name))
+
+    def teams(self):
+        return [dict(r) for r in self._all("SELECT * FROM teams ORDER BY file")]
+
+    def team(self, name):
+        r = self._all("SELECT yaml FROM teams WHERE file = ?", (name,))
+        return r[0]["yaml"] if r else None
+
+    def save_team(self, name, text, source="you"):
+        now = time.time()
+        self._exec("""INSERT INTO teams VALUES (?,?,?,?,?) ON CONFLICT(file) DO UPDATE SET yaml = excluded.yaml,
+                      source = excluded.source, updated = excluded.updated""", (name, text, source, now, now))
 
     # the catalog: skills, agent profiles and MCP servers the app knows; seeded from the bundled files, then added to
     def seed_catalog(self, entries):

@@ -211,6 +211,15 @@ class Runner:
             self.lock.release()
 
 
+def _is_team(f):
+    """A YAML with roles: (a company), not providers.yaml or other settings."""
+    try:
+        cfg = yaml.safe_load(f.read_text()) or {}
+    except (yaml.YAMLError, OSError, UnicodeDecodeError):
+        return False
+    return isinstance(cfg, dict) and bool(cfg.get("roles"))
+
+
 def make_handler(yaml_path, store=None, gateway=None):
     """gateway: a settings.Gateway to manage keys and the model gateway from the Settings tab (None in tests)."""
     yaml_path = Path(yaml_path).resolve()
@@ -220,7 +229,10 @@ def make_handler(yaml_path, store=None, gateway=None):
     store = store or Store(db)
     store.mark_interrupted()
     from agentic_os import talent as _talent
-    _talent.use_store(store)  # skills, agent profiles and MCP servers: kept in this database and read from it
+    _talent.use_store(store)
+    store.sync_teams([(f.name, f.read_text(), f.stat().st_mtime) for f in sorted(yaml_path.parent.glob("*.yaml")) if _is_team(f)])
+    if store.team(yaml_path.name) is None and yaml_path.exists():  # the starting team, whatever it holds
+        store.save_team(yaml_path.name, yaml_path.read_text(), "file")  # skills, agent profiles and MCP servers: kept in this database and read from it
     runner = Runner(yaml_path, store)
     stats_cache = {}
 
@@ -246,7 +258,8 @@ def make_handler(yaml_path, store=None, gateway=None):
                                                 status=lambda s: state.update(text=s))
             text, cfg = team_builder.design(idea, yaml_path.parent, model_mode, brief=brief,
                                             status=lambda s: state.update(text=s))
-            path = team_builder.save(text, cfg, yaml_path.parent)
+            path = team_builder.save(text, cfg, yaml_path.parent, {r["file"] for r in store.teams()})
+            store.save_team(path.name, text, "super team")
             state.update(status="done", file=path.name, yaml=text, text=f"Your super team is ready: {path.name}",
                          config=config(path, text) | {"file": path.name, "teams": teams()})
         except Exception as e:
@@ -254,21 +267,39 @@ def make_handler(yaml_path, store=None, gateway=None):
 
     def teams():
         """Team files beside the starting one (a YAML with `roles:`), for the company switcher."""
+        sync_disk()
         out = []
-        for f in sorted(yaml_path.parent.glob("*.yaml"), key=lambda f: (f != yaml_path, f.name)):  # starting team first
+        for r in sorted(store.teams(), key=lambda r: (r["file"] != yaml_path.name, r["file"])):  # starting team first
             try:
-                cfg = yaml.safe_load(f.read_text()) or {}
+                cfg = yaml.safe_load(r["yaml"]) or {}
             except yaml.YAMLError:
                 continue
             if isinstance(cfg, dict) and cfg.get("roles"):
-                out.append({"file": f.name, "label": cfg.get("title") or f.stem.replace("_", " ").capitalize()})
+                out.append({"file": r["file"], "label": cfg.get("title") or Path(r["file"]).stem.replace("_", " ").capitalize()})
         return out
+
+    def sync_disk():
+        """New team files dropped beside the starting one, or ones edited outside the app, come into the database."""
+        store.sync_teams([(f.name, f.read_text(), f.stat().st_mtime) for f in sorted(yaml_path.parent.glob("*.yaml")) if _is_team(f)])
+
+    def team_text(name=None):
+        """A team file's YAML, from the database (the starting team if none is named)."""
+        name = name or yaml_path.name
+        text = store.team(name)
+        if text is None and (yaml_path.parent / name).exists():
+            text = (yaml_path.parent / name).read_text()
+        return text if text is not None else ""
+
+    def save_team(name, text, source="you"):
+        """Into the database, with a copy on disk so the CLI can run it too."""
+        store.save_team(name, text, source)
+        (yaml_path.parent / name).write_text(text)
 
     def team_path(name):
         return yaml_path.parent / name if name in {t["file"] for t in teams()} else yaml_path
 
     def workspace(project):
-        ws = (yaml.safe_load(yaml_path.read_text()) or {}).get("workspace")
+        ws = (yaml.safe_load(team_text()) or {}).get("workspace")
         return (yaml_path.parent / ws.replace("{project}", agentic_os.slug(project))).resolve() if ws else None
 
     def in_workspace(project, path):
@@ -348,24 +379,24 @@ def make_handler(yaml_path, store=None, gateway=None):
             q = {k: v[0] for k, v in parse_qs(url.query).items()}
             if url.path == "/":
                 path = team_path(q.get("team"))
-                text = path.read_text()
+                text = team_text(path.name)
                 cfg = config(path, text) | {"yaml": text, "file": path.name, "teams": teams()}
                 return self._send(200, PAGE.read_text().replace("__CONFIG__", json.dumps(cfg).replace("</", "<\\/")),
                                   "text/html; charset=utf-8")
             if url.path == "/super":
-                cfg = config(yaml_path, yaml_path.read_text())
+                cfg = config(yaml_path, team_text())
                 page_cfg = {"providers": cfg["providers"], "default_provider": cfg["default_provider"]}
                 return self._send(200, SUPER_PAGE.read_text().replace("__CONFIG__", json.dumps(page_cfg).replace("</", "<\\/")),
                                   "text/html; charset=utf-8")
             if url.path == "/supers":  # super teams designed so far, newest first
                 out = []
-                for f in sorted(yaml_path.parent.glob("*_team*.yaml"), key=lambda f: -f.stat().st_mtime):
+                for r in sorted((r for r in store.teams() if "_team" in r["file"]), key=lambda r: -(r["updated"] or 0)):
                     try:
-                        c = yaml.safe_load(f.read_text()) or {}
+                        c = yaml.safe_load(r["yaml"]) or {}
                     except yaml.YAMLError:
                         continue
                     if isinstance(c, dict) and c.get("roles"):
-                        out.append({"file": f.name, "label": c.get("title") or f.stem, "topic": c.get("topic", ""),
+                        out.append({"file": r["file"], "label": c.get("title") or Path(r["file"]).stem, "topic": c.get("topic", ""),
                                     "roles": len(c["roles"])})
                 return self._json(out)
             if url.path == "/team":  # one team file, for review: its text and the page config built from it
@@ -373,8 +404,20 @@ def make_handler(yaml_path, store=None, gateway=None):
                 if name not in {t["file"] for t in teams()}:
                     return self._send(404, "unknown team file")
                 path = yaml_path.parent / name
-                text = path.read_text()
+                text = team_text(name)
                 return self._json({"file": name, "yaml": text, "config": config(path, text) | {"file": name}})
+            if url.path == "/teams":  # every team file in the database, for Settings
+                sync_disk()
+                out = []
+                for r in store.teams():
+                    try:
+                        c = yaml.safe_load(r["yaml"]) or {}
+                    except yaml.YAMLError:
+                        c = {}
+                    out.append({"file": r["file"], "label": (c.get("title") if isinstance(c, dict) else None) or Path(r["file"]).stem, "source": r["source"],
+                                "roles": len(c.get("roles") or {}) if isinstance(c, dict) else 0, "updated": r["updated"], "created": r["created"],
+                                "chars": len(r["yaml"] or ""), "starting": r["file"] == yaml_path.name})
+                return self._json(out)
             if url.path == "/design":
                 state = designs.get(q.get("job", ""))
                 if not state:
@@ -489,7 +532,7 @@ def make_handler(yaml_path, store=None, gateway=None):
                 if q.get("file"):  # one entry's text, to read it in the page
                     hit = next((e for e in talent.local_entries() if e["kind"] == q.get("kind") and e["name"] == q["file"]), None)
                     return self._send(200, hit.get("body") or (Path(hit["path"]).read_text() if hit.get("path") else "")) if hit else self._send(404, "not in the catalog")
-                cfg = yaml.safe_load(yaml_path.read_text()) or {}
+                cfg = yaml.safe_load(team_text()) or {}
                 roles = cfg.get("roles") or {}
                 used = lambda field, n: [r.get("name", k) for k, r in roles.items() if n in (r.get(field) or [])]
                 entries = talent.local_entries()
@@ -775,7 +818,7 @@ def make_handler(yaml_path, store=None, gateway=None):
                     cfg = config(yaml_path, d["yaml"])
                 except yaml.YAMLError as e:
                     return self._send(400, f"YAML error: {e}")
-                team_path(d.get("file")).write_text(d["yaml"])
+                save_team(team_path(d.get("file")).name, d["yaml"])
                 return self._json(cfg)
             self.send_error(404)
 

@@ -249,6 +249,12 @@ agency_page = urllib.request.urlopen(base + "/?team=agency.yaml").read().decode(
 assert '"file": "agency.yaml"' in agency_page and "notes.yaml" not in agency_page
 assert '"file": "co.yaml"' in urllib.request.urlopen(base + "/?team=../etc/passwd").read().decode()
 post("/save", {"yaml": "roles:\n  writer:\n    role: Editor\n    goal: edit\n", "file": "agency.yaml"})
+# team files live in the database: saved there (with a copy on disk), listed from it, and an edit made outside the app comes in
+assert "role: Editor" in H.store.team("agency.yaml") and "role: Editor" in (tmp / "agency.yaml").read_text()
+assert {t["file"] for t in get_json("/teams")} >= {"co.yaml", "agency.yaml"} and "notes.yaml" not in {t["file"] for t in get_json("/teams")}
+time.sleep(1.1); (tmp / "agency.yaml").write_text("roles:\n  writer:\n    role: Outside edit\n    goal: edit\n"); _t = time.time() + 5; os.utime(tmp / "agency.yaml", (_t, _t))
+get_json("/teams"); assert "Outside edit" in H.store.team("agency.yaml")
+post("/save", {"yaml": "roles:\n  writer:\n    role: Editor\n    goal: edit\n", "file": "agency.yaml"}); _t = time.time() + 10; os.utime(tmp / "agency.yaml", (_t, _t))
 assert "Editor" in (tmp / "agency.yaml").read_text() and "Editor" not in (tmp / "co.yaml").read_text()
 (tmp / "agency.yaml").unlink(); (tmp / "notes.yaml").unlink()
 
@@ -333,6 +339,7 @@ try:
     assert 'id="orgFx"' in _main and "function fly(" in _main and "fxNode(" in _main  # handoff / done / hire effects
     assert "const fmtDHMS" in _main and 'fmtDHMS(((runActive' in _main  # run time as days, hours, minutes, seconds
     assert 'n >= 1e9 ? (n / 1e9).toFixed(2) + "B"' in _main and ".kpi .v { white-space: nowrap" in _main and "pjCol" in _main  # card numbers fit; total cards and table headers sort
+    assert 'data-st="teams"' in _main and "/teams" in _main  # settings: team files kept in the database
     assert "function catPage(" in _main and "function catAdd(" in _main and 'data-st="skills"' in _main  # settings: skills, MCP, agents with Add
     assert "function renderSummary(" in _main and "function renderSt(" in _main and 'id="cmdk"' in _main and "notifOn(" in _main  # executive summary, settings sections, command palette
     assert "function openRun(" in _main and "function compareRuns(" in _main and "function openProjDrawer(" in _main and "function pjInfo(" in _main  # runs and projects centers
