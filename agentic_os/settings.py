@@ -27,6 +27,8 @@ CLAUDE_KEY = "ANTHROPIC_API_KEY"  # optional: without it Claude uses your `ant a
 TOKEN = "AGENTIC_OS_GATEWAY_TOKEN"
 PROVIDER = "AGENTIC_OS_PROVIDER"
 SWITCH = "AGENTIC_OS_KEY_SWITCH"  # "off" = only ever use each provider's first key, never move on
+SPREAD = "AGENTIC_OS_KEY_SPREAD"  # "off" = try a provider's keys in order; otherwise share the calls across them
+PACE = 0.9  # use at most this share of the keys' requests per minute, so calls rarely meet the limit and wait a minute
 _VALUE = re.compile(r"^[A-Za-z0-9._\-:+/=]{8,512}$")  # what API keys look like; no quotes, spaces or newlines
 
 
@@ -106,7 +108,8 @@ def gateway_config(providers, token_env=TOKEN, keys=None):
     """LiteLLM config for every non-Claude provider in providers.yaml.
 
     Each saved key of a provider becomes its own deployment of the same model, with `order` set by its slot.
-    LiteLLM sends calls to the lowest-order key that is healthy; when a key fails with a rate limit (429),
+    Shared (the default): the keys are equal and LiteLLM spreads the calls across them. In order (SPREAD off):
+    LiteLLM sends calls to the lowest-order key that is healthy. Either way, when a key fails with a rate limit (429),
     used-up credit (402) or a bad key (401), it is cooled down for COOLDOWN_S and the call is retried on the
     next key, so a team's work carries on when one member's key runs out."""
     keys = keys if keys is not None else read_keys()
@@ -122,9 +125,14 @@ def gateway_config(providers, token_env=TOKEN, keys=None):
             if not mid or mid in seen:
                 continue
             seen.add(mid)
+            spread = len(slots) > 1 and keys.get(SPREAD) != "off"
             for order, slot in enumerate(slots, 1):
-                params = {"model": p.get("litellm_model", "{id}").format(id=mid), "api_key": f"os.environ/{slot}",
-                          "order": order}
+                params = {"model": p.get("litellm_model", "{id}").format(id=mid), "api_key": f"os.environ/{slot}"}
+                if spread:  # every key equal: LiteLLM shares the calls among them, weighted by each one's rpm
+                    if p.get("rpm"):
+                        params["rpm"] = int(p["rpm"])
+                else:
+                    params["order"] = order
                 if p.get("api_base"):
                     params["api_base"] = p["api_base"]
                 if len(slots) > 1:
@@ -251,9 +259,26 @@ class Gateway:
         agentic_os.CLAUDE_KEYS = claude[:1] if keys.get(SWITCH) == "off" else claude  # >1: rotate on limits
         agentic_os.DEFAULT_PROVIDER = keys.get(PROVIDER) or agentic_os.DEFAULT_PROVIDER
         agentic_os._client = None  # a new ANTHROPIC_API_KEY takes effect on the next call
+        self.pace(keys)
         return keys
 
-    def save(self, updates, provider=None, labels=None, order=None, switch=None):
+    def pace(self, keys):
+        """Fit gateway calls to the default provider's limit: rpm per key times the keys in use (one when moving on
+        is off), less a margin, per minute; and calls at once to match, so the keys' minute is actually used."""
+        try:
+            p = read_providers(self.folder).get(agentic_os.DEFAULT_PROVIDER) or {}
+        except Exception:
+            p = {}
+        n = 1 if keys.get(SWITCH) == "off" else max(1, sum(1 for s in slot_names(p.get("key") or "", agentic_os.DEFAULT_PROVIDER) if keys.get(s)))
+        rpm = int(p.get("rpm") or 0)
+        agentic_os.GATEWAY_RPM = int(rpm * n * PACE) or None
+        if "AGENTIC_OS_MAX_CALLS" not in os.environ:
+            agentic_os.MAX_CALLS["gateway"] = max(3, min(24, rpm * n // 5)) if rpm else 3
+        agentic_os._gateway = None  # new calls use the new limits
+        self.calls = {"keys": n, "rpm_per_key": rpm or None, "per_minute": agentic_os.GATEWAY_RPM,
+                      "at_once": agentic_os.MAX_CALLS["gateway"], "spread": n > 1 and keys.get(SPREAD) != "off"}
+
+    def save(self, updates, provider=None, labels=None, order=None, switch=None, spread=None):
         """updates: {SLOT: value}; "" leaves a key as it is, None removes it.
         switch: False = only ever use each provider's first key; True = move on to the next when one is limited.
         labels: {SLOT: name}. order: {provider: [SLOT, ...]}, the saved keys in the order to try them;
@@ -298,6 +323,8 @@ class Gateway:
             keys[PROVIDER] = provider
         if switch is not None:
             keys[SWITCH] = "on" if switch else "off"
+        if spread is not None:
+            keys[SPREAD] = "on" if spread else "off"
         write_keys(keys, self.keys_path)
         self.write_labels(label_map)
         self.load()
@@ -314,7 +341,8 @@ class Gateway:
                                              "usage": self.usage.get(KeyUsage.fingerprint(keys[s]))}
                                             for s in slot_names(env, n) if keys.get(s)]}
                               for n, env in key_names(providers).items() for p in [providers[n]]},
-                "cooldown_s": COOLDOWN_S, "switch": keys.get(SWITCH) != "off",
+                "cooldown_s": COOLDOWN_S, "switch": keys.get(SWITCH) != "off", "spread": keys.get(SPREAD) != "off",
+                "calls": getattr(self, "calls", None),
                 "provider": agentic_os.DEFAULT_PROVIDER, "gateway": self.status, "keys_file": keys_where(self.keys_path)}
 
     def start(self, swap_from=None):

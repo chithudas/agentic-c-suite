@@ -152,7 +152,7 @@ def _check_cancel():
         raise Stopped("stopped by user")
 _local = threading.local()  # per thread: ids of the agents working in this chain of hand-offs
 _ids = itertools.count(1)
-MAX_PARALLEL = 4  # at most this many hand-offs / tasks run at once per fan-out (API rate limits)
+MAX_PARALLEL = int(os.environ.get("AGENTIC_OS_MAX_PARALLEL", "8"))  # hand-offs / tasks at once per fan-out; calls are paced below
 
 
 def _stack():
@@ -217,6 +217,11 @@ MAX_CALLS = {"claude": int(os.environ.get("AGENTIC_OS_MAX_CALLS_CLAUDE", "8")),
              "gateway": int(os.environ.get("AGENTIC_OS_MAX_CALLS", "3"))}
 
 
+# Gateway requests sent per minute, across the whole run; None = no pacing. Settings sets it from the provider's rpm
+# and the keys saved (settings.Gateway.pace), so calls use the keys' minute without running into the limit.
+GATEWAY_RPM = None
+
+
 # Up to ~12 minutes of waiting when every key is cooling down (60 s each), instead of failing the task.
 GATEWAY_RETRIES = int(os.environ.get("AGENTIC_OS_GATEWAY_RETRIES", "12"))
 
@@ -230,11 +235,24 @@ class _Limited(httpx.BaseTransport):
     """Caps HTTP requests in flight. The SDK's retries back off outside the cap, so a 429 wait
     doesn't hold a slot. ponytail: the slot is freed when headers arrive; fine for non-streaming calls.
     count_keys: report each reply's tokens to on_key_use, by the key that served it."""
-    def __init__(self, n, inner=None, count_keys=False):
+    def __init__(self, n, inner=None, count_keys=False, rpm=None):
         self._sem, self._inner = threading.BoundedSemaphore(n), inner or httpx.HTTPTransport()
-        self._count = count_keys
+        self._count, self._rpm, self._sent, self._plock = count_keys, rpm, [], threading.Lock()
+
+    def _pace(self):
+        """Wait until sending stays within rpm requests in the last 60 s (retries count too). A stopped run doesn't wait."""
+        while self._rpm and not cancel.is_set():
+            with self._plock:
+                now = time.monotonic()
+                self._sent = [t for t in self._sent if now - t < 60]
+                if len(self._sent) < self._rpm:
+                    self._sent.append(now)
+                    return
+                wait = 60 - (now - self._sent[0]) + 0.05
+            time.sleep(min(wait, 1.0))
 
     def handle_request(self, request):
+        self._pace()
         with self._sem:
             resp = self._inner.handle_request(request)
         if self._count and resp.status_code == 429:
@@ -308,7 +326,7 @@ def client(model=None):
         if _gateway is None:
             _gateway = anthropic.Anthropic(  # retries wait out rate limits: each 429 waits as long as the gateway says
                 base_url=GATEWAY_URL, auth_token=os.environ.get(GATEWAY_TOKEN_ENV), max_retries=GATEWAY_RETRIES,
-                http_client=anthropic.DefaultHttpxClient(transport=_Limited(MAX_CALLS["gateway"], count_keys=True)))
+                http_client=anthropic.DefaultHttpxClient(transport=_Limited(MAX_CALLS["gateway"], count_keys=True, rpm=GATEWAY_RPM)))
         return _gateway
     if _client is None:
         _client = anthropic.Anthropic(max_retries=4, http_client=anthropic.DefaultHttpxClient(

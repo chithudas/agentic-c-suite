@@ -699,7 +699,7 @@ def make_handler(yaml_path, store=None, gateway=None):
                 if not gateway:
                     return self._send(409, "Keys are managed outside the app (AGENTIC_OS_GATEWAY_URL is set).")
                 try:
-                    gateway.save(d.get("keys") or {}, d.get("provider"), d.get("labels"), d.get("order"), d.get("switch"))
+                    gateway.save(d.get("keys") or {}, d.get("provider"), d.get("labels"), d.get("order"), d.get("switch"), d.get("spread"))
                 except ValueError as e:
                     return self._send(400, str(e))
                 return self._json(gateway.state())
