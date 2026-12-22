@@ -5,6 +5,7 @@ import base64
 import io
 import json
 import os
+import shutil
 import threading
 import time
 import webbrowser
@@ -22,7 +23,7 @@ from agentic_os.store import ACTIVE, Store
 PAGE = Path(__file__).parent / "ui.html"  # read per request, so edits show on reload
 SUPER_PAGE = Path(__file__).parent / "super.html"  # the super-team designer: design, review as cards, then run
 # Installed dependencies and build output: tens of thousands of files nobody reads in the page.
-SKIP_DIRS = {"node_modules", ".git", ".venv", "venv", "__pycache__", ".next", ".pytest_cache", ".mypy_cache",
+SKIP_DIRS = {".trash", "node_modules", ".git", ".venv", "venv", "__pycache__", ".next", ".pytest_cache", ".mypy_cache",
              ".turbo", ".cache", "dist", "build", "coverage", "target", ".agent-home", ".playwright-mcp"}
 
 
@@ -33,6 +34,14 @@ def project_files(root):
         dirs[:] = [x for x in dirs if x not in SKIP_DIRS]
         out += [Path(d) / f for f in files]
     return sorted(out)
+
+
+RAW_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp",
+             ".svg": "image/svg+xml", ".pdf": "application/pdf"}  # previewed inline; everything else is text or a download
+UPLOAD_MAX = 20 << 20
+UPLOAD_EXT = {".pdf", ".docx", ".xlsx", ".pptx", ".txt", ".md", ".markdown", ".csv", ".tsv", ".json", ".yaml", ".yml", ".xml",
+              ".html", ".htm", ".css", ".js", ".ts", ".tsx", ".jsx", ".py", ".rs", ".go", ".java", ".rb", ".sh", ".sql", ".toml",
+              ".ini", ".cfg", ".env.example", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".zip", ".log"}
 
 
 def config(yaml_path, text):
@@ -400,8 +409,28 @@ def make_handler(yaml_path, store=None, gateway=None):
             if url.path == "/files":
                 root = workspace(q.get("project", ""))
                 return self._json([] if not root or not root.exists() else [
-                    {"path": p.relative_to(root).as_posix(), "chars": p.stat().st_size}
-                    for p in project_files(root) if p.is_file()])
+                    {"path": p.relative_to(root).as_posix(), "chars": st.st_size, "mtime": st.st_mtime}
+                    for p in project_files(root) if p.is_file() for st in [p.stat()]])
+            if url.path == "/trash":  # files moved to the project's trash, newest first
+                root = workspace(q.get("project", ""))
+                t = root / ".trash" if root else None
+                out = []
+                if t and t.is_dir():
+                    for stamp in sorted(t.iterdir(), reverse=True):
+                        for p in (sorted(stamp.rglob("*")) if stamp.is_dir() else []):
+                            if p.is_file():
+                                out.append({"id": stamp.name, "path": p.relative_to(stamp).as_posix(), "chars": p.stat().st_size,
+                                            "trashed": stamp.stat().st_mtime})
+                return self._json(out)
+            if url.path == "/raw":  # an image or PDF shown in the page: sandboxed so nothing in it can run as the app
+                f = in_workspace(q.get("project", ""), q.get("path", ""))
+                ctype = RAW_TYPES.get(f.suffix.lower()) if f else None
+                if not f or not f.is_file() or not ctype:
+                    return self._send(404 if not f or not f.is_file() else 415, "not previewable")
+                safe = [("X-Content-Type-Options", "nosniff"), ("Content-Disposition", "inline")]
+                if ctype != "application/pdf":  # images (SVG can carry script) are sandboxed; Chrome won't show a PDF that is
+                    safe.append(("Content-Security-Policy", "sandbox; default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'"))
+                return self._send(200, f.read_bytes(), ctype, safe)
             if url.path in ("/file", "/download"):
                 f = in_workspace(q.get("project", ""), q.get("path", ""))
                 if not f or not f.is_file():
@@ -415,10 +444,12 @@ def make_handler(yaml_path, store=None, gateway=None):
                 if not root or not root.exists():
                     return self._send(404, "no files yet")
                 buf = io.BytesIO()
+                want = set(filter(None, q.get("paths", "").split("|")))  # a chosen few, or everything
                 with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-                    for p in sorted(root.rglob("*")):
-                        if p.is_file():
-                            z.write(p, f"{root.name}/{p.relative_to(root).as_posix()}")
+                    for p in project_files(root):
+                        rel = p.relative_to(root).as_posix()
+                        if p.is_file() and (not want or rel in want):
+                            z.write(p, f"{root.name}/{rel}")
                 return self._send(200, buf.getvalue(), "application/zip",
                                   [("Content-Disposition", f"attachment; filename*=UTF-8''{quote(root.name)}.zip")])
             self.send_error(404)
@@ -461,7 +492,7 @@ def make_handler(yaml_path, store=None, gateway=None):
             if not self._local():
                 return
             d = self._body()
-            if readonly() and self.path in ("/run", "/resume", "/stop", "/approve", "/save", "/file", "/settings", "/design", "/projects"):
+            if readonly() and self.path in ("/run", "/resume", "/stop", "/approve", "/save", "/file", "/settings", "/design", "/projects", "/upload", "/fs"):
                 return self._send(403, "This is a read-only preview: nothing runs, stops, gets approved or saved here.")
             if self.path == "/settings":
                 if not gateway:
@@ -532,6 +563,75 @@ def make_handler(yaml_path, store=None, gateway=None):
                 if err:
                     return self._send(409 if err.startswith("Nothing") else 400, err)
                 return self._send(200, "ok")
+            if self.path == "/upload":  # one file into the project folder: type, size, duplicate and path checked
+                root = workspace(d.get("project", ""))
+                if not root:
+                    return self._send(400, "This team has no project folder.")
+                name = attachments.safe_name(d.get("name"))
+                ext = "." + name.rsplit(".", 1)[-1].lower() if "." in name else ""
+                if ext not in UPLOAD_EXT:
+                    return self._send(415, f"{name}: this file type isn't accepted.")
+                folder = (d.get("folder") or "").strip("/")
+                f = in_workspace(d.get("project", ""), f"{folder}/{name}" if folder else name)
+                if not f or f.relative_to(root).parts[0] == ".trash":
+                    return self._send(400, "That folder is outside the project.")
+                try:
+                    data = base64.b64decode(d.get("data") or "", validate=True)
+                except ValueError:
+                    return self._send(400, f"{name}: the file didn't arrive intact; try again.")
+                if len(data) > UPLOAD_MAX:
+                    return self._send(413, f"{name}: larger than {UPLOAD_MAX >> 20} MB.")
+                if f.exists() and not d.get("overwrite"):
+                    return self._json({"exists": True, "path": f.relative_to(root).as_posix(), "chars": f.stat().st_size}, 409)
+                root.mkdir(parents=True, exist_ok=True)
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_bytes(data)
+                return self._json({"path": f.relative_to(root).as_posix(), "chars": len(data)})
+            if self.path == "/fs":  # folder, rename, move, copy, trash and restore; never outside the project, never a hard delete
+                proj, op = d.get("project", ""), d.get("op")
+                root = workspace(proj)
+                if not root or not root.exists():
+                    return self._send(400, "This project has no folder yet.")
+                src = in_workspace(proj, d.get("path", "")) if d.get("path") else None
+                dst = in_workspace(proj, d.get("to", "")) if d.get("to") else None
+                inside = lambda p: p is not None and p != root and p.relative_to(root).parts[0] != ".trash"
+                if op == "mkdir":
+                    if not inside(dst) or dst.exists():
+                        return self._send(400, "That folder exists already or is outside the project.")
+                    dst.mkdir(parents=True)
+                    return self._json({"ok": True})
+                if op in ("rename", "move", "copy"):
+                    if not inside(src) or not src.exists() or not inside(dst):
+                        return self._send(400, "Pick a file or folder inside the project, and a place inside it.")
+                    if dst.exists():
+                        return self._send(409, f"{dst.relative_to(root).as_posix()} exists already.")
+                    if src.is_dir() and dst.is_relative_to(src):
+                        return self._send(400, "A folder can't go inside itself.")
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    (shutil.copytree if src.is_dir() else shutil.copy2)(src, dst) if op == "copy" else src.rename(dst)
+                    return self._json({"ok": True})
+                if op == "trash":
+                    if not inside(src) or not src.exists():
+                        return self._send(400, "Pick a file or folder inside the project.")
+                    stamp = root / ".trash" / (time.strftime("%Y%m%d-%H%M%S-") + f"{time.time_ns() % 10**6:06d}")
+                    target = stamp / src.relative_to(root)
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    src.rename(target)
+                    return self._json({"ok": True, "id": stamp.name})
+                if op == "restore":
+                    sid = d.get("id", "")
+                    t = (root / ".trash" / sid / d.get("path", "")).resolve() if sid and d.get("path") else None
+                    if not t or not t.is_relative_to(root / ".trash" / sid) or not t.exists():
+                        return self._send(404, "Not in the trash.")
+                    back = root / d["path"]
+                    if not back.resolve().is_relative_to(root):
+                        return self._send(400, "That place is outside the project.")
+                    if back.exists():
+                        return self._send(409, f"{d['path']} exists again: rename or move it first.")
+                    back.parent.mkdir(parents=True, exist_ok=True)
+                    t.rename(back)
+                    return self._json({"ok": True})
+                return self._send(400, "Unknown file operation.")
             if self.path == "/file":
                 f = in_workspace(d.get("project", ""), d.get("path", ""))
                 if not f or not f.is_file():

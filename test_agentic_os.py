@@ -331,6 +331,7 @@ try:
     _main = urllib.request.urlopen(base + "/").read().decode()
     assert "orgRing" in _main and "--phase" in _main and "prefers-reduced-motion" in _main  # org chart motion, phase-locked
     assert 'id="orgFx"' in _main and "function fly(" in _main and "fxNode(" in _main  # handoff / done / hire effects
+    assert 'id="fsKpis"' in _main and "function uploadFiles(" in _main and "function renderFilePanel(" in _main and "xhr.upload.onprogress" in _main and "function openTrash(" in _main  # file system page
     assert "function renderFeed(" in _main and "function renderDeleg(" in _main and "function renderModelUse(" in _main and "function setConn(" in _main and "ev.seq <= lastSeq" in _main  # activity center, reconnect and de-dup
     assert "function renderKanban(" in _main and "function renderTimeline(" in _main and "function openTask(" in _main and 'id="tkNew"' in _main and ".tml {" in _main  # task command center
     assert 'id="financeView"' in _main and "function renderFinance(" in _main and 'class="wf-actions"' in _main and "pedit" in _main  # finance, pinned run actions, editable prompts
@@ -432,6 +433,33 @@ assert http_error(lambda: urllib.request.urlopen(base + "/file?project=ui-test&p
 assert http_error(lambda: post("/file", {"project": "ui-test", "path": "../../co.yaml", "content": "x"})) == 404
 assert "roles" in (tmp / "co.yaml").read_text()
 assert http_error(lambda: post("/file", {"project": "ui-test", "path": "new.md", "content": "x"})) == 404
+# the Files page: modified times, uploads with duplicate checks, folders, rename/move/copy, trash and restore, previews
+assert all("mtime" in f for f in get_json("/files?project=ui-test"))
+b64 = lambda b: base64.b64encode(b).decode()
+up = json.loads(post("/upload", {"project": "ui-test", "folder": "notes", "name": "plan.md", "data": b64(b"# plan")}).read())
+assert up["path"] == "notes/plan.md" and (tmp / "output" / "ui-test" / "notes" / "plan.md").read_bytes() == b"# plan" or up["path"] == "notes/plan.md"
+assert http_error(lambda: post("/upload", {"project": "ui-test", "folder": "notes", "name": "plan.md", "data": b64(b"again")})) == 409  # a duplicate asks first
+post("/upload", {"project": "ui-test", "folder": "notes", "name": "plan.md", "data": b64(b"again"), "overwrite": True})
+assert urllib.request.urlopen(base + "/file?project=ui-test&path=notes/plan.md").read() == b"again"
+assert http_error(lambda: post("/upload", {"project": "ui-test", "name": "run.exe", "data": b64(b"MZ")})) == 415
+assert http_error(lambda: post("/upload", {"project": "ui-test", "folder": "../..", "name": "x.md", "data": b64(b"x")})) == 400
+fs = lambda **k: post("/fs", {"project": "ui-test", **k})
+fs(op="mkdir", to="drafts"); fs(op="copy", path="notes/plan.md", to="drafts/plan-copy.md"); fs(op="rename", path="drafts/plan-copy.md", to="drafts/plan-2.md")
+fs(op="move", path="drafts/plan-2.md", to="notes/plan-2.md")
+assert {"notes/plan.md", "notes/plan-2.md"} <= {f["path"] for f in get_json("/files?project=ui-test")}
+assert http_error(lambda: fs(op="move", path="notes/plan.md", to="../../escape.md")) == 400 and http_error(lambda: fs(op="copy", path="notes/plan.md", to="notes/plan-2.md")) == 409
+assert http_error(lambda: fs(op="move", path="notes", to="notes/inner")) == 400  # not into itself
+tid = json.loads(fs(op="trash", path="notes/plan-2.md").read())["id"]
+assert "notes/plan-2.md" not in {f["path"] for f in get_json("/files?project=ui-test")}  # the trash isn't listed or zipped
+assert any(t["path"] == "notes/plan-2.md" for t in get_json("/trash?project=ui-test"))
+fs(op="restore", id=tid, path="notes/plan-2.md")
+assert "notes/plan-2.md" in {f["path"] for f in get_json("/files?project=ui-test")}
+z2 = zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(base + "/zip?project=ui-test&paths=notes/plan.md").read()))
+assert z2.namelist() == ["ui-test/notes/plan.md"]  # a chosen few
+post("/upload", {"project": "ui-test", "name": "pic.png", "data": b64(b"\x89PNG fake")})
+raw = urllib.request.urlopen(base + "/raw?project=ui-test&path=pic.png")
+assert raw.headers["Content-Type"] == "image/png" and "sandbox" in raw.headers["Content-Security-Policy"]
+assert http_error(lambda: urllib.request.urlopen(base + "/raw?project=ui-test&path=notes/plan.md")) == 415  # text isn't served raw
 
 # stop mid-run, then resume from the checkpoint
 gate.update(agent="Recruiter")

@@ -1091,6 +1091,53 @@ header { min-width: 0 } header .pill { max-width: 220px; overflow: hidden; text-
 .err-item .tx { flex: 1; min-width: 0 } .err-item pre { margin: 6px 0 0; white-space: pre-wrap; word-break: break-word; font-size: 12px; color: var(--mute); max-height: 90px; overflow: hidden }
 @media (max-width: 1100px) { .ac-top, .mu, .errs { grid-template-columns: minmax(0, 1fr) } .mu-k { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
 @media (max-width: 700px) { .fe2 { grid-template-columns: 40px minmax(0, 1fr) 70px } .fe2 .badge2 { display: none } }
+
+/* ---------- File System ---------- */
+.fsk { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-top: 0 } .fsk .kpi { padding: 12px; gap: 10px; cursor: default } .fsk .kpi .ic { width: 36px; height: 36px; border-radius: 10px } .fsk .kpi .ic svg { width: 19px; height: 19px } .fsk .kpi .v { font-size: 22px } .fsk .kpi .l { font-size: 12px } .fsk .kpi .s { font-size: 11px }
+.fs-up { margin-top: 14px; border: 1px solid color-mix(in srgb, var(--primary) 40%, var(--line)); border-radius: 14px; background: var(--panel); padding: 10px 12px; animation: rise .25s var(--ease) both }
+.upi { display: grid; grid-template-columns: 34px minmax(0, 1fr) 160px auto; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13px; animation: slideIn .22s var(--ease) both } .upi:last-child { border-bottom: 0 }
+.upi .fi4 { width: 30px; height: 34px; border-radius: 6px; display: grid; place-items: center; font-size: 9px; font-weight: 800; color: #fff; background: var(--c); clip-path: polygon(0 0, 70% 0, 100% 22%, 100% 100%, 0 100%) }
+.upi b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600 } .upi small { color: var(--faint) } .upi.err small { color: var(--bad) } .upi.ok small { color: var(--ok) } .upi.dup small { color: var(--warn) }
+.upi .pbar { width: 100% } .upi .acts { display: flex; gap: 6px } .upi .acts button { padding: 4px 9px; font-size: 12px; border-radius: 8px }
+.upi.ok .pbar i { background: var(--ok) } .upi.ok .pbar::after { display: none } .upi.ok .fi4 { animation: chipPop .5s var(--ease) }
+.fs-main { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 14px; margin-top: 14px; align-items: start }
+.fs-tree { padding: 10px 8px; max-height: calc(100vh - 300px); overflow: auto; position: sticky; top: 0 }
+.ft-row { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 8px; cursor: pointer; font-size: 13px; white-space: nowrap; color: var(--mute); padding-left: calc(8px + var(--d) * 14px); transition: background .15s, color .15s }
+.ft-row:hover { background: var(--panel2); color: var(--ink) } .ft-row.on { background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--ink); font-weight: 600 }
+.ft-row .car { width: 12px; font-size: 10px; color: var(--faint); transition: transform .2s var(--ease) } .ft-row.open .car { transform: rotate(90deg) } .ft-row .n { margin-left: auto; font-size: 11px; color: var(--faint) }
+.ft-row.drop { outline: 2px dashed var(--primary); outline-offset: -2px }
+.ft-kids { animation: unfold .22s var(--ease) both; transform-origin: top }
+.fs-crumbs { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 14px; margin-bottom: 8px } .fs-crumbs button { border: 0; background: none; color: var(--mute); cursor: pointer; padding: 3px 6px; border-radius: 6px; font-weight: 600 } .fs-crumbs button:hover { color: var(--ink); background: var(--panel2) } .fs-crumbs button:last-child { color: var(--ink) } .fs-crumbs span { color: var(--faint) }
+.fs-bar { margin: 0 0 10px } .fs-bar select { height: 34px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); width: auto }
+.fs-types { display: flex; gap: 4px; flex-wrap: wrap } .fs-types button { border: 1px solid var(--line); background: var(--panel2); color: var(--mute); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all .15s }
+.fs-types button[aria-pressed=true] { color: #fff; border-color: transparent; background: var(--c, var(--primary)) } .fs-types button b { margin-left: 4px; opacity: .75; font-weight: 700 }
+.fs-recent { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px } .fs-recent:empty { display: none } .fs-recent h4 { flex: none; writing-mode: vertical-rl; transform: rotate(180deg); margin: 0; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint) }
+.rc { flex: none; width: 190px; display: flex; gap: 9px; align-items: center; padding: 9px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; transition: transform .16s, border-color .16s; animation: rise .25s var(--ease) both; animation-delay: calc(var(--k) * 40ms) }
+.rc:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--c) 55%, var(--line)) } .rc b { font-size: 12.5px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .rc small { font-size: 11px; color: var(--faint) } .rc > div:last-child { min-width: 0 }
+.fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px }
+.fcard { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: linear-gradient(170deg, color-mix(in srgb, var(--c) 8%, var(--panel)), var(--panel)); cursor: pointer; text-align: center; color: inherit; font: inherit; transition: transform .18s, border-color .18s, box-shadow .18s }
+.fcard:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--c) 55%, var(--line)); box-shadow: 0 12px 28px color-mix(in srgb, var(--c) 18%, transparent) }
+.fcard.sel { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary), 0 10px 26px color-mix(in srgb, var(--primary) 22%, transparent) } .fcard.drop { outline: 2px dashed var(--primary); outline-offset: 2px }
+.fcard input { position: absolute; top: 9px; left: 9px; opacity: 0; transition: opacity .15s; accent-color: var(--primary) } .fcard:hover input, .fcard.sel input, .fgrid.selecting .fcard input { opacity: 1 }
+.fcard .fi3, .fi3 { width: 46px; height: 54px; border-radius: 8px; display: grid; place-items: center; font-size: 10.5px; font-weight: 800; color: #fff; background: linear-gradient(160deg, var(--c), color-mix(in srgb, var(--c) 55%, #000)); box-shadow: 0 0 18px color-mix(in srgb, var(--c) 30%, transparent); clip-path: polygon(0 0, 72% 0, 100% 22%, 100% 100%, 0 100%) }
+.fcard .fi3.dir { clip-path: polygon(0 12%, 38% 12%, 46% 0, 100% 0, 100% 100%, 0 100%); width: 56px; height: 46px; font-size: 14px }
+.fcard b { font-size: 13px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600 } .fcard small { font-size: 11px; color: var(--faint); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.fcard .by { color: color-mix(in srgb, var(--accent) 80%, var(--ink)) }
+.fcard.new { animation: popIn .35s var(--ease) both }
+.fsc.intro .fcard { animation: rise .26s var(--ease) both; animation-delay: calc(var(--t0, 0ms) + var(--k, 0) * 18ms) }
+.otable .fn { display: flex; align-items: center; gap: 10px } .otable .fn .fi3 { width: 26px; height: 30px; font-size: 8px }
+.fs-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 50px 16px; text-align: center; color: var(--mute) }
+.fs-empty .big3 { font-size: 64px; filter: drop-shadow(0 0 22px var(--primary)); animation: float 4s ease-in-out infinite } .fs-empty b { color: var(--ink); font-size: 17px }
+.fs-drop { position: fixed; inset: 0; z-index: 92; display: grid; place-items: center; background: color-mix(in srgb, var(--primary) 14%, rgba(4,7,15,.55)); backdrop-filter: blur(2px); pointer-events: none; animation: fadeIn .15s both }
+.fs-drop > div { padding: 30px 48px; border-radius: 20px; border: 2px dashed var(--primary); background: var(--panel); text-align: center; box-shadow: 0 0 60px color-mix(in srgb, var(--primary) 40%, transparent); animation: breathe 1.4s ease-in-out infinite } .fs-drop b { display: block; font-size: 20px } .fs-drop span { color: var(--mute) }
+.fdrawer { width: min(560px, calc(100vw - 24px)) }
+a.ghost { color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; justify-content: center }
+.fd-prev { border-radius: 12px; border: 1px solid var(--line); background: var(--bg2); overflow: auto; max-height: calc(100vh - 320px) } .fd-prev pre { margin: 0; padding: 12px; font-size: 12px; white-space: pre-wrap; word-break: break-word } .fd-prev .md { padding: 12px 14px }
+.fd-prev img { display: block; max-width: 100%; margin: 0 auto; background: repeating-conic-gradient(#ffffff10 0 25%, transparent 0 50%) 0 0 / 16px 16px } .fd-prev iframe { width: 100%; height: calc(100vh - 340px); border: 0; background: #fff }
+.fd-prev table { border-collapse: collapse; font-size: 12px; width: 100% } .fd-prev td, .fd-prev th { border: 1px solid var(--line); padding: 4px 8px; text-align: left; white-space: nowrap } .fd-prev th { background: var(--panel2); position: sticky; top: 0 }
+.fd-foot { flex-wrap: wrap } .fd-foot button, .fd-foot a { flex: 1 1 auto; padding: 8px 10px; font-size: 12.5px; text-align: center; text-decoration: none }
+.fdrawer textarea.fedit { width: 100%; min-height: calc(100vh - 330px); font: 12px ui-monospace, monospace; background: var(--bg2); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 10px }
+@media (max-width: 1000px) { .fs-main { grid-template-columns: minmax(0, 1fr) } .fs-tree { position: static; max-height: 220px } .upi { grid-template-columns: 34px minmax(0, 1fr) auto } .upi .pbar { grid-column: 2 / -1 } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important } aside, .app, .tab, .boot-bar i, .donut circle, .adrawer, .ad-ring .fg { transition: none !important } .org-loader .neon { stroke-dashoffset: 0 }
   .chart .line, .chart .l2 { stroke-dashoffset: 0 } .tk-ind, .pbar i { transition: none !important } .wf-check circle, .wf-check path { stroke-dashoffset: 0 } .wf-tl::after, .wi-ring .fg, .wi-bar i { transition: none !important } .chart .area { opacity: 1 } .cel-check circle, .cel-check path { stroke-dashoffset: 0 } .toast::after { display: none } }
 </style>
@@ -1378,15 +1425,32 @@ header { min-width: 0 } header .pill { max-width: 220px; overflow: hidden; text-
       <div id="tree"></div>
       </div>
     </section>
-    <section class="view" id="filesView" role="tabpanel" hidden>
-      <div class="ops-head pg-head"><div><h2>Files</h2><div class="hint">Everything the team saved in the project folder. View, edit or download it all as a zip.</div></div><span class="spacer"></span></div>
-      <div class="files">
-        <div class="fside">
-          <a class="ghost zip" id="zipLink" href="#" download>Download all (.zip)</a>
-          <nav class="flist" id="flist" aria-label="Project files"></nav>
+    <section class="view fsc" id="filesView" role="tabpanel" hidden>
+      <div class="ops-head pg-head"><div><h2>File System</h2><div class="hint" id="fsSub">Manage your AI workspace files</div></div><span class="spacer"></span>
+        <button class="ghost sm" id="fsTrashBtn">🗑 Trash</button><button class="ghost sm" id="fsMkdir">+ New folder</button>
+        <a class="ghost sm zip" id="zipLink" href="#" download>⇩ Download all (.zip)</a>
+        <button class="run-btn sm" id="fsUploadBtn">⇧ Upload files</button><input type="file" id="fsPick" multiple hidden></div>
+      <div class="kpis fsk" id="fsKpis"></div>
+      <div class="fs-up" id="fsUp" hidden></div>
+      <div class="fs-main">
+        <nav class="panel fs-tree" id="fsTree" aria-label="Folders"></nav>
+        <div class="fs-pane">
+          <div class="fs-crumbs" id="fsCrumbs" aria-label="Folder path"></div>
+          <div class="ops-bar fs-bar">
+            <div class="search ops-q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="fsQ" type="search" placeholder="Search file names and paths…" aria-label="Search files"></div>
+            <div class="fs-types" id="fsTypes" role="group" aria-label="File type"></div>
+            <span class="spacer"></span>
+            <select id="fsSort" aria-label="Sort"><option value="name">Name</option><option value="date">Modified</option><option value="size">Size</option><option value="type">Type</option></select>
+            <div class="modes" role="group" aria-label="View"><button data-fv="grid" aria-pressed="true" title="Grid">▦</button><button data-fv="table" aria-pressed="false" title="Table">☰</button></div>
+          </div>
+          <div class="ops-bulk" id="fsBulk" hidden></div>
+          <div class="fs-recent" id="fsRecent"></div>
+          <div class="fs-body" id="fsBody"></div>
+          <div class="ops-pager" id="fsPager"></div>
         </div>
-        <article class="fview" id="fview"><div class="empty" style="margin:40px auto">Pick a file to view it.</div></article>
       </div>
+      <div class="fs-drop" id="fsDrop" hidden><div><b>Drop to upload</b><span id="fsDropTo"></span></div></div>
+      <div hidden><nav id="flist"></nav><article id="fview"></article></div>
     </section>
     <section class="view" id="runsView" role="tabpanel" hidden>
       <div class="ops-head pg-head"><div><h2>Runs</h2><div class="hint">Every run, checkpointed. Click one for its prompt and settings; resume, view or run it again.</div></div><span class="spacer"></span></div>
@@ -1433,6 +1497,15 @@ header { min-width: 0 } header .pill { max-width: 220px; overflow: hidden; text-
 <div class="ro-banner" id="roBanner" hidden role="note">Read-only preview: you can look at everything, but nothing runs, stops, gets approved or saved here.</div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div class="atip" id="atip" role="tooltip" hidden></div>
+<div class="adrawer fdrawer" id="fdrawer" role="complementary" aria-label="File preview" hidden>
+  <div class="ad-head"><div class="ad-av fi3" id="fdIc"></div><div class="ad-who"><b id="fdName"></b><small id="fdPath"></small></div><button class="ad-x" id="fdClose" aria-label="Close">×</button></div>
+  <div class="ad-tabs" role="tablist" id="fdTabs"><button role="tab" data-t="preview">Preview</button><button role="tab" data-t="details">Details</button><button role="tab" data-t="history">History</button></div>
+  <div class="ad-body" id="fdBody"></div>
+  <div class="ad-foot fd-foot" id="fdFoot"></div>
+</div>
+<dialog id="fsDlg" class="tk-dlg"><form method="dialog" class="tk-form" id="fsDlgForm"><div class="tk-dh"><b id="fsDlgH"></b><span class="spacer"></span><button type="button" class="ad-x" id="fsDlgX" aria-label="Close">×</button></div>
+  <div class="hint" id="fsDlgHint"></div><div id="fsDlgBody"></div><div class="hint" id="fsDlgErr" role="status"></div>
+  <div class="tk-da"><button type="button" class="ghost" id="fsDlgCancel">Cancel</button><button type="submit" class="run-btn sm" id="fsDlgOk">OK</button></div></form></dialog>
 <div class="adrawer" id="tdrawer" role="complementary" aria-label="Task details" hidden>
   <div class="ad-head"><div class="ad-av" id="tdAv"></div><div class="ad-who"><b id="tdTitle"></b><small id="tdSub"></small></div><span id="tdChip"></span><button class="ad-x" id="tdClose" aria-label="Close">×</button></div>
   <div class="ad-tabs" role="tablist" id="tdTabs"><button role="tab" data-t="overview">Overview</button><button role="tab" data-t="timeline">Timeline</button><button role="tab" data-t="delegation">Delegation</button><button role="tab" data-t="traces">Traces</button><button role="tab" data-t="log">Log</button><button role="tab" data-t="result">Result</button></div>
@@ -1559,6 +1632,7 @@ function showTab(id, force) {
   if (id === "settingsView") loadSettings();
   if (id === "projectsView") refreshProjects();
   if (id === "activity") { acIntro = true; acSeen = null; acSig = ""; $("acKpis").dataset.built = ""; renderActivity(); }
+  if (id === "filesView") { fsIntro = true; fsSeen = null; $("fsKpis").dataset.built = ""; renderFilesNow(); loadFiles(); }
   if (id === "financeView") { $("finKpis").dataset.built = ""; renderFinance(); }
   if (id === "overview") { $("kpis").dataset.built = $("orgKpis").dataset.built = ""; ovOrgSig = actSig = deptSig = ""; renderOverview(); }  // the entrance each time you open it
 }
@@ -3352,58 +3426,273 @@ function onFile(ev) {
 }
 
 // ---------- files ----------
-let filesQueued = false;
+let filesQueued = false, fileMeta = new Map(), fsDir = "", fsView = localStorage.getItem("fsView") || "grid", fsType = "", fsPage = 0, fsSel = new Set(), fsOpen = { "": true }, fsIntro = true, fsIntroAt = -1e9, fsSeen = null, fsTrash = [];
+const FS_CATS = { docs: ["Documents", "#60a5fa", /\.(md|markdown|txt|pdf|docx|pptx|rtf|log)$/i], code: ["Code", "#a78bfa", /\.(py|js|jsx|ts|tsx|rs|go|java|rb|sh|css|html?|sql|c|cpp|h|swift|kt|vue|svelte)$/i],
+  data: ["Data", "#22c55e", /\.(csv|tsv|json|xlsx|xml|parquet|ndjson)$/i], config: ["Config", "#f472b6", /(\.(ya?ml|toml|ini|cfg|env|lock)$)|(^|\/)(Dockerfile|Makefile|\.gitignore|package\.json)$/i],
+  images: ["Images", "#ec4899", /\.(png|jpe?g|gif|webp|svg|ico)$/i], archives: ["Archives", "#f59e0b", /\.(zip|tar|gz|tgz|7z)$/i] };
+const catOf = p => Object.keys(FS_CATS).find(k => FS_CATS[k][2].test(p)) || "other";
+const extOf = p => { const n = p.split("/").pop(); return n.includes(".") ? n.split(".").pop().toLowerCase() : ""; };
+const fcol = p => EXT[extOf(p)] || (FS_CATS[catOf(p)] || [0, "var(--primary)"])[1];
+const fsize = n => n >= 1 << 20 ? (n / (1 << 20)).toFixed(1) + " MB" : n >= 1024 ? (n / 1024).toFixed(1) + " KB" : n + " B";
 function renderFiles() { if (filesQueued) return; filesQueued = true; requestAnimationFrame(() => { filesQueued = false; renderFilesNow(); }); }
+function fsFolders() { const set = new Set([""]); for (const p of fileSet.keys()) { const parts = p.split("/"); for (let i = 1; i < parts.length; i++) set.add(parts.slice(0, i).join("/")); } fsExtraDirs.forEach(d => set.add(d)); return set; }
+let fsExtraDirs = new Set();  // empty folders you just made (the listing only has files)
+const authorOf = p => { const f = [...fileLog].reverse().find(x => x.path === p); return f ? { agent: f.agent, task: f.task, ts: f.ts } : null; };
 function renderFilesNow() {
-  const list = $("flist"); list.replaceChildren();
   $("sFiles").textContent = $("tFiles").textContent = fileSet.size;
-  if (!fileSet.size) { list.append(el("div", "hint", "No files yet.")); return; }
-  const groups = {};
-  for (const p of [...fileSet.keys()].sort()) { const f = p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "/"; (groups[f] ||= []).push(p); }
-  for (const f of Object.keys(groups).sort()) {
-    list.append(el("div", "folder", esc(f)));
-    for (const p of groups[f]) {
-      const b = el("button", "fitem"); b.dataset.path = p;
-      b.innerHTML = `<span>${esc(p.split("/").pop())}</span><small>${(fileSet.get(p) / 1000).toFixed(1)}k</small>`;
-      b.onclick = () => openFile(p); list.append(b);
-    }
+  const view = $("filesView"); if (view.hidden) return;
+  const now = performance.now();
+  if (fsIntro) { fsIntro = false; fsIntroAt = now; setTimeout(() => view.classList.remove("intro"), 2200); }
+  view.classList.toggle("intro", now - fsIntroAt < 2000); view.style.setProperty("--t0", `-${Math.round(now - fsIntroAt)}ms`);
+  if (!CFG.has_workspace) { $("fsBody").replaceChildren(el("div", "fs-empty", "<div class='big3'>📁</div><b>This team has no project folder</b>Teams with a workspace in their YAML keep their files here.")); return; }
+  $("fsSub").textContent = `Project ${projectName()} · ${CFG.workspace_base}/${projectName()}/`;
+  const folders = fsFolders(), all = [...fileSet.keys()], week = Date.now() - 7 * 864e5;
+  const bytes = all.reduce((a, p) => a + (fileSet.get(p) || 0), 0), byAgents = new Set(fileLog.map(f => f.path).filter(p => fileSet.has(p)));
+  const cards = [["Total files", all.length, "var(--primary)", '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>', `${Object.keys(FS_CATS).filter(k => all.some(p => catOf(p) === k)).length} kinds`],
+    ["Folders", folders.size - 1, "var(--accent)", '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', "in the project"],
+    ["Storage used", bytes, "var(--ok)", '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>', "on disk", fsize],
+    ["Changed this week", all.filter(p => (fileMeta.get(p)?.mtime || 0) * 1000 > week).length, "var(--accent2)", '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', "new or modified"],
+    ["Made by agents", byAgents.size, "var(--warn)", '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/>', currentRun ? "in the open run" : "open a run to see"],
+    ["In the trash", fsTrash.length, "var(--bad)", '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', "restorable"]];
+  const kb = $("fsKpis");
+  if (kb.dataset.built !== "1") { kb.replaceChildren(...cards.map(([l, , c, ic], i) => { const d = el("div", "kpi"); d.style.setProperty("--c", c); d.style.setProperty("--i", i); d.innerHTML = `<div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></div><div><div class="v">0</div><div class="l">${l}</div><div class="s"></div></div>`; return d; })); kb.dataset.built = "1"; }
+  cards.forEach(([, v, , , sub, f], i) => { const d = kb.children[i]; countTo(d.querySelector(".v"), "fs" + i, v, f || String); d.querySelector(".s").textContent = sub; });
+  // folder tree
+  const tree = $("fsTree"), kids = d => [...folders].filter(f => f && (f.includes("/") ? f.slice(0, f.lastIndexOf("/")) : "") === d).sort();
+  const count = d => all.filter(p => d ? p.startsWith(d + "/") : true).length;
+  const row = (d, depth) => { const r = el("div", "ft-row" + (d === fsDir ? " on" : "") + (fsOpen[d] ? " open" : "")); r.style.setProperty("--d", depth);
+    const has = kids(d).length; r.innerHTML = `<span class="car">${has ? "▶" : ""}</span><span>${d ? "📁" : "🏠"} ${esc(d ? d.split("/").pop() : projectName())}</span><span class="n">${count(d)}</span>`;
+    r.onclick = e => { if (e.target.classList.contains("car") && has) { fsOpen[d] = !fsOpen[d]; } else { fsDir = d; fsPage = 0; fsOpen[d] = true; } renderFilesNow(); };
+    dropTarget(r, d); return r; };
+  const build = (d, depth) => { const out = [row(d, depth)]; if (fsOpen[d] && kids(d).length) { const k = el("div", "ft-kids"); kids(d).forEach(c => k.append(...build(c, depth + 1))); out.push(k); } return out; };
+  tree.replaceChildren(...build("", 0));
+  if (fsTrash.length) { const t = el("div", "ft-row"); t.style.setProperty("--d", 0); t.innerHTML = `<span class="car"></span><span>🗑 Trash</span><span class="n">${fsTrash.length}</span>`; t.onclick = openTrash; tree.append(t); }
+  // breadcrumbs
+  const cr = $("fsCrumbs"), parts = fsDir ? fsDir.split("/") : [];
+  cr.replaceChildren(...[["", projectName()], ...parts.map((p, i) => [parts.slice(0, i + 1).join("/"), p])].flatMap(([d, n], i) => { const b = el("button", "", esc(n)); b.onclick = () => { fsDir = d; fsPage = 0; renderFilesNow(); }; dropTarget(b, d); return i ? [el("span", "", "›"), b] : [b]; }));
+  // type chips
+  const tb = $("fsTypes"); const counts = Object.fromEntries(Object.keys(FS_CATS).map(k => [k, all.filter(p => catOf(p) === k).length]));
+  tb.replaceChildren(...[["", "All", "var(--primary)", all.length], ...Object.entries(FS_CATS).filter(([k]) => counts[k]).map(([k, [l, c]]) => [k, l, c, counts[k]])].map(([k, l, c, n]) => { const b = el("button", "", `${esc(l)}<b>${n}</b>`); b.style.setProperty("--c", c); b.setAttribute("aria-pressed", String(fsType === k)); b.onclick = () => { fsType = k; fsPage = 0; renderFilesNow(); }; return b; }));
+  document.querySelectorAll("[data-fv]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.fv === fsView)));
+  // items: folders here, then files (a search looks everywhere)
+  const qq = $("fsQ").value.trim().toLowerCase(), so = $("fsSort").value;
+  let dirs = qq || fsType ? [] : kids(fsDir), files = all.filter(p => qq ? p.toLowerCase().includes(qq) : (p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "") === fsDir).filter(p => !fsType || catOf(p) === fsType);
+  const cmp = { name: (a, b) => a.localeCompare(b), date: (a, b) => (fileMeta.get(b)?.mtime || 0) - (fileMeta.get(a)?.mtime || 0), size: (a, b) => (fileSet.get(b) || 0) - (fileSet.get(a) || 0), type: (a, b) => extOf(a).localeCompare(extOf(b)) || a.localeCompare(b) }[so];
+  files.sort(cmp); dirs.sort();
+  // recent strip at the top level
+  const rc = $("fsRecent"); rc.replaceChildren();
+  if (!qq && !fsType && !fsDir && all.length > 8) { rc.append(el("h4", "", "Recent")); [...all].sort(cmp.name && ((a, b) => (fileMeta.get(b)?.mtime || 0) - (fileMeta.get(a)?.mtime || 0))).slice(0, 8).forEach((p, k) => { const c = el("div", "rc"); c.style.setProperty("--c", fcol(p)); c.style.setProperty("--k", k);
+    c.innerHTML = `<div class="fi3" style="width:28px;height:32px;font-size:8px;--c:${fcol(p)}">${esc(extOf(p).slice(0, 4).toUpperCase())}</div><div><b>${esc(p.split("/").pop())}</b><small>${esc(fileMeta.get(p) ? ago(fileMeta.get(p).mtime) : "")}</small></div>`; c.onclick = () => openFile(p); rc.append(c); }); }
+  const body = $("fsBody"), items = [...dirs.map(d => ({ dir: true, p: d })), ...files.map(p => ({ dir: false, p }))], PER = 120, pages = Math.max(1, Math.ceil(items.length / PER)); fsPage = Math.min(fsPage, pages - 1);
+  const page = items.slice(fsPage * PER, (fsPage + 1) * PER), first = fsSeen === null; fsSeen = fsSeen || new Set();
+  if (!all.length && !fsExtraDirs.size) body.replaceChildren(el("div", "fs-empty", "<div class='big3'>📂</div><b>No files yet.</b>Upload files or create a new folder to get started. Files the agents save appear here too."));
+  else if (!items.length) body.replaceChildren(el("div", "fs-empty", qq || fsType ? "<b>Nothing matches</b>Change the search or type." : "<b>This folder is empty</b>Drop files here to upload into it."));
+  else if (fsView === "table") {
+    const w = el("div", "awrap ops-wrap"), t = el("table", "otable"); t.innerHTML = `<thead><tr><th class="chk"></th><th>Name</th><th>Type</th><th class="num">Size</th><th class="num">Modified</th><th>Made by</th><th>Folder</th></tr></thead>`;
+    const tb2 = el("tbody");
+    page.forEach((it, k) => { const tr = el("tr"); tr.style.setProperty("--k", Math.min(k, 30)); const a = it.dir ? null : authorOf(it.p), m = fileMeta.get(it.p);
+      tr.innerHTML = `<td class="chk"></td><td><div class="fn"><div class="fi3" style="--c:${it.dir ? "var(--warn)" : fcol(it.p)}">${it.dir ? "📁" : esc(extOf(it.p).slice(0, 4).toUpperCase())}</div><b>${esc(it.p.split("/").pop())}</b></div></td>
+        <td class="sub">${it.dir ? "folder" : esc((FS_CATS[catOf(it.p)] || ["Other"])[0])}</td><td class="num">${it.dir ? count(it.p) + " files" : fsize(fileSet.get(it.p) || 0)}</td><td class="num">${m ? esc(ago(m.mtime)) : "–"}</td><td class="sub">${a ? esc(a.agent) : "–"}</td><td class="sub">${esc(it.p.includes("/") ? it.p.slice(0, it.p.lastIndexOf("/")) : "/")}</td>`;
+      if (!it.dir) { const c = el("input"); c.type = "checkbox"; c.checked = fsSel.has(it.p); c.setAttribute("aria-label", `Select ${it.p}`); c.onclick = e => { e.stopPropagation(); c.checked ? fsSel.add(it.p) : fsSel.delete(it.p); renderFilesNow(); }; tr.firstChild.append(c); }
+      tr.onclick = () => it.dir ? (fsDir = it.p, fsPage = 0, renderFilesNow()) : openFile(it.p); if (it.dir) dropTarget(tr, it.p); tb2.append(tr); });
+    t.append(tb2); w.append(t); body.replaceChildren(w);
+  } else {
+    const g = el("div", "fgrid" + (fsSel.size ? " selecting" : ""));
+    page.forEach((it, k) => { const c = el("div", "fcard" + (fsSel.has(it.p) ? " sel" : "")); c.style.setProperty("--k", Math.min(k, 40)); c.style.setProperty("--c", it.dir ? "var(--warn)" : fcol(it.p)); c.tabIndex = 0;
+      if (!first && !fsSeen.has(it.p)) c.classList.add("new"); fsSeen.add(it.p);
+      const a = it.dir ? null : authorOf(it.p), m = fileMeta.get(it.p);
+      c.innerHTML = `<div class="fi3${it.dir ? " dir" : ""}">${it.dir ? "" : esc(extOf(it.p).slice(0, 4).toUpperCase() || "FILE")}</div><b title="${esc(it.p)}">${esc(it.p.split("/").pop())}</b>
+        <small>${it.dir ? `${count(it.p)} files` : `${fsize(fileSet.get(it.p) || 0)}${m ? " · " + esc(ago(m.mtime)) : ""}`}</small>${a ? `<small class="by">by ${esc(a.agent)}</small>` : qq ? `<small>${esc(it.p)}</small>` : ""}`;
+      if (!it.dir) { const cb = el("input"); cb.type = "checkbox"; cb.checked = fsSel.has(it.p); cb.setAttribute("aria-label", `Select ${it.p}`); cb.onclick = e => { e.stopPropagation(); cb.checked ? fsSel.add(it.p) : fsSel.delete(it.p); renderFilesNow(); }; c.prepend(cb); c.draggable = true; c.ondragstart = e => e.dataTransfer.setData("text/x-fs-path", it.p); }
+      else dropTarget(c, it.p);
+      c.onclick = () => it.dir ? (fsDir = it.p, fsPage = 0, fsOpen[it.p] = true, renderFilesNow()) : openFile(it.p); c.onkeydown = e => { if (e.key === "Enter") c.click(); };
+      g.append(c); });
+    body.replaceChildren(g);
   }
+  const pg = $("fsPager"); pg.replaceChildren();
+  if (items.length > PER) { pg.append(el("span", "", `${fsPage * PER + 1}–${Math.min(items.length, (fsPage + 1) * PER)} of ${items.length}`)); const pv = el("button", "ghost", "‹ Prev"), nx = el("button", "ghost", "Next ›"); pv.disabled = !fsPage; nx.disabled = fsPage >= pages - 1; pv.onclick = () => { fsPage--; renderFilesNow(); }; nx.onclick = () => { fsPage++; renderFilesNow(); }; pg.append(pv, nx); }
+  // bulk actions
+  for (const p of [...fsSel]) if (!fileSet.has(p)) fsSel.delete(p);
+  const bulk = $("fsBulk"); bulk.hidden = !fsSel.size;
+  if (fsSel.size) { bulk.replaceChildren(el("b", "", `${fsSel.size} selected`));
+    const mk = (t, f) => { const b = el("button", "ghost sm", t); b.onclick = f; bulk.append(b); };
+    mk("⇩ Download as ZIP", () => { location.href = `/zip?project=${encodeURIComponent(projectName())}&paths=${encodeURIComponent([...fsSel].join("|"))}`; });
+    mk("Move to…", () => fsAsk("Move files", `Move ${fsSel.size} file${fsSel.size === 1 ? "" : "s"} to which folder?`, folderPicker(), async () => { const to = $("fsDlgBody").querySelector("select").value; for (const p of [...fsSel]) { const r = await fsOp({ op: "move", path: p, to: (to ? to + "/" : "") + p.split("/").pop() }); if (!r) return false; } fsSel.clear(); return true; }));
+    mk("🗑 Move to trash", () => fsAsk("Move to trash", `Move ${fsSel.size} file${fsSel.size === 1 ? "" : "s"} to the project's trash? You can restore them from Trash.`, null, async () => { for (const p of [...fsSel]) { if (!await fsOp({ op: "trash", path: p })) return false; } fsSel.clear(); return true; }, "Move to trash"));
+    mk("Clear", () => { fsSel.clear(); renderFilesNow(); }); }
+  if (fdPath && !$("fdrawer").hidden && !fileSet.has(fdPath)) closeFilePanel();
 }
 async function loadFiles() {
   if (!CFG.has_workspace) return;
-  const r = await fetch(`/files?project=${encodeURIComponent(projectName())}`);
-  fileSet.clear(); for (const f of await r.json()) fileSet.set(f.path, f.chars); renderFiles();
+  try {
+    const [r, t] = await Promise.all([fetch(`/files?project=${encodeURIComponent(projectName())}`), fetch(`/trash?project=${encodeURIComponent(projectName())}`)]);
+    const list = await r.json(); fileSet.clear(); fileMeta.clear(); for (const f of list) { fileSet.set(f.path, f.chars); fileMeta.set(f.path, f); }
+    fsTrash = t.ok ? await t.json() : [];
+  } catch (e) { $("fsBody").replaceChildren(el("div", "ops-state err", `<b>Couldn't load the files</b>${esc(String(e))}`)); }
+  renderFiles();
   $("projectHint").textContent = `Saved to ${CFG.workspace_base}/${projectName()}/`;
 }
 let openPath = null;
 const q = p => `project=${encodeURIComponent(projectName())}&path=${encodeURIComponent(p)}`;
-async function openFile(path) {
-  showTab("filesView"); openPath = path;
-  document.querySelectorAll(".fitem").forEach(b => b.setAttribute("aria-current", b.dataset.path === path));
-  const r = await fetch(`/file?${q(path)}`);
-  const text = await r.text(), v = $("fview");
-  v.replaceChildren();
-  const tools = el("div", "ftools");
-  tools.innerHTML = `<div class="fpath">${esc(path)}</div>`;
-  const edit = el("button", "ghost", "Edit"), dl = el("a", "ghost", "Download");
-  dl.href = `/download?${q(path)}`; dl.setAttribute("download", path.split("/").pop());
-  tools.append(edit, dl); v.append(tools);
-  const view = /\.md$/i.test(path) ? el("div", "md", md(text)) : el("pre", "code", esc(text));
-  v.append(view);
-  edit.onclick = () => {
-    const ta = el("textarea", "fedit"); ta.value = text; ta.setAttribute("aria-label", `Edit ${path}`);
-    const save = el("button", "run-btn", "Save"), cancel = el("button", "ghost", "Cancel"), msg = el("span", "hint");
-    save.style.padding = "6px 14px";
-    tools.replaceChildren(el("div", "fpath", esc(path)), msg, cancel, save);
-    view.replaceWith(ta); ta.focus();
-    cancel.onclick = () => openFile(path);
-    save.onclick = async () => {
-      const r = await fetch("/file", { method: "POST", body: JSON.stringify({ project: projectName(), path, content: ta.value }) });
-      if (!r.ok) { msg.textContent = await r.text(); return; }
-      fileSet.set(path, (await r.json()).chars); renderFiles(); setStatus("File saved", "ok"); openFile(path);
-    };
-  };
+async function fsOp(body) {
+  const r = await fetch("/fs", { method: "POST", body: JSON.stringify({ project: projectName(), ...body }) });
+  if (!r.ok) { const m = await r.text(); $("fsDlgErr").textContent = m; toast("var(--bad)", "✕", "Couldn't do that", m); return false; }
+  return true;
 }
+function folderPicker(exclude) { const s2 = el("select"); [...fsFolders()].sort().filter(d => d !== exclude).forEach(d => s2.append(new Option(d ? "📁 " + d : "🏠 " + projectName() + " (top)", d))); s2.value = fsDir; return s2; }
+function fsAsk(title, hint, bodyEl, onOk, okText = "OK") {
+  $("fsDlgH").textContent = title; $("fsDlgHint").textContent = hint; $("fsDlgErr").textContent = ""; $("fsDlgOk").textContent = okText;
+  $("fsDlgBody").replaceChildren(...(bodyEl ? [bodyEl] : [])); $("fsDlgOk").classList.toggle("danger", /trash/i.test(okText));
+  $("fsDlgForm").onsubmit = async e => { e.preventDefault(); $("fsDlgOk").disabled = true; const ok = await onOk(); $("fsDlgOk").disabled = false; if (ok) { $("fsDlg").close(); await loadFiles(); if (okText !== "Close") toast("var(--ok)", "✓", "Done", title); } };
+  $("fsDlg").showModal(); (bodyEl && bodyEl.querySelector?.("input") || bodyEl)?.focus?.();
+}
+$("fsDlgX").onclick = $("fsDlgCancel").onclick = () => $("fsDlg").close();
+const textInput = (v, ph) => { const i = el("input"); i.value = v || ""; i.placeholder = ph || ""; i.required = true; return i; };
+$("fsMkdir").onclick = () => { const i = textInput("", "folder name"); fsAsk("New folder", `Inside ${fsDir || projectName()}.`, i, async () => { const n = i.value.trim().replace(/^\/+|\/+$/g, ""); if (!n) return false; const to = (fsDir ? fsDir + "/" : "") + n; if (await fsOp({ op: "mkdir", to })) { fsExtraDirs.add(to); fsDir = to; fsOpen[to] = true; return true; } return false; }, "Create"); };
+function dropTarget(elx, dir) {  // drop a file card on a folder to move it there; drop files from your computer to upload there
+  elx.addEventListener("dragover", e => { e.preventDefault(); elx.classList.add("drop"); });
+  elx.addEventListener("dragleave", () => elx.classList.remove("drop"));
+  elx.addEventListener("drop", async e => { e.preventDefault(); e.stopPropagation(); elx.classList.remove("drop"); $("fsDrop").hidden = true;
+    const p = e.dataTransfer.getData("text/x-fs-path");
+    if (p) { const to = (dir ? dir + "/" : "") + p.split("/").pop(); if (to !== p && await fsOp({ op: "move", path: p, to })) { toast("var(--ok)", "✓", "Moved", `${p.split("/").pop()} → ${dir || projectName()}`); loadFiles(); } }
+    else if (e.dataTransfer.files.length) uploadFiles(e.dataTransfer.files, dir); });
+}
+// ---------- upload center ----------
+const UP_EXT = /\.(pdf|docx|xlsx|pptx|txt|md|markdown|csv|tsv|json|ya?ml|xml|html?|css|js|ts|tsx|jsx|py|rs|go|java|rb|sh|sql|toml|ini|cfg|png|jpe?g|gif|webp|svg|zip|log)$/i, UP_MAX = 20 << 20;
+let upQueue = [];
+function uploadFiles(list, dir = fsDir) {
+  for (const f of list) {
+    const it = { f, dir, name: f.name, state: "wait", pct: 0, msg: "" };
+    if (!UP_EXT.test(f.name)) { it.state = "err"; it.msg = "this file type isn't accepted"; }
+    else if (f.size > UP_MAX) { it.state = "err"; it.msg = `larger than ${UP_MAX >> 20} MB`; }
+    upQueue.push(it);
+  }
+  renderUploads(); pumpUploads();
+}
+function pumpUploads() { const busy = upQueue.filter(i => i.state === "up").length; upQueue.filter(i => i.state === "wait").slice(0, Math.max(0, 3 - busy)).forEach(sendUpload); }
+async function sendUpload(it, overwrite = false, asName) {
+  it.state = "up"; it.pct = 0; it.msg = ""; renderUploads();
+  let data; try { data = await asBase64(it.f); } catch (e) { it.state = "err"; it.msg = "couldn't read the file"; renderUploads(); return pumpUploads(); }
+  const xhr = new XMLHttpRequest(); it.xhr = xhr;
+  xhr.open("POST", "/upload");
+  xhr.upload.onprogress = e => { if (e.lengthComputable) { it.pct = e.loaded / e.total; renderUploads(); } };
+  xhr.onload = () => { it.xhr = null;
+    if (xhr.status === 200) { it.state = "ok"; it.pct = 1; it.msg = `saved to ${JSON.parse(xhr.responseText).path}`; loadFiles(); }
+    else if (xhr.status === 409) { it.state = "dup"; it.msg = `${JSON.parse(xhr.responseText).path} exists already`; }
+    else { it.state = "err"; it.msg = xhr.responseText || `failed (${xhr.status})`; }
+    renderUploads(); pumpUploads(); if (upQueue.every(i => i.state !== "up" && i.state !== "wait")) { const ok = upQueue.filter(i => i.state === "ok").length; if (ok) toast("var(--ok)", "✓", `${ok} file${ok === 1 ? "" : "s"} uploaded`, `into ${it.dir || projectName()}`); } };
+  xhr.onerror = () => { it.xhr = null; it.state = "err"; it.msg = "the connection dropped: retry"; renderUploads(); pumpUploads(); };
+  xhr.onabort = () => { it.xhr = null; it.state = "cancel"; it.msg = "cancelled"; renderUploads(); pumpUploads(); };
+  xhr.send(JSON.stringify({ project: projectName(), folder: it.dir, name: asName || it.name, data, overwrite }));
+}
+function renderUploads() {
+  const box = $("fsUp"); box.hidden = !upQueue.length; if (!upQueue.length) return;
+  const head = el("div", "ph", `<b>Uploads</b><span class="spacer"></span><span class="hint">${upQueue.filter(i => i.state === "ok").length} of ${upQueue.length} done</span>`);
+  const clr = el("button", "ghost sm", "Clear finished"); clr.onclick = () => { upQueue = upQueue.filter(i => ["up", "wait", "dup"].includes(i.state)); renderUploads(); }; head.append(clr);
+  box.replaceChildren(head, ...upQueue.map(it => { const r = el("div", "upi " + it.state), e = extOf(it.name);
+    r.innerHTML = `<div class="fi4" style="--c:${EXT[e] || "var(--primary)"}">${esc(e.slice(0, 4).toUpperCase())}</div><div><b>${esc(it.name)}</b><small>${fsize(it.f.size)} · ${esc(it.state === "up" ? `uploading ${Math.round(it.pct * 100)}%` : it.state === "wait" ? "waiting" : it.msg)}</small></div>
+      <div class="pbar ${it.state === "up" ? "run" : it.state === "err" ? "bad" : ""}"><i style="width:${Math.round((it.state === "ok" ? 1 : it.pct) * 100)}%"></i></div>`;
+    const acts = el("div", "acts"), b = (t, f, cls = "ghost") => { const x = el("button", cls, t); x.onclick = f; acts.append(x); };
+    if (it.state === "up") b("Cancel", () => it.xhr && it.xhr.abort());
+    if (it.state === "err" || it.state === "cancel") { if (UP_EXT.test(it.name) && it.f.size <= UP_MAX) b("Retry", () => { it.state = "wait"; pumpUploads(); renderUploads(); }); b("✕", () => { upQueue = upQueue.filter(x => x !== it); renderUploads(); }); }
+    if (it.state === "dup") { b("Replace", () => sendUpload(it, true)); b("Keep both", () => { const n = it.name.replace(/(\.[^.]+)?$/, m => ` (${Date.now() % 10000})${m}`); it.name = n; sendUpload(it, false, n); }); b("Skip", () => { it.state = "cancel"; it.msg = "skipped"; renderUploads(); }); }
+    r.append(acts); return r; }));
+}
+$("fsUploadBtn").onclick = () => $("fsPick").click();
+$("fsPick").onchange = () => { uploadFiles($("fsPick").files); $("fsPick").value = ""; };
+(function () { const v = $("filesView"); let depth = 0;  // dragging files from your computer over the page
+  v.addEventListener("dragenter", e => { if (![...e.dataTransfer.types].includes("Files")) return; depth++; $("fsDropTo").textContent = ` into ${fsDir || projectName()}`; $("fsDrop").hidden = false; });
+  v.addEventListener("dragleave", () => { depth = Math.max(0, depth - 1); if (!depth) $("fsDrop").hidden = true; });
+  v.addEventListener("dragover", e => { if ([...e.dataTransfer.types].includes("Files")) e.preventDefault(); });
+  v.addEventListener("drop", e => { depth = 0; $("fsDrop").hidden = true; if (e.dataTransfer.files.length) { e.preventDefault(); uploadFiles(e.dataTransfer.files); } }); })();
+document.querySelectorAll("[data-fv]").forEach(b => b.onclick = () => { fsView = b.dataset.fv; localStorage.setItem("fsView", fsView); fsIntro = true; fsSeen = null; renderFilesNow(); });
+$("fsQ").addEventListener("input", () => { fsPage = 0; renderFilesNow(); }); $("fsSort").onchange = () => renderFilesNow();
+function openTrash() {
+  const box = el("div", "ad-list");
+  if (!fsTrash.length) box.append(el("div", "hint", "The trash is empty."));
+  fsTrash.forEach(t => { const r = el("div", "ad-li"); r.style.setProperty("--c", fcol(t.path)); r.innerHTML = `<i></i><div class="tx"><div>${esc(t.path)}</div><small>${fsize(t.chars)} · moved ${esc(ago(t.trashed))}</small></div>`;
+    const b = el("button", "ghost sm", "Restore"); b.onclick = async () => { if (await fsOp({ op: "restore", id: t.id, path: t.path })) { toast("var(--ok)", "↺", "Restored", t.path); await loadFiles(); openTrash(); } }; r.append(b); box.append(r); });
+  fsAsk("Trash", "Files you moved to the trash stay in the project's .trash folder until you restore them. Nothing is deleted for good here.", box, async () => true, "Close");
+}
+$("fsTrashBtn").onclick = openTrash;
+// ---------- preview panel ----------
+let fdPath = null, fdTab = "preview";
+async function openFile(path) {
+  if ($("filesView").hidden) showTab("filesView", true);
+  openPath = fdPath = path; fdTab = fdTab || "preview";
+  const dir = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : ""; if (fsDir !== dir && !$("fsQ").value) { fsDir = dir; let d = dir; while (d) { fsOpen[d] = true; d = d.includes("/") ? d.slice(0, d.lastIndexOf("/")) : ""; } renderFilesNow(); }
+  const d = $("fdrawer"); d.hidden = false; requestAnimationFrame(() => d.classList.add("open"));
+  $("fdIc").style.setProperty("--c", fcol(path)); $("fdIc").textContent = extOf(path).slice(0, 4).toUpperCase(); $("fdName").textContent = path.split("/").pop(); $("fdPath").textContent = path;
+  renderFilePanel();
+}
+function closeFilePanel() { const d = $("fdrawer"); d.classList.remove("open"); fdPath = null; setTimeout(() => { if (!fdPath) d.hidden = true; }, reduced() ? 0 : 270); }
+const isText = p => !/\.(png|jpe?g|gif|webp|svg|ico|pdf|docx|xlsx|pptx|zip|tar|gz|tgz|7z)$/i.test(p);
+async function renderFilePanel(editing) {
+  const path = fdPath; if (!path) return;
+  document.querySelectorAll("#fdTabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.t === fdTab)));
+  const body = $("fdBody"), foot = $("fdFoot"), m = fileMeta.get(path), a = authorOf(path), saves = fileLog.filter(f => f.path === path);
+  const fb = [], mk = (t, cls, f, title) => { const b = el("button", cls, t); b.onclick = f; if (title) b.title = title; fb.push(b); };
+  const dl = el("a", "ghost", "⇩ Download"); dl.href = `/download?${q(path)}`; dl.setAttribute("download", path.split("/").pop()); fb.push(dl);
+  if (isText(path) && !editing) mk("✎ Edit", "ghost", () => { fdTab = "preview"; renderFilePanel(true); });
+  mk("Rename", "ghost", () => { const i = textInput(path.split("/").pop()); fsAsk("Rename", path, i, async () => { const to = (path.includes("/") ? path.slice(0, path.lastIndexOf("/") + 1) : "") + i.value.trim(); if (await fsOp({ op: "rename", path, to })) { fdPath = to; setTimeout(() => openFile(to), 300); return true; } return false; }, "Rename"); });
+  mk("Copy", "ghost", () => { const i = textInput(path.replace(/(\.[^./]+)?$/, m2 => "-copy" + m2)); fsAsk("Copy", `Copy ${path} to:`, i, async () => fsOp({ op: "copy", path, to: i.value.trim() }), "Copy"); });
+  mk("Move", "ghost", () => { const s2 = folderPicker(); fsAsk("Move", `Move ${path} to which folder?`, s2, async () => { const to = (s2.value ? s2.value + "/" : "") + path.split("/").pop(); if (await fsOp({ op: "move", path, to })) { setTimeout(() => openFile(to), 300); return true; } return false; }, "Move"); });
+  mk("⧉ Copy path", "ghost", async () => { try { await navigator.clipboard.writeText(`${CFG.workspace_base}/${projectName()}/${path}`); toast("var(--ok)", "✓", "Path copied", path); } catch { toast("var(--bad)", "✕", "Couldn't copy", "The browser blocked the clipboard."); } });
+  mk("🗑 Trash", "ghost", () => fsAsk("Move to trash", `Move ${path} to the project's trash? You can restore it from Trash.${runActive ? " A run is active: an agent may still be using this file." : ""}`, null, async () => { if (await fsOp({ op: "trash", path })) { closeFilePanel(); return true; } return false; }, "Move to trash"));
+  foot.replaceChildren(...fb);
+  if (fdTab === "details") {
+    const lines = isText(path) && fileSet.get(path) < 2e6 ? (await (await fetch(`/file?${q(path)}`)).text()) : null; if (fdPath !== path) return;
+    const heads = lines && /\.(md|markdown)$/i.test(path) ? lines.split("\n").filter(l => /^#{1,3} /.test(l)).slice(0, 12) : [];
+    const T = a && a.task != null ? taskById(a.task) : null, dir = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
+    const related = [...fileSet.keys()].filter(p => p !== path && ((T && fileLog.some(f => f.path === p && f.task === T.id)) || (dir && p.startsWith(dir + "/") && !p.slice(dir.length + 1).includes("/")))).slice(0, 8);
+    const o = el("div"); o.innerHTML = `<dl class="ad-kv"><dt>Type</dt><dd>${esc((FS_CATS[catOf(path)] || ["Other"])[0])} · .${esc(extOf(path) || "—")}</dd><dt>Size</dt><dd>${fsize(fileSet.get(path) || 0)}${lines != null ? ` · ${lines.split("\n").length} lines` : ""}</dd>
+      <dt>Modified</dt><dd>${m ? esc(new Date(m.mtime * 1000).toLocaleString()) : "–"}</dd><dt>Project</dt><dd>${esc(projectName())}</dd><dt>Made by</dt><dd>${a ? `<a data-agent="${esc(a.agent)}">${esc(a.agent)}</a>` : "you or an earlier run"}</dd>
+      <dt>Task</dt><dd>${T ? `<a data-task="${esc(String(T.id))}">${esc((T.text || "").slice(0, 80))}</a>` : "–"}</dd><dt>Workflow</dt><dd>${a && currentRun ? esc(currentRun) : "–"}</dd>
+      <dt>Who can change it</dt><dd>Agents of this project (inside its folder, sandboxed) and you, here</dd></dl>`;
+    if (heads.length) { const h = el("div", "ad-sec"); h.append(el("h4", "", "Outline")); heads.forEach(x => h.append(el("div", "hint", esc(x.replace(/^#+ /, "").slice(0, 90))))); o.append(h); }
+    const rel = el("div", "ad-sec"); rel.append(el("h4", "", "Related files (same task or folder)")); const rl = el("div", "ad-list");
+    related.forEach(p => { const r = el("div", "ad-li click"); r.style.setProperty("--c", fcol(p)); r.innerHTML = `<i></i><div class="tx"><div>${esc(p)}</div></div>`; r.onclick = () => openFile(p); rl.append(r); });
+    if (!related.length) rl.append(el("div", "hint", "None found.")); rel.append(rl); o.append(rel);
+    o.querySelectorAll("[data-agent]").forEach(x => x.onclick = () => { closeFilePanel(); openAgent(x.dataset.agent); }); o.querySelectorAll("[data-task]").forEach(x => x.onclick = () => { closeFilePanel(); openTask(x.dataset.task); });
+    body.replaceChildren(o); return;
+  }
+  if (fdTab === "history") {
+    const l = el("div", "ad-list"); l.append(el("div", "hint", "Every save recorded in the open run, newest first. Earlier contents aren't kept by the app, so versions can't be compared or restored."));
+    [...saves].reverse().forEach(f => { const T = f.task != null ? taskById(f.task) : null; const r = el("div", "ad-li" + (T ? " click" : "")); r.style.setProperty("--c", "var(--primary)");
+      r.innerHTML = `<i></i><div class="tx"><div>Saved by ${esc(f.agent || "an agent")}${f.chars != null ? ` · ${fsize(f.chars)}` : ""}</div><small>${esc(new Date(f.ts).toLocaleString())}${T ? " · " + esc((T.text || "").slice(0, 60)) : ""}</small></div>`; if (T) r.onclick = () => openTask(T.id); l.append(r); });
+    if (m) { const r = el("div", "ad-li"); r.style.setProperty("--c", "var(--faint)"); r.innerHTML = `<i></i><div class="tx"><div>Last modified on disk</div><small>${esc(new Date(m.mtime * 1000).toLocaleString())}</small></div>`; l.append(r); }
+    if (!saves.length) l.append(el("div", "hint", currentRun ? "No saves of this file in the open run: it came from you or an earlier run." : "Open a run to see which agents saved it."));
+    body.replaceChildren(l); return;
+  }
+  // preview
+  const ext = extOf(path), box = el("div", "fd-prev");
+  if (/^(png|jpe?g|gif|webp|svg)$/.test(ext)) { const img = el("img"); img.src = `/raw?${q(path)}&v=${m ? m.mtime : 0}`; img.alt = path; box.append(img); }
+  else if (ext === "pdf") { const f = el("iframe"); f.src = `/raw?${q(path)}`; f.title = path; box.append(f); }
+  else if (!isText(path)) box.append(el("div", "fs-empty", `<b>No preview for .${esc(ext)} files</b>Download it to open it.`));
+  else {
+    box.append(el("div", "hint", "Loading…")); body.replaceChildren(box);
+    let text; try { const r = await fetch(`/file?${q(path)}`); if (!r.ok) throw new Error(await r.text()); text = await r.text(); } catch (e) { box.replaceChildren(el("div", "ops-state err", `<b>Couldn't open it</b>${esc(String(e.message || e))}`)); return; }
+    if (fdPath !== path) return;
+    if (editing) {
+      const ta = el("textarea", "fedit"); ta.value = text; ta.setAttribute("aria-label", `Edit ${path}`); box.replaceWith(ta);
+      const save = el("button", "run-btn", "Save"), cancel = el("button", "ghost", "Cancel"), msg = el("span", "hint"); foot.replaceChildren(msg, cancel, save); ta.focus();
+      cancel.onclick = () => renderFilePanel();
+      save.onclick = async () => { const r = await fetch("/file", { method: "POST", body: JSON.stringify({ project: projectName(), path, content: ta.value }) });
+        if (!r.ok) { msg.textContent = await r.text(); return; } fileSet.set(path, (await r.json()).chars); toast("var(--ok)", "✓", "Saved", path); loadFiles(); renderFilePanel(); };
+      return;
+    }
+    box.replaceChildren();
+    if (/^(md|markdown)$/.test(ext)) box.append(el("div", "md", md(text)));
+    else if (/^(csv|tsv)$/.test(ext)) { const rows = text.split(/\r?\n/).filter(Boolean).slice(0, 200).map(l => l.split(ext === "tsv" ? "\t" : ",")); const t = el("table");
+      t.innerHTML = rows.map((r, i) => `<tr>${r.map(c => i ? `<td>${esc(c)}</td>` : `<th>${esc(c)}</th>`).join("")}</tr>`).join(""); box.append(t); if (text.split("\n").length > 200) box.append(el("div", "hint", "First 200 rows."));}
+    else if (ext === "json") { let pretty = text; try { pretty = JSON.stringify(JSON.parse(text), null, 2); } catch {} box.append(el("pre", "code", esc(pretty.slice(0, 200000)))); }
+    else box.append(el("pre", "code", esc(text.slice(0, 200000))));
+  }
+  body.replaceChildren(box);
+}
+document.querySelectorAll("#fdTabs button").forEach(b => b.onclick = () => { fdTab = b.dataset.t; renderFilePanel(); });
+$("fdClose").onclick = closeFilePanel;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && fdPath && !$("fsDlg").open) closeFilePanel(); });
 
 // ---------- runs: start, follow, stop, resume ----------
 let currentRun = null, runActive = false, runsList = [], firstTs = null, lastTs = null;

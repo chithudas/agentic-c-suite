@@ -134,6 +134,16 @@ by model, input and output, calls, provider, a token trend, provider errors; no 
 and failed MCP calls with their text, an error trend, and Retry for a failed run). If the live stream drops while a run
 is active, the page reconnects from the last event it saw (each event counts once) and says when updates have stalled.
 
+**Files** is the project's file system: cards for files, folders, storage, what changed this week, what agents made in
+the open run and what's in the trash; a folder tree with breadcrumbs; grid and table views; search; type filters
+(documents, code, data, config, images, archives); sorting; and recent files. Drop files anywhere on the page (or onto a
+folder) to upload, with progress, cancel, retry, type and size checks (20 MB) and duplicate detection (replace or keep
+both). Click a file for a preview (Markdown, code, CSV, JSON, images, PDFs), its details (who made it, the task, related
+files, an outline) and its history (every save recorded in the run). New folder, rename, copy, move (also by dragging a
+file onto a folder), copy path, download, ZIP of the files you select, and move to trash, which asks first and can be
+undone from Trash: nothing is deleted for good here. Earlier versions of a file aren't kept, so they can't be compared
+or restored, and there is no sharing or per-file access control: everything stays inside the project folder.
+
 **Finance** shows where the tokens went: this run by department, model and agent, tokens over time, and each saved
 API key's calls and tokens today and in all (key names only). The providers don't report prices, so it counts tokens.
 
