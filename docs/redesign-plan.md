@@ -33,7 +33,7 @@ Branch `ui/platinum-redesign`. The goal is to turn the run page into an AI workf
 2. **Overview** (done): an animated hero and boot loader, KPI cards that count up, a mini org tree, an activity chart, a department donut, recent events, quick actions, header search, the notification bell, toasts, and a celebration when you approve a result.
 3. **Org canvas** (done): the platinum hierarchy (owner, CEAO, department columns with + more), Hierarchy, Department, Workload and Performance views, zoom, fit, full screen, drag to pan, a loading screen and hover cards with skills, MCP, running time and LLM.
 4. **Agent drawer** (done): click an agent to see its overview (success ring, current task), tasks, activity, tools and model, from the stream.
-5. **Department headers**: the head, counts (active, idle, failed) and workload, with each department expandable on its own.
+5. **Agent Operations Center** (done): nine real metrics, a sortable, filterable, paged table with column choice, row selection and CSV/JSON export, run-level pause/resume, the Create AI Workforce panel, and Memory, Traces, Performance and History in the agent panel. API addition: `GET /memory?run=&agent=` (read-only, one agent's saved conversation, trimmed).
 6. **Motion pass** to the spec's timings (180–280 ms, a pulse only while running), with reduced motion respected.
 7. **Approvals history and token finance view**.
 8. **Responsive and accessibility check** with Playwright screenshots at desktop, tablet and phone sizes, and the tests.

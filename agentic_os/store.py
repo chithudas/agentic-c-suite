@@ -110,6 +110,11 @@ class Store:
     def memory(self, rid):
         return {r["agent"]: json.loads(r["history"]) for r in self._all("SELECT * FROM memory WHERE run_id = ?", (rid,))}
 
+    def memory_of(self, rid, agent):
+        """One agent's saved conversation in a run (the Agents page's Memory tab), [] if none."""
+        r = self._all("SELECT history FROM memory WHERE run_id = ? AND agent = ?", (rid, agent))
+        return json.loads(r[0]["history"]) if r else []
+
     def save_task_output(self, rid, task, output):
         self._exec("INSERT OR REPLACE INTO task_outputs VALUES (?,?,?)", (rid, task, output))
 

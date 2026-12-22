@@ -86,7 +86,18 @@ final result gets a small celebration.
 their tasks and tokens, and their skills and MCP servers (the ones used this run lit up). Click anyone for a side panel
 with Overview, Tasks, Activity, Tools and Model tabs. Switch to **Department** (the detailed chart with who worked for
 whom), **Workload** (tasks and tokens per agent) or **Performance** (each department's success rate and the latest
-results). Zoom, fit to screen, full screen and drag to pan work on the charts. The menu on the left folds to icons with **Collapse**, and **☰ Setup** hides the
+results). Zoom, fit to screen, full screen and drag to pan work on the charts.
+
+**Agents** is the operations center: cards for total, running, idle, stopped and failed agents, tasks, failed tasks,
+work running in parallel and tokens; then a table of every agent (department, kind, status, tasks with a live progress
+bar, failures, time busy, first start, last activity, tokens, model). Sort any column, filter by name, department,
+status, model or kind, choose columns, select rows, and export agents or execution records as CSV or JSON. **Pause
+run** and **Resume run** stop and continue the whole run (agents can't be paused one by one). Clicking an agent opens
+its panel, now with Memory (its saved conversation, from the new read-only `GET /memory?run=…&agent=…`), Traces (each
+task step by step: model choice, skills, MCP calls, hand-offs), Performance and History. **Assign task** writes a
+change request for that agent when a round waits for your approval, since work reaches agents through the CEAO.
+The idea, documents, project, team and model settings live in the collapsible **✦ Create AI Workforce** panel
+(top right); running a team works exactly as before. The menu on the left folds to icons with **Collapse**, and **☰ Setup** hides the
 run setup column when you want the whole width; both are remembered. Motion is switched off if your system asks for
 reduced motion.
 

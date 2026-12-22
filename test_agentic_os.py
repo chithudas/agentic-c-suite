@@ -331,6 +331,7 @@ try:
     _main = urllib.request.urlopen(base + "/").read().decode()
     assert "orgRing" in _main and "--phase" in _main and "prefers-reduced-motion" in _main  # org chart motion, phase-locked
     assert 'id="orgFx"' in _main and "function fly(" in _main and "fxNode(" in _main  # handoff / done / hire effects
+    assert 'id="agTable"' in _main and "function exportTasks(" in _main and 'data-t="memory"' in _main and 'id="cwCollapse"' in _main  # agent operations center, create AI workforce
     assert "function renderOrgHier(" in _main and "function openAgent(" in _main and 'id="atip"' in _main and "[hidden] { display: none !important }" in _main  # platinum org chart, drawer, hover card
     assert 'id="overview"' in _main and "function renderOverview(" in _main and "function celebrate(" in _main and 'id="q"' in _main  # platinum overview, search, celebration
     assert 'class="rail"' in _main and 'id="railToggle"' in _main and "--primary:" in _main  # platinum shell: left menu, tokens
@@ -353,6 +354,9 @@ assert get_json(f"/setup?run={run1}")["roles"] and http_error(lambda: urllib.req
 runs = get_json("/runs")
 assert runs["active"] is None and runs["runs"][0]["id"] == run1 and runs["runs"][0]["status"] == "approved"
 assert len(H.store.memory(run1)["CEAO"]) == 4  # two CEAO turns saved
+_mem = get_json(f"/memory?run={run1}&agent=CEAO")  # the Agents page's Memory tab: one agent, read-only
+assert _mem["total"] == 4 and _mem["messages"][0]["role"] and isinstance(_mem["messages"][0]["text"], str)
+assert get_json(f"/memory?run={run1}&agent=nobody")["total"] == 0 and http_error(lambda: urllib.request.urlopen(base + "/memory?run=nope")) == 404
 assert [e["type"] for e in follow(run1, lambda e: None)] == types  # a finished run replays from the db
 
 # --- ideas attached as files: documents give their text, pictures (also inside documents) a cached description

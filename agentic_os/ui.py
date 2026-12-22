@@ -363,6 +363,19 @@ def make_handler(yaml_path, store=None, gateway=None):
                     return self._json(setup(yaml.safe_load(row["yaml"]) or {}))
                 except yaml.YAMLError:
                     return self._send(400, "the run's team file doesn't parse")
+            if url.path == "/memory":  # one agent's saved conversation in a run, read-only (newest last, trimmed)
+                if not store.get(q.get("run", "")):
+                    return self._send(404, "unknown run")
+                hist = store.memory_of(q["run"], q.get("agent", ""))
+                def text(c):
+                    if isinstance(c, str):
+                        return c
+                    if isinstance(c, list):
+                        return "\n".join(x.get("text", "") if isinstance(x, dict) else str(x) for x in c)
+                    return json.dumps(c)
+                msgs = [{"role": m.get("role", "?") if isinstance(m, dict) else "?",
+                         "text": text(m.get("content", "") if isinstance(m, dict) else m)[:4000]} for m in hist]
+                return self._json({"agent": q.get("agent", ""), "total": len(msgs), "messages": msgs[-40:]})
             if url.path == "/mcp":
                 from agentic_os import mcp_servers
                 return self._json(mcp_servers.status())

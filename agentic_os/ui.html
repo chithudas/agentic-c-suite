@@ -775,6 +775,60 @@ header { position: relative; z-index: 85 }  /* its dropdowns (bell, search) sit 
 .atip .tg.mcp.on { border-color: color-mix(in srgb, var(--accent2) 60%, var(--line)); background: color-mix(in srgb, var(--accent2) 14%, transparent) }
 .atip .muted { color: var(--faint) }
 @media (hover: none) { .atip { display: none } }
+
+/* ---------- Create AI Workforce workspace ---------- */
+.cw-head { display: flex; align-items: center; gap: 12px; padding: 4px 2px 6px }
+.cw-ic { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; color: #fff; font-size: 17px; flex: none; background: linear-gradient(135deg, var(--primary), var(--accent)); box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 40%, transparent) }
+.cw-head b { display: block; font-size: 15px } .cw-head small { color: var(--mute); font-size: 12px } .cw-head > div { flex: 1; min-width: 0 }
+.cw-x { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; font-size: 15px }
+aside .field { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; animation: rise .22s var(--ease) both }
+aside .field:nth-of-type(2) { animation-delay: 40ms } aside .field:nth-of-type(3) { animation-delay: 80ms } aside .field:nth-of-type(4) { animation-delay: 120ms } aside .field:nth-of-type(5) { animation-delay: 160ms }
+#menuBtn { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); background: color-mix(in srgb, var(--accent) 14%, var(--panel)) }
+@media (max-width: 900px) { .cw-head { display: none } .mb-l { font-size: 0 } .mb-l::after { content: "Create"; font-size: 14px } }
+/* ---------- Agent Operations Center ---------- */
+.ops-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px } .ops-head h2 { margin: 0; font-size: 22px } .ops-head .spacer { flex: 1 }
+.run-btn.sm { padding: 9px 14px; border-radius: 10px }
+.opsm { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-top: 0 } .opsm .kpi { padding: 12px; gap: 10px; cursor: default } .opsm .kpi .ic { width: 34px; height: 34px; border-radius: 10px } .opsm .kpi .ic svg { width: 18px; height: 18px }
+.opsm .kpi .v { font-size: 22px } .opsm .kpi .l { font-size: 12px } .opsm .kpi .s { font-size: 11px }
+.ops-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 10px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel) }
+.ops-bar .spacer { flex: 1 } .ops-bar select { height: 34px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); max-width: 180px }
+.ops-q { flex: 0 1 260px; height: 34px }
+.menu-wrap { position: relative } .menu { position: absolute; right: 0; top: 40px; z-index: 40; min-width: 210px; padding: 6px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 18px 40px rgba(0,0,0,.45); animation: pop .15s var(--ease) }
+.menu button, .menu label { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 9px; border: 0; background: none; border-radius: 8px; cursor: pointer; text-align: left; font-size: 13px }
+.menu button:hover, .menu label:hover { background: var(--panel2) }
+.ops-bulk { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; padding: 9px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--primary) 50%, var(--line)); background: color-mix(in srgb, var(--primary) 10%, var(--panel)); animation: rise .18s var(--ease) both }
+.ops-bulk b { margin-right: 4px }
+.ops-wrap { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); max-height: calc(100vh - 360px); min-height: 220px; overflow: auto }
+.otable { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px }
+.otable th { position: sticky; top: 0; z-index: 2; background: var(--panel2); text-align: left; font-size: 11px; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; padding: 9px 10px; border-bottom: 1px solid var(--line); cursor: pointer; white-space: nowrap; user-select: none }
+.otable th.num, .otable td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap } .otable th[aria-sort] { color: var(--ink) }
+.otable td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; white-space: nowrap }
+.otable tbody tr { cursor: pointer; transition: background .15s } .otable tbody tr:hover { background: color-mix(in srgb, var(--primary) 7%, transparent) } .otable tbody tr:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px }
+.otable tr.sel { background: color-mix(in srgb, var(--primary) 13%, transparent) }
+.otable .chk { width: 34px; cursor: default } .otable input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--primary); cursor: pointer }
+.otable .agc { display: flex; align-items: center; gap: 10px; min-width: 190px } .otable .agc .av { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #fff; flex: none; position: relative; background: linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 50%, #000)) }
+.otable .agc b { display: block; font-weight: 600 } .otable .agc small { color: var(--faint); font-size: 11px; display: block; max-width: 240px; overflow: hidden; text-overflow: ellipsis }
+.otable tr.running .agc .av::after { content: ""; position: absolute; inset: -4px; border-radius: 12px; border: 2px solid var(--accent2); animation: orgRing 1.8s ease-out infinite }
+.otable .sub { color: var(--faint); font-size: 12px; text-transform: none; letter-spacing: 0 }
+.otable .tbar { display: flex; height: 6px; width: 90px; margin-left: auto; margin-top: 4px; border-radius: 4px; overflow: hidden; background: var(--panel2) } .otable .tbar i { display: block; height: 100%; transition: width .4s var(--ease) }
+.otable .tbar .d { background: var(--ok) } .otable .tbar .f { background: var(--bad) } .otable .tbar .w { background: linear-gradient(90deg, var(--accent2), color-mix(in srgb, var(--accent2) 40%, transparent), var(--accent2)); background-size: 200% 100%; animation: shine 1.2s linear infinite }
+.otable .mdl { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--mute) }
+.otable tr.new { animation: rowIn .3s var(--ease) both } .otable tr.ok-flash { animation: okFlash 1.4s ease } .otable tr.bad-flash { animation: badFlash 1.4s ease }
+@keyframes rowIn { from { opacity: 0; transform: translateY(-6px) } to { opacity: 1; transform: none } }
+@keyframes okFlash { 0% { background: color-mix(in srgb, var(--ok) 28%, transparent) } 100% { background: transparent } }
+@keyframes badFlash { 0%, 30% { background: color-mix(in srgb, var(--bad) 30%, transparent) } 100% { background: transparent } }
+.otable .skel td { height: 46px } .otable .skel td::after { content: ""; display: block; height: 10px; border-radius: 6px; background: linear-gradient(90deg, var(--panel2), color-mix(in srgb, var(--primary) 14%, var(--panel2)), var(--panel2)); background-size: 200% 100%; animation: shine 1.3s linear infinite }
+.ops-pager { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--mute) }
+.ops-pager button { padding: 5px 10px }
+.ops-state { padding: 40px 16px; text-align: center; color: var(--mute) } .ops-state b { display: block; color: var(--ink); font-size: 16px; margin-bottom: 4px } .ops-state.err b { color: var(--bad) }
+.ad-tabs { overflow-x: auto; scrollbar-width: none } .ad-tabs button { flex: none }
+.ad-msg { padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line); margin-bottom: 8px; font-size: 12.5px; white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow: auto }
+.ad-msg.assistant { border-color: color-mix(in srgb, var(--primary) 35%, var(--line)); background: color-mix(in srgb, var(--primary) 6%, transparent) } .ad-msg .who2 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); margin-bottom: 4px }
+.tr-task { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px } .tr-task > b { display: block; font-size: 13px; margin-bottom: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.tr-step { display: grid; grid-template-columns: 54px 12px 1fr; gap: 8px; font-size: 12px; padding: 3px 0; align-items: start } .tr-step span:first-child { color: var(--faint); font-variant-numeric: tabular-nums }
+.tr-step i { width: 9px; height: 9px; border-radius: 50%; margin-top: 3px; background: var(--c) }
+.pf-mini { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px } .pf-mini div { padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel2) } .pf-mini b { display: block; font-size: 18px } .pf-mini small { color: var(--mute) }
+.ad-foot button:disabled { opacity: .5; cursor: not-allowed }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important } aside, .app, .tab, .boot-bar i, .donut circle, .adrawer, .ad-ring .fg { transition: none !important } .org-loader .neon { stroke-dashoffset: 0 }
   .chart .line { stroke-dashoffset: 0 } .chart .area { opacity: 1 } .cel-check circle, .cel-check path { stroke-dashoffset: 0 } .toast::after { display: none } }
 </style>
@@ -799,7 +853,7 @@ header { position: relative; z-index: 85 }  /* its dropdowns (bell, search) sit 
     <div class="notif" id="notif" hidden><div class="notif-h">Notifications</div><div id="notifList"><div class="hint" style="padding:14px">Nothing yet. Approvals, results, hires and failures show up here as they happen.</div></div></div>
   </div>
   <div class="me" title="You: the human owner of this company">You</div>
-  <button class="ghost menu-btn" id="menuBtn" aria-expanded="false" aria-controls="setup"><span aria-hidden="true">☰</span> Setup</button>
+  <button class="ghost menu-btn" id="menuBtn" aria-expanded="false" aria-controls="setup"><span aria-hidden="true">✦</span> <span class="mb-l">Create AI Workforce</span></button>
 </header>
 
 <div class="app">
@@ -821,8 +875,10 @@ header { position: relative; z-index: 85 }  /* its dropdowns (bell, search) sit 
     <a class="rail-card" href="/super" title="Design a company of agents for one idea, review it, then run it"><span class="gem" aria-hidden="true">◆</span><span class="tl"><b>Platinum Edition</b><small>Design a super team</small></span></a>
     <button class="rail-btn" id="railToggle" aria-pressed="false" title="Collapse the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span class="tl">Collapse</span></button>
   </nav>
-  <aside id="setup" aria-label="Run setup">
-    <div class="drawer-head"><span>Run setup</span><button class="ghost" id="drawerClose">Close</button></div>
+  <aside id="setup" aria-label="Create AI Workforce">
+    <div class="drawer-head"><span>Create AI Workforce</span><button class="ghost" id="drawerClose">Close</button></div>
+    <div class="cw-head"><span class="cw-ic" aria-hidden="true">✦</span><div><b>Create AI Workforce</b><small>Describe an idea, shape the team, press Run</small></div>
+      <button class="cw-x" id="cwCollapse" aria-label="Collapse the workspace" title="Collapse">«</button></div>
     <div class="field">
       <label class="label" for="topic">Idea</label>
       <textarea class="idea" id="topic" placeholder="Describe the product or task, or attach a document"></textarea>
@@ -967,7 +1023,24 @@ header { position: relative; z-index: 85 }  /* its dropdowns (bell, search) sit 
       <div class="tasks" id="tasks"></div>
     </section>
     <section class="view" id="agentsView" role="tabpanel" hidden>
-      <div class="tasks" id="agents"></div>
+      <div class="ops-head"><div><h2>Agent Operations Center</h2><div class="hint" id="opsSub">Every agent in the open run, live from its events.</div></div><span class="spacer"></span>
+        <button class="ghost" id="opsCreateAgent" title="Agents are roles in the team file: add one there">+ Create agent</button>
+        <button class="run-btn sm" id="opsWorkforce">✦ Create AI Workforce</button></div>
+      <div class="kpis opsm" id="opsMetrics"></div>
+      <div class="ops-bar" role="toolbar" aria-label="Filter agents">
+        <div class="search ops-q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="agQ" type="search" placeholder="Filter by name or role…" aria-label="Filter agents by name or role"></div>
+        <select id="agDept" aria-label="Department"></select><select id="agStatus" aria-label="Status"></select><select id="agModel" aria-label="Model"></select><select id="agKind" aria-label="Agent kind"></select>
+        <button class="ghost sm" id="agReset">Reset</button>
+        <span class="spacer"></span>
+        <div class="menu-wrap"><button class="ghost sm" id="agColsBtn" aria-expanded="false">Columns ▾</button><div class="menu" id="agCols" hidden></div></div>
+        <div class="menu-wrap"><button class="ghost sm" id="agExportBtn" aria-expanded="false">Export ▾</button><div class="menu" id="agExport" hidden>
+          <button data-x="agents-csv">Agents (CSV)</button><button data-x="tasks-csv">Execution records (CSV)</button><button data-x="tasks-json">Execution records (JSON)</button></div></div>
+        <button class="ghost sm" id="agPause" hidden title="Stops every agent after its current model call; Resume continues from the checkpoint">⏸ Pause run</button>
+        <button class="ghost sm" id="agResume" hidden title="Continue the run from its last checkpoint">▶ Resume run</button>
+      </div>
+      <div class="ops-bulk" id="agBulk" hidden></div>
+      <div class="awrap ops-wrap"><table class="otable" id="agTable"><thead></thead><tbody></tbody></table><div id="agEmpty"></div></div>
+      <div class="ops-pager" id="agPager"></div>
     </section>
     <section class="view" id="workflowView" role="tabpanel" hidden>
       <div class="tasks" id="workflow"></div>
@@ -1021,10 +1094,10 @@ header { position: relative; z-index: 85 }  /* its dropdowns (bell, search) sit 
 <div class="adrawer" id="adrawer" role="complementary" aria-label="Agent details" hidden>
   <div class="ad-head"><div class="ad-av" id="adAv"></div><div class="ad-who"><b id="adName"></b><small id="adId"></small></div><span id="adChip"></span><button class="ad-x" id="adClose" aria-label="Close">×</button></div>
   <div class="ad-tabs" role="tablist" id="adTabs">
-    <button role="tab" data-t="overview">Overview</button><button role="tab" data-t="tasks">Tasks</button><button role="tab" data-t="activity">Activity</button><button role="tab" data-t="tools">Tools</button><button role="tab" data-t="model">Model</button>
+    <button role="tab" data-t="overview">Overview</button><button role="tab" data-t="tasks">Tasks</button><button role="tab" data-t="activity">Activity</button><button role="tab" data-t="memory">Memory</button><button role="tab" data-t="tools">Tools</button><button role="tab" data-t="model">Model</button><button role="tab" data-t="traces">Traces</button><button role="tab" data-t="perf">Performance</button><button role="tab" data-t="history">History</button>
   </div>
   <div class="ad-body" id="adBody"></div>
-  <div class="ad-foot"><button class="ghost" id="adAct">Open in Activity</button><button class="ghost" id="adShow">Show in chart</button><button class="run-btn" id="adTasks">All tasks</button></div>
+  <div class="ad-foot"><button class="ghost" id="adAct" title="This agent's work, step by step, in Activity">Inspect logs</button><button class="ghost" id="adShow">Show in chart</button><button class="ghost" id="adExport" title="This agent's execution records as CSV">Export</button><button class="run-btn" id="adAssign">Assign task</button></div>
 </div>
 <div class="celebrate" id="celebrate" hidden role="dialog" aria-label="Result approved">
   <canvas id="confetti" aria-hidden="true"></canvas>
@@ -1122,7 +1195,7 @@ function showTab(id, force) {
   document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== id);
   if (id === "orgView") { orgIntro = true; $("orgKpis").dataset.built = ""; renderOrg(); }  // the entrance each time you open the tab
   if (id === "tasksView") renderTasks();
-  if (id === "agentsView") renderAgents();
+  if (id === "agentsView") { $("opsMetrics").dataset.built = ""; renderAgents(); }
   if (id === "workflowView") { renderWorkflow(); refreshMcpStatus(); }
   if (id === "settingsView") loadSettings();
   if (id === "projectsView") refreshProjects();
@@ -1461,12 +1534,15 @@ function closeAgent() {
 function renderDrawer() {
   if (!drawerAgent) return;
   const name = drawerAgent, n = personNode(name), mine = tasks.filter(t => t.agent === name), st = state(name);
-  const sig = [name, drawerTab, mine.length, mine.map(t => t.status).join(""), st.s, pay[name] || 0, skillUse.length, mcpCalls.size].join("|");
+  const sig = [name, drawerTab, mine.length, mine.map(t => t.status).join(""), st.s, pay[name] || 0, skillUse.length, mcpCalls.size, !!awaiting].join("|");
+  if (drawerTab === "memory" && drawerSig.startsWith(name + "|memory|")) return;  // fetched once per opening, not on every event
   if (sig === drawerSig) return; drawerSig = sig;
   const c = color(n.department), cfgRole = (runSetup || CFG.setup || {}).roles?.find(r => r.name === name || (n.key && r.key === n.key));
   $("adAv").style.setProperty("--c", c); $("adAv").textContent = initials(name);
   $("adName").textContent = name; $("adId").textContent = n.key ? `ID: ${n.key}` : n.extra === "hired" ? "Hired this run" : n.extra === "copy" ? n.role : "";
   $("adChip").replaceChildren(chip(st));
+  $("adAssign").disabled = !awaiting;
+  $("adAssign").title = awaiting ? `Write a change request for ${name}: the CEAO hands it to them` : "Work reaches agents through the CEAO. You can direct a task to this agent when a round waits for your approval (Request changes).";
   document.querySelectorAll("#adTabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.t === drawerTab)));
   const body = $("adBody"), out = el("div");
   const done = mine.filter(t => t.status === "done").length, fail = mine.filter(t => t.status === "failed").length, fin = done + fail;
@@ -1504,6 +1580,43 @@ function renderDrawer() {
     [...mcpCalls.values()].filter(m => myTaskIds.has(m.id)).forEach(m => ev.push([m.start, m.ok === false ? "var(--bad)" : "var(--accent2)", `MCP ${m.server} · ${m.tool}`]));
     const l = el("div", "ad-list"); ev.sort((a, b) => b[0] - a[0]).slice(0, 60).forEach(([t, c, x]) => l.append(li(c, x, `${clock(t)} · ${ago(t / 1000)}`)));
     if (!ev.length) l.append(el("div", "hint", "No activity yet in this run.")); out.append(l);
+  } else if (drawerTab === "memory") {
+    out.append(el("div", "hint", "Loading this agent's saved conversation…"));
+    const want = name, run = currentRun;
+    if (!run) out.replaceChildren(el("div", "hint", "Open a run to see memory."));
+    else fetch(`/memory?run=${encodeURIComponent(run)}&agent=${encodeURIComponent(name)}`).then(r => r.ok ? r.json() : Promise.reject(r.statusText)).then(m => {
+      if (drawerAgent !== want || drawerTab !== "memory") return;
+      const box = el("div"); box.append(el("div", "hint", m.total ? `What ${esc(name)} remembers in this run: ${m.total} message${m.total === 1 ? "" : "s"}${m.total > m.messages.length ? `, the last ${m.messages.length} shown` : ""}. Saved at each checkpoint.` : "Nothing saved for this agent in this run yet."));
+      m.messages.forEach(x => { const d = el("div", `ad-msg ${x.role}`); d.append(el("div", "who2", esc(x.role === "assistant" ? name : x.role === "user" ? "Given" : x.role))); d.append(document.createTextNode(x.text.length > 1600 ? x.text.slice(0, 1600) + "…" : x.text)); box.append(d); });
+      $("adBody").replaceChildren(box);
+    }).catch(e => { if (drawerAgent === want) $("adBody").replaceChildren(el("div", "ops-state err", `<b>Couldn't load memory</b>${esc(String(e))}`)); });
+  } else if (drawerTab === "traces") {
+    if (!mine.length) out.append(el("div", "hint", "No tasks yet, so no traces."));
+    [...mine].reverse().slice(0, 15).forEach(t => {
+      const box = el("div", "tr-task"); box.append(el("b", "", esc(t.text || "(task)")));
+      const steps = [[t.t, "var(--primary)", `Given by ${t.by}`]];
+      if (t.model) steps.push([t.t, "var(--accent)", `Model ${modelLabel(t)}${t.escalated ? " (escalated)" : ""}${t.reason ? ` — ${t.reason}` : ""}`]);
+      skillUse.filter(u => u.id === t.id).forEach(u => steps.push([u.t, "var(--accent)", `Opened skill ${u.skill}`]));
+      [...mcpCalls.values()].filter(m => m.id === t.id).forEach(m => steps.push([m.start, m.ok === false ? "var(--bad)" : "var(--accent2)", `MCP ${m.server} · ${m.tool}${m.end ? ` · ${dur(m.end - m.start)}${m.ok === false ? " · failed" : ""}` : " · running"}`]));
+      tasks.filter(x => x.parent === t.id).forEach(x => steps.push([x.t, "var(--warn)", `Handed to ${x.agent}`]));
+      if (t.end) steps.push([t.end, SC[t.status] || "var(--faint)", `${t.status === "done" ? "Finished" : t.status === "failed" ? "Failed" : "Ended"} after ${dur(t.end - t.t)}${t.tok ? ` · ${fmtTok(t.tok)} tokens` : ""}`]);
+      else steps.push([Date.now(), "var(--accent2)", `Working · ${dur(Date.now() - t.t)} so far`]);
+      steps.sort((a, b) => a[0] - b[0]).forEach(([ts, c2, x]) => { const r = el("div", "tr-step"); r.style.setProperty("--c", c2); r.innerHTML = `<span>${clock(ts)}</span><i></i><span>${esc(x)}</span>`; box.append(r); });
+      out.append(box);
+    });
+  } else if (drawerTab === "perf") {
+    const R = 40, C = 2 * Math.PI * R, p = fin ? done / fin : 0, ends = mine.filter(t => t.end && t.status === "done"), avg = ends.length ? ends.reduce((a, t) => a + t.end - t.t, 0) / ends.length : 0;
+    const now2 = runActive ? Date.now() : (lastTs || Date.now());
+    out.innerHTML = `<div class="ad-grid"><div><b>${fin ? `${done} of ${fin} finished tasks succeeded` : "No finished tasks yet"}</b><div class="hint">${fail ? `${fail} failed` : "none failed"} · ${mine.filter(t => t.status === "working").length} working now</div></div>
+      <div class="ad-ring"><svg viewBox="0 0 96 96"><circle class="bg" cx="48" cy="48" r="${R}"/><circle class="fg" cx="48" cy="48" r="${R}" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${C.toFixed(1)}" data-off="${(C * (1 - p)).toFixed(1)}"/></svg><div class="pct">${fin ? Math.round(p * 100) + "%" : "–"}</div><small>Success rate</small></div></div>
+      <div class="pf-mini"><div><b>${avg ? dur(avg) : "–"}</b><small>average task</small></div><div><b>${mine.length ? dur(busyMs(mine, now2)) : "–"}</b><small>time busy</small></div>
+      <div><b>${pay[name] && mine.length ? fmtTok(Math.round(pay[name] / mine.length)) : "–"}</b><small>tokens per task</small></div><div><b>${mine.filter(t => t.escalated).length}</b><small>escalated to a stronger model</small></div></div>`;
+    requestAnimationFrame(() => requestAnimationFrame(() => { const fg = out.querySelector(".fg"); if (fg) fg.setAttribute("stroke-dashoffset", fg.dataset.off); }));
+  } else if (drawerTab === "history") {
+    const l = el("div", "ad-list");
+    [...mine].reverse().forEach(t => l.append(li(SC[t.status] || "var(--faint)", t.text, `${new Date(t.t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })} · ${t.end ? dur(t.end - t.t) : "running"} · ${t.status}${t.model ? " · " + short(t.model) : ""}${t.tok ? " · " + fmtTok(t.tok) + " tok" : ""}`, () => jumpTo(name, t.id))));
+    if (!mine.length) l.append(el("div", "hint", "No executions yet in this run."));
+    out.append(el("div", "hint", `${mine.length} execution${mine.length === 1 ? "" : "s"} in this run. Export saves them as CSV.`), l);
   } else if (drawerTab === "tools") {
     const used = new Map(); skillUse.filter(u => myTaskIds.has(u.id)).forEach(u => used.set(u.skill, (used.get(u.skill) || 0) + 1));
     const calls = new Map(); [...mcpCalls.values()].filter(m => myTaskIds.has(m.id)).forEach(m => calls.set(`${m.server} · ${m.tool}`, (calls.get(`${m.server} · ${m.tool}`) || 0) + 1));
@@ -1526,7 +1639,11 @@ function renderDrawer() {
 document.querySelectorAll("#adTabs button").forEach(b => b.onclick = () => { drawerTab = b.dataset.t; renderDrawer(); });
 $("adClose").onclick = closeAgent;
 $("adAct").onclick = () => drawerAgent && jumpTo(drawerAgent);
-$("adTasks").onclick = () => showTab("tasksView", true);
+$("adExport").onclick = () => drawerAgent && exportTasks([drawerAgent], "csv");
+$("adAssign").onclick = () => {  // work reaches an agent through the CEAO: your change request in an approval round
+  if (!drawerAgent || !awaiting) return;
+  const f = $("apFeedback"); $("apForm").hidden = false; f.value = (f.value ? f.value + "\n" : "") + `For ${drawerAgent}: `; f.focus(); closeAgent();
+};
 $("adShow").onclick = () => { const n = drawerAgent; if (!n) return; orgMode = "hier"; showTab("orgView", true);
   requestAnimationFrame(() => { const e = fxNode(n); if (e) { e.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" }); e.classList.remove("flash"); void e.offsetWidth; e.classList.add("flash"); } }); };
 
@@ -1639,7 +1756,7 @@ function foldAll(open) { org.nodes.forEach(n => { orgOpen[n.name] = open; copies
 // ---------- agents: who ran, who is running, for how long ----------
 let agentSort = { key: "busy", dir: -1 };
 function busyMs(list, now) {  // time with at least one task open (overlapping tasks counted once)
-  const iv = list.map(t => [t.t, t.end || now]).sort((a, b) => a[0] - b[0]);
+  const iv = list.map(t => [t.t, Math.max(t.t, t.end || now)]).sort((a, b) => a[0] - b[0]);  // never a negative span
   let total = 0, cs = null, ce = null;
   for (const [s, e] of iv) { if (cs === null || s > ce) { if (cs !== null) total += ce - cs; cs = s; ce = e; } else ce = Math.max(ce, e); }
   return cs === null ? 0 : total + ce - cs;
@@ -1664,41 +1781,160 @@ function peakParallel() {
 }
 const clock = d => new Date(d).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 const dur = ms => { const s = Math.round(ms / 1000), h = Math.floor(s / 3600); return h ? `${h}h ${String(Math.floor(s % 3600 / 60)).padStart(2, "0")}m` : fmtTime(s); };
-function renderAgents() {
-  const box = $("agents"); box.replaceChildren();
-  if (!tasks.length) { box.append(el("div", "empty", "<div class='big'>No agents have run yet</div>Every agent that takes a task, including parallel copies and new hires, is listed here.")); return; }
-  const rows = agentRows(), running = rows.filter(r => r.working);
-  const stats = [
-    [rows.length, "agents ran"], [running.length, "running now"], [tasks.filter(t => t.status === "working").length, "tasks open now"],
-    [rows.filter(r => r.kind.startsWith("copy")).length, "parallel copies"], [rows.filter(r => r.kind === "hired").length, "hired this run"],
-    [peakParallel(), "most at once"], [tasks.length, "tasks in all"], [tasks.filter(t => t.status === "failed").length, "tasks failed"],
-    [dur(rows.reduce((a, r) => a + r.busy, 0)), "agent time in all"],
-  ];
-  const sg = el("div", "astats"); stats.forEach(([v, l]) => sg.append(el("div", "astat", `<b>${esc(String(v))}</b><span>${l}</span>`))); box.append(sg);
-  box.append(el("div", "hint", "<b>Time busy</b>: time with at least one task open; tasks that overlap count once. For a head it includes waiting on their team. Click a column to sort, a row to see that agent's work."));
-  const cols = [["name", "Agent"], ["kind", "Kind"], ["st", "Status"], ["tasks", "Tasks", 1], ["busy", "Time busy", 1], ["first", "First start", 1], ["last", "Last active", 1], ["tokens", "Tokens", 1]];
-  const val = (r, k) => k === "st" ? (r.working ? 0 : 1) : r[k];
-  rows.sort((a, b) => (b.working > 0) - (a.working > 0) || (val(a, agentSort.key) > val(b, agentSort.key) ? 1 : val(a, agentSort.key) < val(b, agentSort.key) ? -1 : 0) * agentSort.dir);
-  const tb = el("table", "atable"), head = el("tr");
-  cols.forEach(([k, label, num]) => {
-    const th = el("th", num ? "num" : "", esc(label) + (agentSort.key === k ? (agentSort.dir < 0 ? " ↓" : " ↑") : ""));
-    th.onclick = () => { agentSort = { key: k, dir: agentSort.key === k ? -agentSort.dir : (num ? -1 : 1) }; renderAgents(); };
-    head.append(th);
-  });
-  const thead = el("thead"); thead.append(head); tb.append(thead);
-  const body = el("tbody");
+// ---------- Agent Operations Center ----------
+const AG_COLS = [  // key, label, numeric, shown by default
+  ["name", "Agent", 0, 1], ["department", "Department", 0, 1], ["kind", "Kind", 0, 1], ["group", "Status", 0, 1], ["tasks", "Tasks", 1, 1], ["failed", "Failed", 1, 1],
+  ["busy", "Time busy", 1, 1], ["first", "First start", 1, 0], ["last", "Last activity", 1, 1], ["tokens", "Tokens", 1, 1], ["model", "Model", 0, 1]];
+let agHide = new Set(JSON.parse(localStorage.getItem("agHide") || "null") || AG_COLS.filter(c => !c[3]).map(c => c[0]));
+let agPage = 0, agSel = new Set(), agSeen = null, agPrev = new Map(), loadError = "";
+const AG_PER = 50, GROUP_LABEL = { running: "Running", idle: "Idle", stopped: "Stopped", failed: "Failed" };
+const groupOf = st => ["working", "waiting", "approval"].includes(st.s) ? "running" : st.s === "failed" ? "failed" : st.s === "stopped" ? "stopped" : "idle";
+function opsRows() {  // every agent in the run: those that worked, plus the team's roles that haven't yet
+  const rows = agentRows(), have = new Set(rows.map(r => r.name));
+  for (const n of inRunNodes()) if (!have.has(n.name)) rows.push({ name: n.name, role: n.role || "", department: n.department, kind: "org chart", working: 0, tasks: 0, failed: 0, busy: 0, first: null, last: null, tokens: 0, st: state(n.name) });
   for (const r of rows) {
-    const tr = el("tr"); tr.style.setProperty("--c", color(r.department));
-    tr.innerHTML = `<td><div class="ag"><i></i><div>${esc(r.name)}<div class="sub">${esc(r.role)}</div></div></div></td>
-      <td class="sub">${esc(r.kind)}</td><td></td>
-      <td class="num">${r.tasks}${r.failed ? ` <span class="sub">(${r.failed} failed)</span>` : ""}</td>
-      <td class="num">${dur(r.busy)}</td><td class="num">${clock(r.first)}</td><td class="num">${r.working ? "now" : clock(r.last)}</td>
-      <td class="num">${r.tokens ? fmtTok(r.tokens) : "–"}</td>`;
-    tr.children[2].append(chip({ ...r.st, n: 0 }));
-    tr.onclick = () => jumpTo(r.name); body.append(tr);
+    const mine = tasks.filter(t => t.agent === r.name), m = [...mine].reverse().find(t => t.model);
+    r.model = m ? short(m.model) : ""; r.group = groupOf(r.st); r.done = mine.filter(t => t.status === "done").length;
+    r.department = r.department || (nodeByName(r.name)?.key === org.top ? "Leadership" : "");
+    r.kindLabel = r.kind.startsWith("copy") ? "parallel copy" : r.kind;
   }
-  tb.append(body); const w = el("div", "awrap"); w.append(tb); box.append(w);
+  return rows;
 }
+function opsFill(id, label, values, cur) {
+  const sel = $(id), want = cur ?? sel.value, opts = [["", label], ...[...values].filter(Boolean).sort().map(v => [v, v])];
+  if (sel.dataset.sig !== opts.join("|")) { sel.replaceChildren(...opts.map(([v, t]) => new Option(t, v))); sel.dataset.sig = opts.join("|"); }
+  sel.value = opts.some(o => o[0] === want) ? want : "";
+}
+const OPS_ICONS = { all: KI_AG(), run: '<path d="M7 4l12 8-12 8z"/>', idle: '<path d="M8 5v14M16 5v14"/>', stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>', fail: '<path d="M6 6l12 12M18 6L6 18"/>',
+  tasks: '<path d="M10 6h10M10 12h10M10 18h10M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17"/>', tfail: '<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17h.01"/>',
+  par: '<path d="M4 7h16M4 12h16M4 17h16"/>', tok: '<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9 10h6M9 14h6"/>' };
+function KI_AG() { return '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/>'; }
+function opsMetrics(rows) {
+  const box = $("opsMetrics"), g = k => rows.filter(r => r.group === k).length, spent = Object.values(pay).reduce((a, b) => a + b, 0);
+  const now = tasks.filter(t => t.status === "working").length;
+  const cards = [["all", "var(--primary)", rows.length, "Total agents", `${rows.filter(r => r.tasks).length} have worked`],
+    ["run", "var(--accent2)", g("running"), "Running", "working or waiting on team"], ["idle", "var(--faint)", g("idle"), "Idle", "done or not started"],
+    ["stop", "var(--warn)", g("stopped"), "Stopped", "cut short by a stop"], ["fail", "var(--bad)", g("failed"), "Failed agents", "last task failed"],
+    ["tasks", "var(--accent)", tasks.length, "Total tasks", `${tasks.filter(t => t.status === "done").length} done`], ["tfail", "var(--bad)", tasks.filter(t => t.status === "failed").length, "Failed tasks", tasks.length ? `${Math.round(100 * tasks.filter(t => t.status === "failed").length / tasks.length)}% of all` : "none yet"],
+    ["par", "var(--ok)", now, "Parallel now", `peak ${peakParallel()} at once`], ["tok", "var(--warn)", spent, "Tokens", "used by this run", fmtTok]];
+  if (box.dataset.built !== "1") {
+    box.replaceChildren(...cards.map(([k, c, , l], i) => { const d = el("div", "kpi"); d.style.setProperty("--c", c); d.style.setProperty("--i", i); d.dataset.k = k;
+      d.innerHTML = `<div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${OPS_ICONS[k]}</svg></div><div><div class="v">0</div><div class="l">${l}</div><div class="s"></div></div>`; return d; }));
+    box.dataset.built = "1";
+  }
+  cards.forEach(([k, , v, , sub, f]) => { const d = box.querySelector(`[data-k="${k}"]`); countTo(d.querySelector(".v"), "ops" + k, v, f); d.querySelector(".s").textContent = sub; d.classList.toggle("hot", k === "run" && v > 0); });
+}
+function opsFiltered(rows) {
+  const q = $("agQ").value.trim().toLowerCase(), d = $("agDept").value, st = $("agStatus").value, m = $("agModel").value, k = $("agKind").value;
+  return rows.filter(r => (!q || r.name.toLowerCase().includes(q) || r.role.toLowerCase().includes(q)) && (!d || r.department === d) && (!st || r.group === st) && (!m || r.model === m) && (!k || r.kindLabel === k));
+}
+function renderAgents() {
+  const tb = $("agTable"), body = tb.tBodies[0], empty = $("agEmpty");
+  $("agPause").hidden = !runActive; const meta = runsList.find(r => r.id === currentRun);
+  $("agResume").hidden = runActive || !meta || !["stopped", "failed", "interrupted"].includes(meta.status);
+  if (replaying) {  // loading: a skeleton, not an empty table
+    tb.tHead.replaceChildren(); body.replaceChildren(...Array.from({ length: 8 }, () => { const tr = el("tr", "skel"); tr.innerHTML = "<td></td>".repeat(6); return tr; }));
+    empty.replaceChildren(); $("agPager").replaceChildren(); return;
+  }
+  const all = opsRows(); opsMetrics(all);
+  $("opsSub").textContent = currentRun ? `Run ${currentRun}${runActive ? " · live" : ""} · ${all.length} agents` : "No run open: create an AI workforce and press Run.";
+  opsFill("agDept", "All departments", new Set(all.map(r => r.department))); opsFill("agModel", "All models", new Set(all.map(r => r.model)));
+  opsFill("agKind", "All kinds", new Set(all.map(r => r.kindLabel)));
+  if (!$("agStatus").options.length) $("agStatus").replaceChildren(new Option("All statuses", ""), ...Object.entries(GROUP_LABEL).map(([v, t]) => new Option(t, v)));
+  const rows = opsFiltered(all);
+  const cols = AG_COLS.filter(c => !agHide.has(c[0]) || c[0] === "name");
+  const key = agentSort.key, val = r => key === "group" ? ["running", "failed", "stopped", "idle"].indexOf(r.group) : (r[key] ?? -1);
+  rows.sort((a, b) => { const x = val(a), y = val(b); return (x > y ? 1 : x < y ? -1 : 0) * agentSort.dir || a.name.localeCompare(b.name); });
+  const pages = Math.max(1, Math.ceil(rows.length / AG_PER)); agPage = Math.min(agPage, pages - 1);
+  const page = rows.slice(agPage * AG_PER, agPage * AG_PER + AG_PER);
+  // header
+  const hr = el("tr"), ca = el("th", "chk"), cb = el("input"); cb.type = "checkbox"; cb.setAttribute("aria-label", "Select every agent on this page");
+  cb.checked = page.length > 0 && page.every(r => agSel.has(r.name)); cb.indeterminate = !cb.checked && page.some(r => agSel.has(r.name));
+  cb.onclick = e => { e.stopPropagation(); page.forEach(r => cb.checked ? agSel.add(r.name) : agSel.delete(r.name)); renderAgents(); }; ca.append(cb); hr.append(ca);
+  cols.forEach(([k, label, num]) => { const th = el("th", num ? "num" : "", esc(label) + (key === k ? (agentSort.dir < 0 ? " ↓" : " ↑") : ""));
+    if (key === k) th.setAttribute("aria-sort", agentSort.dir < 0 ? "descending" : "ascending");
+    th.onclick = () => { agentSort = { key: k, dir: agentSort.key === k ? -agentSort.dir : (num ? -1 : 1) }; renderAgents(); }; hr.append(th); });
+  tb.tHead.replaceChildren(hr);
+  // body
+  const first = agSeen === null; agSeen = agSeen || new Set(); const out = [];
+  for (const r of page) {
+    const tr = el("tr", r.group === "running" ? "running" : ""); tr.style.setProperty("--c", color(r.department)); tr.tabIndex = 0; tr.dataset.name = r.name;
+    if (agSel.has(r.name)) tr.classList.add("sel");
+    if (!first && !agSeen.has(r.name)) tr.classList.add("new");
+    const prev = agPrev.get(r.name); if (prev && prev !== r.st.s && (r.st.s === "done" || r.st.s === "failed")) tr.classList.add(r.st.s === "done" ? "ok-flash" : "bad-flash");
+    agPrev.set(r.name, r.st.s); agSeen.add(r.name);
+    const td0 = el("td", "chk"), c = el("input"); c.type = "checkbox"; c.checked = agSel.has(r.name); c.setAttribute("aria-label", `Select ${r.name}`);
+    c.onclick = e => { e.stopPropagation(); c.checked ? agSel.add(r.name) : agSel.delete(r.name); renderAgents(); }; td0.append(c); tr.append(td0);
+    const pct = v => r.tasks ? `${100 * v / r.tasks}%` : "0";
+    const cell = { name: `<div class="agc"><div class="av">${esc(initials(r.name))}</div><div><b>${esc(r.name)}</b><small>${esc(r.role)}</small></div></div>`,
+      department: esc(r.department || "–"), kind: `<span class="sub">${esc(r.kindLabel)}</span>`, group: "",
+      tasks: `${r.tasks}<div class="tbar"><i class="d" style="width:${pct(r.done)}"></i><i class="f" style="width:${pct(r.failed)}"></i><i class="w" style="width:${pct(r.working)}"></i></div>`,
+      failed: r.failed ? `<span style="color:var(--bad)">${r.failed}</span>` : "0", busy: r.busy ? dur(r.busy) : "–",
+      first: r.first ? `${clock(r.first)}<div class="sub">${new Date(r.first).toLocaleDateString([], { month: "short", day: "numeric" })}</div>` : "–",
+      last: r.working ? "now" : r.last ? `${esc(ago(r.last / 1000))}` : "–", tokens: r.tokens ? fmtTok(r.tokens) : "–", model: r.model ? `<span class="mdl">${esc(r.model)}</span>` : "–" };
+    cols.forEach(([k, , num]) => { const td = el("td", num ? "num" : "", cell[k]); if (k === "group") td.append(chip({ ...r.st, n: 0 })); tr.append(td); });
+    tr.onclick = () => openAgent(r.name); tr.onkeydown = e => { if (e.key === "Enter") openAgent(r.name); if (e.key === " ") { e.preventDefault(); c.click(); } };
+    out.push(tr);
+  }
+  body.replaceChildren(...out);
+  // states
+  empty.replaceChildren();
+  if (loadError) empty.append(el("div", "ops-state err", `<b>Couldn't load the run</b>${esc(loadError)}`));
+  else if (!all.length) empty.append(el("div", "ops-state", "<b>No agents yet</b>Create an AI workforce or open a run from Runs."));
+  else if (!rows.length) { const d = el("div", "ops-state", "<b>No agents match these filters</b>"); const b = el("button", "ghost", "Reset filters"); b.onclick = resetAgFilters; d.append(b); empty.append(d); }
+  // pager
+  const pg = $("agPager"); pg.replaceChildren();
+  if (rows.length) {
+    pg.append(el("span", "", `${agPage * AG_PER + 1}–${Math.min(rows.length, (agPage + 1) * AG_PER)} of ${rows.length}`));
+    const pv = el("button", "ghost", "‹ Prev"), nx = el("button", "ghost", "Next ›"); pv.disabled = agPage === 0; nx.disabled = agPage >= pages - 1;
+    pv.onclick = () => { agPage--; renderAgents(); }; nx.onclick = () => { agPage++; renderAgents(); }; if (pages > 1) pg.append(pv, nx);
+  }
+  // bulk bar
+  for (const n of [...agSel]) if (!all.some(r => r.name === n)) agSel.delete(n);
+  const bulk = $("agBulk"); bulk.hidden = !agSel.size;
+  if (agSel.size) {
+    bulk.replaceChildren(el("b", "", `${agSel.size} selected`));
+    const mk = (t, f, title) => { const b = el("button", "ghost sm", t); b.onclick = f; if (title) b.title = title; bulk.append(b); };
+    mk("Export records (CSV)", () => exportTasks([...agSel], "csv")); mk("Inspect logs", () => jumpTo([...agSel][0]), "Open the first selected agent's work in Activity");
+    if (agSel.size === 1) mk("Open details", () => openAgent([...agSel][0]));
+    mk("Clear", () => { agSel.clear(); renderAgents(); });
+    bulk.append(el("span", "hint", "Agents can't be paused one by one: Pause run stops them all after their current model call."));
+  }
+}
+function resetAgFilters() { ["agQ", "agDept", "agStatus", "agModel", "agKind"].forEach(i => $(i).value = ""); agPage = 0; renderAgents(); }
+["agQ", "agDept", "agStatus", "agModel", "agKind"].forEach(i => $(i).addEventListener(i === "agQ" ? "input" : "change", () => { agPage = 0; renderAgents(); }));
+$("agReset").onclick = resetAgFilters;
+function menu(btn, box, fill) {
+  $(btn).onclick = e => { e.stopPropagation(); const open = $(box).hidden; document.querySelectorAll(".menu").forEach(m => m.hidden = true); if (open && fill) fill(); $(box).hidden = !open; $(btn).setAttribute("aria-expanded", String(open)); };
+}
+document.addEventListener("click", e => { if (!e.target.closest(".menu-wrap")) document.querySelectorAll(".menu").forEach(m => m.hidden = true); });
+menu("agColsBtn", "agCols", () => { $("agCols").replaceChildren(...AG_COLS.filter(c => c[0] !== "name").map(([k, l]) => { const lab = el("label"), c = el("input"); c.type = "checkbox"; c.checked = !agHide.has(k);
+  c.onchange = () => { c.checked ? agHide.delete(k) : agHide.add(k); localStorage.setItem("agHide", JSON.stringify([...agHide])); renderAgents(); }; lab.append(c, l); lab.onclick = e => e.stopPropagation(); return lab; })); });
+menu("agExportBtn", "agExport");
+$("agExport").querySelectorAll("button").forEach(b => b.onclick = () => { const x = b.dataset.x, names = agSel.size ? [...agSel] : opsFiltered(opsRows()).map(r => r.name);
+  if (x === "agents-csv") exportAgents(names); else exportTasks(names, x === "tasks-json" ? "json" : "csv"); $("agExport").hidden = true; });
+function download(name, text, type) { const a = el("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+const csv = rows => rows.map(r => r.map(v => { const s2 = v == null ? "" : String(v); return /[",\n]/.test(s2) ? `"${s2.replace(/"/g, '""')}"` : s2; }).join(",")).join("\n");
+const iso = ms => ms ? new Date(ms).toISOString() : "";
+function exportAgents(names) {
+  const rows = opsRows().filter(r => names.includes(r.name));
+  download(`agents-${currentRun || "team"}.csv`, csv([["agent", "role", "department", "kind", "status", "tasks", "done", "failed", "busy_seconds", "first_start", "last_activity", "tokens", "model"],
+    ...rows.map(r => [r.name, r.role, r.department, r.kindLabel, r.st.label, r.tasks, r.done, r.failed, Math.round(r.busy / 1000), iso(r.first), iso(r.last), r.tokens, r.model])]), "text/csv");
+}
+function taskRecords(names) {
+  return tasks.filter(t => names.includes(t.agent)).map(t => ({ id: t.id, agent: t.agent, role: t.role, department: t.department || "", given_by: t.by, task: t.text, status: t.status,
+    started: iso(t.t), ended: iso(t.end), duration_seconds: t.end ? Math.round((t.end - t.t) / 1000) : null, model: t.model || "", effort: t.effort || "", tokens: t.tok || 0, escalated: !!t.escalated }));
+}
+function exportTasks(names, fmt) {
+  const recs = taskRecords(names), base = `execution-records-${currentRun || "run"}`;
+  if (fmt === "json") return download(base + ".json", JSON.stringify({ run: currentRun, exported: new Date().toISOString(), records: recs }, null, 2), "application/json");
+  const keys = ["id", "agent", "role", "department", "given_by", "task", "status", "started", "ended", "duration_seconds", "model", "effort", "tokens", "escalated"];
+  download(base + ".csv", csv([keys, ...recs.map(r => keys.map(k => r[k]))]), "text/csv");
+}
+$("agPause").onclick = () => stopRun(currentRun);
+$("agResume").onclick = () => resume(currentRun);
+$("opsWorkforce").onclick = () => narrow.matches ? drawer(true) : (setupShown(true), $("topic").focus());
+$("opsCreateAgent").onclick = () => { $("editYaml").click(); toast("var(--primary)", "+", "Create an agent", "Add a role under roles: in the team file (name, role, department), then save. Or design a whole company with Super team.", "Super team", () => location.href = "/super", 9000); };
 function trow(o) {
   const r = el("div", "trow"); r.style.setProperty("--c", color(o.department));
   r.innerHTML = `<div class="avatar">${esc(initials(o.agent))}</div>
@@ -2109,7 +2345,7 @@ function handle(ev) {
   if (ev.type === "caught_up") return caughtUp();
   if (replaying) { clearTimeout(replayTimer); replayTimer = setTimeout(caughtUp, 1200); }  // a long pause also means caught up (servers without the marker)
   if (ev.type === "ping") return;
-  if (ev.ts) { firstTs = firstTs || ev.ts * 1000; lastTs = ev.ts * 1000; }
+  if (ev.ts) { firstTs = firstTs || ev.ts * 1000; lastTs = Math.max(lastTs || 0, ev.ts * 1000); }  // one event with a wrong clock can't move the end back
   if (ev.type === "start") onStart(ev);
   else if (ev.type === "done") onDone(ev);
   else if (ev.type === "file") onFile(ev);
@@ -2121,7 +2357,7 @@ function handle(ev) {
     if (ev.phase === "done") { c.end = tsMs(ev); c.ok = ev.ok; }
     mcpCalls.set(ev.call, c); renderAll();
   }
-  else if (ev.type === "tokens") { const t = taskById(ev.id); if (t) { pay[t.agent] = (pay[t.agent] || 0) + ev.input + ev.output; renderAll(); } }
+  else if (ev.type === "tokens") { const t = taskById(ev.id); if (t) { pay[t.agent] = (pay[t.agent] || 0) + ev.input + ev.output; t.tok = (t.tok || 0) + ev.input + ev.output; renderAll(); } }
   else if (ev.type === "approval") onApproval(ev);
   else if (ev.type === "decision") onDecision(ev);
   else if (ev.type === "final") { runFinal = true; }
@@ -2151,7 +2387,7 @@ function handle(ev) {
   feedFrom(ev); liveNotice(ev);
 }
 async function attach(runId) {
-  replaying = true; $("org").classList.add("loading"); $("orgLoader").hidden = false; $("orgLoader").classList.remove("out"); loaderAt = performance.now();  // hold drawing until the saved history is in
+  replaying = true; loadError = ""; agSeen = null; agPrev = new Map(); agSel.clear(); if (!$("agentsView").hidden) renderAgents(); $("org").classList.add("loading"); $("orgLoader").hidden = false; $("orgLoader").classList.remove("out"); loaderAt = performance.now();  // hold drawing until the saved history is in
   resetView(); currentRun = runId;
   fetch(`/setup?run=${encodeURIComponent(runId)}`).then(r => r.ok ? r.json() : (runSetupMissing = true, null))
     .then(s => { runSetup = s; renderAll(); }).catch(() => { runSetupMissing = true; renderAll(); });
@@ -2178,7 +2414,7 @@ async function attach(runId) {
         if (line) handle(JSON.parse(line));
       }
     }
-  } catch (e) { failCard("**Lost the connection to the run.** " + String(e.message || e) + "\n\nThe run keeps going on the server; reload the page to follow it again."); }
+  } catch (e) { loadError = String(e.message || e); failCard("**Lost the connection to the run.** " + String(e.message || e) + "\n\nThe run keeps going on the server; reload the page to follow it again."); }
   caughtUp(); clearInterval(timer);
   if (firstTs && lastTs) $("sTime").textContent = fmtTime((lastTs - firstTs) / 1000);
   setRunning(false); await refreshRuns(); loadFiles(); renderAll(); renderTasks(); refreshProjects();
@@ -2352,11 +2588,14 @@ function railMin(on) {
   $("railToggle").setAttribute("aria-pressed", String(on)); $("railToggle").title = on ? "Expand the menu" : "Collapse the menu";
 }
 $("railToggle").onclick = () => railMin(!document.body.classList.contains("rail-min"));
+$("cwCollapse").onclick = () => setupShown(false);
 document.querySelectorAll(".tab .n").forEach(n => {  // a folded menu shows only counts that say something
   const f = () => n.toggleAttribute("data-zero", n.textContent.trim() === "0"); f();
   new MutationObserver(f).observe(n, { childList: true, characterData: true, subtree: true });
 });
-railMin(!!localStorage.getItem("railMin")); if (localStorage.getItem("setupHidden")) setupShown(false);
+railMin(!!localStorage.getItem("railMin"));
+if (localStorage.getItem("setupHidden") === null) document.body.classList.add("setup-hidden");  // decided once runs are known
+else if (localStorage.getItem("setupHidden")) setupShown(false);
 else if (!narrow.matches) $("menuBtn").setAttribute("aria-expanded", "true");
 $("drawerClose").onclick = $("scrim").onclick = () => drawer(false);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("drawer-open")) drawer(false); });
@@ -2607,11 +2846,11 @@ function bootContext() {
 
 // count-up numbers
 const shown = {};
-function countTo(e, key, to) {
+function countTo(e, key, to, fmt = String) {
   const from = shown[key] ?? 0; shown[key] = to;
-  if (reduced() || from === to) { e.textContent = to; return; }
+  if (reduced() || from === to) { e.textContent = fmt(to); return; }
   const t0 = performance.now(), d = 380;
-  const step = now => { const k = Math.min(1, (now - t0) / d), v = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))); e.textContent = v; if (k < 1) requestAnimationFrame(step); };
+  const step = now => { const k = Math.min(1, (now - t0) / d), v = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))); e.textContent = fmt(v); if (k < 1) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
 
@@ -2865,6 +3104,7 @@ $("zipLink").onclick = e => { if (!fileSet.size) { e.preventDefault(); setStatus
 refreshProjects().then(() => bootStep("Projects loaded"), () => bootStep());
 refreshRuns(true).then(r => {  // follow the active run (or the latest), and start on the Overview
   checkSys(); bootStep("Runs loaded");
+  if (localStorage.getItem("setupHidden") === null && !narrow.matches) { if (r.runs.length) document.body.classList.add("setup-hidden"); else setupShown(true); }
   const id = r.active || (r.runs[0] && r.runs[0].id);
   if (id) attach(id); else bootStep("Ready");
   if (!userPicked) showTab("overview", true);
