@@ -1238,6 +1238,38 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
 .cat .top .tag3 { margin-left: auto; font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); white-space: nowrap }
 .cat p { margin: 0; font-size: 12.5px; color: var(--mute); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
 .cat small { font-size: 11.5px; color: var(--faint) } .cat.new { animation: popIn .4s var(--ease) both; border-color: var(--ok); box-shadow: 0 0 20px color-mix(in srgb, var(--ok) 30%, transparent) }
+/* catalog sections: totals, filters, groups */
+.st-nav button { display: flex; align-items: center; gap: 6px } .st-count { margin-left: auto; min-width: 26px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; text-align: center; color: var(--ink); background: color-mix(in srgb, var(--primary) 20%, transparent); animation: popIn .35s var(--ease) both; font-variant-numeric: tabular-nums }
+.st-nav button[aria-current=true] .st-count { background: var(--primary); color: #fff; box-shadow: 0 0 12px color-mix(in srgb, var(--primary) 55%, transparent) }
+.catx-head { position: relative; overflow: hidden } .catx-head::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: linear-gradient(90deg, transparent, var(--primary), var(--accent2), transparent); background-size: 200% 100%; animation: shine 3.5s linear infinite }
+.catx-title { display: flex; gap: 12px; align-items: center; margin-bottom: 12px } .catx-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 18px; color: #fff; flex: none; background: linear-gradient(135deg, var(--primary), var(--accent2)); box-shadow: 0 8px 22px color-mix(in srgb, var(--primary) 35%, transparent); animation: float 4s ease-in-out infinite }
+.catx-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px }
+.ckpi { position: relative; display: flex; gap: 10px; align-items: center; padding: 11px 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: linear-gradient(160deg, var(--panel2), var(--panel)); color: inherit; font: inherit; text-align: left; cursor: pointer; overflow: hidden; animation: rise .3s var(--ease) both; animation-delay: calc(var(--k) * 60ms); transition: transform .16s, border-color .16s, box-shadow .16s }
+.ckpi:hover:not(:disabled) { transform: translateY(-2px); border-color: color-mix(in srgb, var(--c) 55%, var(--line)); box-shadow: 0 10px 26px color-mix(in srgb, var(--c) 18%, transparent) } .ckpi:disabled { cursor: default; opacity: 1 }
+.ckpi.sel { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 10px 26px color-mix(in srgb, var(--c) 22%, transparent) }
+.ckpi i { font-style: normal; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; flex: none; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent) }
+.ckpi .v { display: block; font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums } .ckpi span { font-size: 12px; color: var(--mute) }
+.ckpi em { position: absolute; left: 12px; right: 12px; bottom: 6px; height: 3px; border-radius: 3px; background: color-mix(in srgb, var(--c) 12%, transparent); overflow: hidden } .ckpi em s { display: block; height: 100%; width: 0; background: var(--c); border-radius: 3px; transition: width .8s var(--ease) .15s }
+.catx-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap } .catx-bar .search { flex: 1 1 240px; height: 36px }
+.catx-ctl { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--mute) } .catx-ctl select { height: 36px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); padding: 0 8px; width: auto }
+.catx-dir { width: 36px; height: 36px; padding: 0; font-size: 15px } .catx-view button { height: 34px; padding: 0 11px } .catx-bar .run-btn { margin-left: auto }
+.catx-facets { display: grid; gap: 6px; margin: 12px 0 4px } .catx-frow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center } .catx-flab { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); min-width: 84px }
+.fchip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel2); color: var(--mute); font: inherit; font-size: 12.5px; cursor: pointer; transition: background .15s, color .15s, border-color .15s, transform .15s }
+.fchip b { font-size: 11px; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); font-variant-numeric: tabular-nums } .fchip:hover { color: var(--ink); border-color: color-mix(in srgb, var(--primary) 45%, var(--line)); transform: translateY(-1px) }
+.fchip.on { color: #fff; border-color: var(--primary); background: color-mix(in srgb, var(--primary) 70%, transparent); box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 30%, transparent) } .fchip.on b { background: rgba(255,255,255,.22); color: #fff }
+.fchip.zero { opacity: .45 } .fchip.more { border-style: dashed } .fchip.pop { animation: chipPop .35s var(--ease) }
+.catx-info { display: flex; align-items: center; gap: 12px; font-size: 12.5px; color: var(--mute); margin: 8px 0 10px } .catx-info .v { color: var(--ink); font-variant-numeric: tabular-nums } .linkish { border: 0; background: none; color: var(--primary); cursor: pointer; font: inherit; padding: 0 }
+.cgx { margin-bottom: 10px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--panel2) 50%, transparent); animation: rise .28s var(--ease) both; animation-delay: calc(var(--k) * 40ms) }
+.cgx-h { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; color: inherit; font: inherit; padding: 10px 12px; cursor: pointer; text-align: left }
+.cgx-h .car { transition: transform .2s var(--ease); transform: rotate(90deg); color: var(--faint) } .cgx.folded .cgx-h .car { transform: none }
+.cgx-h i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); flex: none } .cgx-h b { font-size: 13.5px } .cgx-h .n { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent) }
+.cgx-h em { margin-left: auto; width: 120px; height: 4px; border-radius: 4px; background: color-mix(in srgb, var(--c) 12%, transparent); overflow: hidden } .cgx-h em s { display: block; height: 100%; background: var(--c); border-radius: 4px; animation: growX .7s var(--ease) both; transform-origin: left }
+.cgx-b { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .28s var(--ease); padding: 0 12px 12px } .cgx-b > div { overflow: hidden; min-height: 0 } .cgx.folded .cgx-b { grid-template-rows: 0fr; padding-bottom: 0 }
+.cat-grid.list { grid-template-columns: minmax(0, 1fr); gap: 4px } .cat-grid.list .cat { flex-direction: row; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px }
+.cat-grid.list .cat .top { flex: 0 0 min(320px, 40%); min-width: 0 } .cat-grid.list .cat p { flex: 1; -webkit-line-clamp: 1; min-width: 0 } .cat-grid.list .cat small { flex: 0 0 auto; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.catx-empty { display: grid; place-items: center; gap: 4px; padding: 36px; color: var(--mute); text-align: center; animation: fadeIn .3s both } .catx-empty i { font-style: normal; font-size: 28px; opacity: .6; animation: float 3s ease-in-out infinite }
+@media (max-width: 700px) { .catx-bar .run-btn { margin-left: 0 } .catx-flab { min-width: 100% } .cat-grid.list .cat { flex-wrap: wrap } .cat-grid.list .cat .top { flex-basis: 100% } .cgx-h em { display: none } }
+
 .cat-more { margin: 10px auto 0; display: block }
 .fsform { display: flex; flex-direction: column; gap: 6px } .fsform label { font-size: 12px; font-weight: 700; color: var(--mute); margin-top: 4px } .fsform input, .fsform textarea, .fsform select { width: 100%; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg2); color: var(--ink); font: inherit }
 .fsform textarea { min-height: 120px; resize: vertical; font: 12.5px ui-monospace, monospace } .fsform .pick { display: flex; flex-wrap: wrap; gap: 4px; max-height: 130px; overflow: auto; padding: 6px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg2) }
@@ -3015,7 +3047,7 @@ let stSec = "models", health = null;
 const pref = (k, d) => localStorage.getItem("pref." + k) ?? d, setPref = (k, v) => localStorage.setItem("pref." + k, v);
 function applyPrefs() { document.body.classList.toggle("calm", pref("motion", "full") === "calm"); }
 const notifOn = k => pref("notify." + k, "1") === "1";
-function showSt(sec) { stSec = sec; document.querySelectorAll("#stNav button").forEach(b => b.setAttribute("aria-current", String(b.dataset.st === sec))); document.querySelector('.st-sec[data-sec="models"]').hidden = sec !== "models"; $("stOther").hidden = sec === "models"; if (sec !== "models") renderSt(); else loadSettings(); }
+function showSt(sec) { stSec = sec; loadCatalog().catch(() => {}); document.querySelectorAll("#stNav button").forEach(b => b.setAttribute("aria-current", String(b.dataset.st === sec))); document.querySelector('.st-sec[data-sec="models"]').hidden = sec !== "models"; $("stOther").hidden = sec === "models"; if (sec !== "models") renderSt(); else loadSettings(); }
 async function getHealth(force) { if (!health || force) { try { health = await (await fetch("/health", { cache: "no-store" })).json(); } catch (e) { health = { checks: [{ name: "Backend", ok: false, detail: String(e) }], limits: {} }; } } return health; }
 const card = (title, hint, ...kids) => { const c = el("div", "st-card"); c.append(el("h3", "", title)); if (hint) c.append(el("div", "hint", hint)); kids.forEach(k => c.append(k)); return c; };
 const srow = (label, sub, ctrl) => { const r = el("div", "st-row"); r.append(el("div", "", `<b>${label}</b>${sub ? `<small>${sub}</small>` : ""}`)); if (ctrl) r.append(ctrl); return r; };
@@ -3110,35 +3142,115 @@ async function renderSt() {
 
 // ---------- Settings: skills, MCP servers and agents, with Add ----------
 let catData = null, catShow = {}, catNew = null;
-async function loadCatalog(force) { if (!catData || force) { const r = await fetch("/catalog", { cache: "no-store" }); if (!r.ok) throw new Error(await r.text()); catData = await r.json(); } return catData; }
-function catPage(kind) {  // one section: search, a filter, the list, and Add
-  const box = el("div"), D = catData, defs = {
-    skills: { list: D.skills, title: "Skills", hint: `${D.skills.length} skills${D.stored === "database" ? ", kept in the database (agentic-os.db)" : ""}. Agents open them while they work; a role gets one by naming it in the team file (skills: [...]).`, add: "+ Add skill", icon: "✦",
-      cats: [...new Set(D.skills.map(x => x.category))].sort(), cat: x => x.category, text: x => x.name + " " + x.about + " " + x.category, color: x => x.source === "ours" ? "var(--accent)" : "var(--accent2)",
-      tag: x => x.used_by.length ? `${x.used_by.length} role${x.used_by.length === 1 ? "" : "s"}` : x.source === "ours" ? "ours" : x.source, sub: x => x.used_by.length ? "used by " + x.used_by.slice(0, 4).join(", ") + (x.used_by.length > 4 ? "…" : "") : x.category },
-    mcplist: { list: D.mcp, title: "MCP servers", hint: `${D.mcp.length} servers: built in, or added here (saved in ${D.mcp_file}). A team turns one on in its team file (mcp: {name: true}) and gives it to roles (mcp: [name]).`, add: "+ Add MCP server", icon: "⌁",
-      cats: ["built in", "added", "on in this team"], cat: x => x.builtin ? "built in" : "added", catTest: (x, c) => c === "on in this team" ? x.on_in_team : (x.builtin ? "built in" : "added") === c, text: x => x.name + " " + x.about + " " + x.where, color: x => x.on_in_team ? "var(--ok)" : x.builtin ? "var(--primary)" : "var(--warn)",
-      tag: x => x.on_in_team ? "on in this team" : x.builtin ? "built in" : "added", sub: x => `${x.kind} · ${x.where.slice(0, 70)}${x.env.length ? " · needs " + x.env.join(", ") : ""}` },
-    agentlist: { list: [...D.roles.map(r => ({ ...r, team: true, about: r.role })), ...D.agents], title: "Agents", hint: `${D.roles.length} roles in this team and ${D.agents.length} agent profiles HR can hire from${D.stored === "database" ? " (kept in the database)" : ""}. A new profile is hireable at once; to make it a fixed role, add it in the team file.`, add: "+ Add agent", icon: "☺",
-      cats: ["in this team", "profiles", ...new Set(D.agents.map(x => x.department).filter(Boolean))].sort((a, b) => (a === "in this team" ? -1 : b === "in this team" ? 1 : 0) || (a === "profiles" ? -1 : b === "profiles" ? 1 : a.localeCompare(b))),
-      cat: x => x.team ? "in this team" : x.department, catTest: (x, c) => c === "in this team" ? x.team : c === "profiles" ? !x.team : (x.department || "") === c, text: x => x.name + " " + (x.role || "") + " " + (x.about || "") + " " + (x.department || "") + " " + (x.skills || []).join(" "),
-      color: x => x.team ? "var(--primary)" : color(x.department), tag: x => x.team ? "team role" : "profile", sub: x => `${x.department || ""}${(x.skills || []).length ? " · " + x.skills.slice(0, 3).join(", ") + ((x.skills || []).length > 3 ? "…" : "") : ""}${x.mcp && x.mcp.length ? " · MCP " + x.mcp.join(", ") : ""}` },
-    workflowlist: { list: D.workflows || [], title: "Workflows", hint: `${(D.workflows || []).length} workflows: step-by-step recipes of skills and MCP servers. Pick one in Create AI Workforce and its steps go with the brief, so the team plans along them.`, add: "+ Add workflow", icon: "⇢",
-      cats: ["ours", "added"], cat: x => x.source === "ours" ? "ours" : "added", text: x => x.name + " " + (x.about || "") + " " + x.steps.map(st => st.what + " " + st.skills.join(" ") + " " + st.mcp.join(" ")).join(" "),
-      color: x => x.source === "ours" ? "var(--accent)" : "var(--warn)", tag: x => `${x.steps.length} steps`, sub: x => { const sk = new Set(x.steps.flatMap(st => st.skills)), mc = new Set(x.steps.flatMap(st => st.mcp)); return `${sk.size} skills${mc.size ? ` · MCP ${[...mc].join(", ")}` : ""}`; } } }[kind];
-  const bar = el("div", "cat-bar"), q2 = el("div", "search"); q2.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" placeholder="Search ${defs.title.toLowerCase()}…" aria-label="Search ${defs.title}">`;
-  const f = el("select"); f.setAttribute("aria-label", "Filter"); f.append(new Option("All", ""), ...defs.cats.map(c => new Option(c, c)));
-  const add = el("button", "run-btn sm", defs.add); add.onclick = () => catAdd(kind);
-  bar.append(q2, f, add); box.append(card(defs.title, defs.hint, bar));
-  const grid = el("div", "cat-grid"), more = el("button", "ghost cat-more", ""); box.lastChild.append(grid, more);
-  const draw = () => { const qq = q2.querySelector("input").value.trim().toLowerCase(), c = f.value, lim = catShow[kind] || 60;
-    const list = defs.list.filter(x => (!qq || defs.text(x).toLowerCase().includes(qq)) && (!c || (defs.catTest ? defs.catTest(x, c) : defs.cat(x) === c)));
-    grid.replaceChildren(...list.slice(0, lim).map((x, k) => { const b = el("button", "cat" + (catNew && catNew === kind + ":" + x.name ? " new" : "")); b.style.setProperty("--c", defs.color(x)); b.style.setProperty("--k", Math.min(k, 30));
-      b.innerHTML = `<div class="top"><i>${defs.icon}</i><b title="${esc(x.name)}">${esc(x.name)}</b><span class="tag3">${esc(defs.tag(x))}</span></div><p>${esc(x.about || x.role || "")}</p><small>${esc(defs.sub(x))}</small>`;
-      b.onclick = () => catDetail(kind, x); return b; }));
-    if (!list.length) grid.append(el("div", "hint", "Nothing matches."));
-    more.hidden = list.length <= lim; more.textContent = `Show all ${list.length}`; more.onclick = () => { catShow[kind] = 9999; draw(); }; };
-  q2.querySelector("input").oninput = draw; f.onchange = draw; draw();
+async function loadCatalog(force) { if (!catData || force) { const r = await fetch("/catalog", { cache: "no-store" }); if (!r.ok) throw new Error(await r.text()); catData = await r.json(); catNavCounts(); } return catData; }
+function catNavCounts() {  // totals beside Skills, MCP servers, Agents and Workflows in the Settings menu
+  if (!catData) return; const D = catData, n = { skills: D.skills.length, mcplist: D.mcp.length, agentlist: D.roles.length + D.agents.length, workflowlist: (D.workflows || []).length };
+  Object.entries(n).forEach(([k, v]) => { const b = document.querySelector(`#stNav [data-st="${k}"]`); if (!b) return; let c = b.querySelector(".st-count"); if (!c) { c = el("span", "st-count"); b.append(c); } countTo(c, "stn" + k, v); });
+}
+const catState = {};  // per section: search, facet picks, group, sort, view, folded groups (layout choices kept in this browser)
+function catSt(kind, def) {
+  if (!catState[kind]) { let saved = {}; try { saved = JSON.parse(localStorage.getItem("cat." + kind) || "{}"); } catch {}
+    catState[kind] = { q: "", f: {}, group: def.groups.some(g => g[0] === saved.group) ? saved.group : def.groups[1][0], sort: def.sorts.some(s => s[0] === saved.sort) ? saved.sort : def.sorts[0][0], dir: saved.dir === -1 ? -1 : 1, view: saved.view === "list" ? "list" : "grid", fold: new Set(saved.fold || []), lim: {} }; }
+  return catState[kind];
+}
+function catSave(kind) { const s = catState[kind]; localStorage.setItem("cat." + kind, JSON.stringify({ group: s.group, sort: s.sort, dir: s.dir, view: s.view, fold: [...s.fold] })); }
+function catDefs(kind) {
+  const D = catData, by = (f, d = -1) => (a, b) => d * (f(a) - f(b)), nm = (a, b) => a.name.localeCompare(b.name);
+  const mcpSkills = (D.workflows || []).flatMap(w => w.steps.flatMap(s => s.mcp));
+  return {
+    skills: { list: D.skills, title: "Skills", icon: "✦", add: "+ Add skill", hint: `Agents open these while they work; a role gets one by naming it in the team file (skills: [...]), and every skill is in at least one agent profile HR can hire.${D.stored === "database" ? " Kept in the database." : ""}`,
+      kpis: [["Total", x => true, "var(--primary)", "✦"], ["In this team", x => x.used_by.length, "var(--ok)", "●", null, ["Status", "In this team"]], ["Not in this team", x => !x.used_by.length, "var(--warn)", "○", null, ["Status", "Not in this team"]], ["Areas", null, "var(--accent2)", "▦", l => new Set(l.map(x => x.area)).size]],
+      facets: [["Status", x => x.used_by.length ? "In this team" : "Not in this team"], ["Area", x => x.area]],
+      groups: [["none", "No grouping"], ["area", "Area", x => x.area], ["status", "Status", x => x.used_by.length ? "In this team" : "Not in this team"], ["letter", "First letter", x => x.name[0].toUpperCase()]],
+      sorts: [["name", "Name", nm], ["used", "Most used", by(x => x.used_by.length)], ["size", "Longest guide", by(x => x.chars || 0)]],
+      color: x => color(x.area), tag: x => x.used_by.length ? `${x.used_by.length} role${x.used_by.length === 1 ? "" : "s"}` : "not in team", about: x => x.about,
+      sub: x => x.used_by.length ? "used by " + x.used_by.slice(0, 3).join(", ") + (x.used_by.length > 3 ? "…" : "") : x.area, text: x => [x.name, x.about, x.area, ...x.used_by].join(" ") },
+    mcplist: { list: D.mcp, title: "MCP servers", icon: "⌁", add: "+ Add MCP server", hint: `A team turns a server on in its team file (mcp: {name: true}) and gives it to roles (mcp: [name]). Kept in ${D.mcp_file}.`,
+      kpis: [["Total", x => true, "var(--primary)", "⌁"], ["On in this team", x => x.on_in_team, "var(--ok)", "●", null, ["Status", "On in this team"]], ["Given to roles", x => x.used_by.length, "var(--accent)", "☺"], ["Need a key", x => x.env.length, "var(--warn)", "⚿", null, ["Key", "Needs a key"]], ["In workflows", x => mcpSkills.includes(x.name), "var(--accent2)", "⇢"]],
+      facets: [["Status", x => x.on_in_team ? "On in this team" : "Off"], ["Kind", x => x.kind === "remote" ? "Remote" : "Local"], ["Key", x => x.env.length ? "Needs a key" : "No key needed"], ["Origin", x => x.builtin ? "Built in" : "Added"]],
+      groups: [["none", "No grouping"], ["status", "Status", x => x.on_in_team ? "On in this team" : "Off"], ["key", "Key", x => x.env.length ? "Needs a key" : "No key needed"], ["kind", "Kind", x => x.kind === "remote" ? "Remote" : "Local"], ["origin", "Origin", x => x.builtin ? "Built in" : "Added"]],
+      sorts: [["name", "Name", nm], ["used", "Most used", by(x => x.used_by.length + (x.on_in_team ? .5 : 0))], ["key", "No key first", by(x => x.env.length, 1)]],
+      color: x => x.on_in_team ? "var(--ok)" : x.builtin ? "var(--primary)" : "var(--warn)", tag: x => x.on_in_team ? "on" : x.env.length ? "needs key" : "off", about: x => x.about,
+      sub: x => `${x.kind} · ${x.used_by.length ? "used by " + x.used_by.slice(0, 3).join(", ") : x.where.slice(0, 60)}${x.env.length ? " · " + x.env.join(", ") : ""}`, text: x => [x.name, x.about, x.where, ...x.env, ...x.used_by].join(" ") },
+    agentlist: { list: [...D.roles.map(r => ({ ...r, team: true, about: r.role })), ...D.agents], title: "Agents", icon: "☺", add: "+ Add agent", hint: `Roles in this team, and the profiles HR can hire from. A new profile is hireable at once; to make it a fixed role, add it in the team file.`,
+      kpis: [["Total", x => true, "var(--primary)", "☺"], ["Team roles", x => x.team, "var(--ok)", "★", null, ["Type", "Team role"]], ["Hireable profiles", x => !x.team, "var(--accent)", "＋", null, ["Type", "Profile"]], ["Departments", null, "var(--accent2)", "▦", l => new Set(l.map(x => x.department || "General")).size]],
+      facets: [["Type", x => x.team ? "Team role" : "Profile"], ["Department", x => x.department || "General"]],
+      groups: [["none", "No grouping"], ["department", "Department", x => x.department || "General"], ["type", "Type", x => x.team ? "Team role" : "Profile"]],
+      sorts: [["name", "Name", nm], ["skills", "Most skills", by(x => (x.skills || []).length)], ["dept", "Department", (a, b) => (a.department || "").localeCompare(b.department || "") || nm(a, b)]],
+      color: x => x.team ? "var(--primary)" : color(x.department), tag: x => x.team ? "team role" : "profile", about: x => x.about || x.role,
+      sub: x => `${x.department || "General"} · ${(x.skills || []).length} skills${x.mcp && x.mcp.length ? " · MCP " + x.mcp.join(", ") : ""}`, text: x => [x.name, x.role, x.about, x.department, ...(x.skills || [])].join(" ") },
+    workflowlist: { list: D.workflows || [], title: "Workflows", icon: "⇢", add: "+ Add workflow", hint: "Step-by-step recipes of skills and MCP servers. Pick one in Create AI Workforce and its steps go with the brief, so the team plans along them.",
+      kpis: [["Total", x => true, "var(--primary)", "⇢"], ["Steps", null, "var(--accent)", "≡", l => l.reduce((n, w) => n + w.steps.length, 0)], ["Skills used", null, "var(--ok)", "✦", l => new Set(l.flatMap(w => w.steps.flatMap(s => s.skills))).size], ["MCP servers", null, "var(--accent2)", "⌁", l => new Set(l.flatMap(w => w.steps.flatMap(s => s.mcp))).size]],
+      facets: [["Origin", x => x.source === "ours" ? "Built in" : "Added"], ["Uses", x => [...new Set(x.steps.flatMap(s => s.mcp))], true]],
+      groups: [["none", "No grouping"], ["origin", "Origin", x => x.source === "ours" ? "Built in" : "Added"], ["size", "Size", x => x.steps.length >= 5 ? "5+ steps" : "Up to 4 steps"]],
+      sorts: [["name", "Name", nm], ["steps", "Most steps", by(x => x.steps.length)], ["skills", "Most skills", by(x => new Set(x.steps.flatMap(s => s.skills)).size)]],
+      color: x => x.source === "ours" ? "var(--accent)" : "var(--warn)", tag: x => `${x.steps.length} steps`, about: x => x.about,
+      sub: x => x.steps.map(s => s.what).join(" → "), text: x => [x.name, x.about, ...x.steps.flatMap(s => [s.what, ...s.skills, ...s.mcp])].join(" ") },
+  }[kind];
+}
+function catPage(kind) {  // one section: totals, search, filters, grouping, sorting, grid or list, and Add
+  const def = catDefs(kind), S = catSt(kind, def), box = el("div", "catx");
+  const facetVals = (x, f) => { const v = f[1](x); return Array.isArray(v) ? v : [v]; };
+  const passes = (x, skip) => (!S.q || def.text(x).toLowerCase().includes(S.q)) && def.facets.every((f, i) => i === skip || !(S.f[f[0]] && S.f[f[0]].size) || facetVals(x, f).some(v => S.f[f[0]].has(v)));
+  // header: title, totals with share bars
+  const head = el("div", "st-card catx-head"); head.innerHTML = `<div class="catx-title"><span class="catx-ic">${def.icon}</span><div><h3>${esc(def.title)}</h3><div class="hint">${esc(def.hint)}</div></div></div>`;
+  const kp = el("div", "catx-kpis"); head.append(kp);
+  def.kpis.forEach(([label, test, c, ic, agg, link], i) => { const t = el("button", "ckpi"); t.style.setProperty("--c", c); t.style.setProperty("--k", i); t.innerHTML = `<i>${ic}</i><div><b class="v">0</b><span>${esc(label)}</span></div><em><s></s></em>`;
+    const v = agg ? agg(def.list) : def.list.filter(test).length; requestAnimationFrame(() => { countTo(t.querySelector(".v"), `ck${kind}${i}`, v); t.querySelector("s").style.width = (agg ? 100 : def.list.length ? Math.round(v / def.list.length * 100) : 0) + "%"; });
+    if (link) { const [fk, fv] = link; t.dataset.f = fk + ":" + fv; t.title = `Show only: ${fv}`; t.onclick = () => { const on = S.f[fk] && S.f[fk].size === 1 && S.f[fk].has(fv); S.f[fk] = new Set(on ? [] : [fv]); draw(); }; }
+    else if (!i) { t.title = "Show all (clear filters)"; t.onclick = () => { S.f = {}; S.q = ""; q.value = ""; draw(); }; }
+    else t.disabled = true;
+    kp.append(t); });
+  box.append(head);
+  // toolbar
+  const body = el("div", "st-card"), bar = el("div", "catx-bar"); body.append(bar);
+  const sw = el("div", "search"); sw.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" placeholder="Search ${def.title.toLowerCase()}…" aria-label="Search ${esc(def.title)}">`; const q = sw.querySelector("input"); q.value = S.q;
+  const lab = (t, ctl) => { const l = el("label", "catx-ctl"); l.append(el("span", "", t), ctl); return l; };
+  const gsel = el("select"); gsel.setAttribute("aria-label", "Group by"); def.groups.forEach(([k, l]) => gsel.append(new Option(l, k))); gsel.value = S.group;
+  const ssel = el("select"); ssel.setAttribute("aria-label", "Sort by"); def.sorts.forEach(([k, l]) => ssel.append(new Option(l, k))); ssel.value = S.sort;
+  const dirB = el("button", "ghost sm catx-dir"); dirB.setAttribute("aria-label", "Reverse the order");
+  const view = el("div", "seg catx-view"); view.setAttribute("role", "group"); view.setAttribute("aria-label", "View"); view.innerHTML = `<button data-v="grid" title="Cards">▦</button><button data-v="list" title="List">☰</button>`;
+  const add = el("button", "run-btn sm", def.add); add.onclick = () => catAdd(kind);
+  bar.append(sw, lab("Group", gsel), lab("Sort", ssel), dirB, view, add);
+  const facets = el("div", "catx-facets"), info = el("div", "catx-info"), out = el("div", "catx-out"); body.append(facets, info, out); box.append(body);
+  q.oninput = () => { S.q = q.value.trim().toLowerCase(); draw(); };
+  gsel.onchange = () => { S.group = gsel.value; catSave(kind); draw(); }; ssel.onchange = () => { S.sort = ssel.value; catSave(kind); draw(); };
+  dirB.onclick = () => { S.dir = -S.dir; catSave(kind); draw(); }; view.querySelectorAll("button").forEach(b => b.onclick = () => { S.view = b.dataset.v; catSave(kind); draw(); });
+  const cardOf = (x, k) => { const b = el("button", "cat" + (catNew && catNew === kind + ":" + x.name ? " new" : "")); b.style.setProperty("--c", def.color(x)); b.style.setProperty("--k", Math.min(k, 24));
+    b.innerHTML = `<div class="top"><i>${def.icon}</i><b title="${esc(x.name)}">${esc(x.name)}</b><span class="tag3">${esc(def.tag(x))}</span></div><p>${esc(def.about(x) || "")}</p><small>${esc(def.sub(x))}</small>`;
+    b.onclick = () => catDetail(kind, x); return b; };
+  const gridOf = (list, key, cap) => { const g = el("div", "cat-grid" + (S.view === "list" ? " list" : "")), lim = S.lim[key] || cap; g.append(...list.slice(0, lim).map(cardOf));
+    const wrap = el("div"); wrap.append(g); if (list.length > lim) { const m = el("button", "ghost cat-more", `Show all ${list.length}`); m.onclick = () => { S.lim[key] = 9999; draw(); }; wrap.append(m); } return wrap; };
+  function draw() {
+    // facet chips, each with how many would match if it were picked
+    facets.replaceChildren(...def.facets.map((f, fi) => { const row = el("div", "catx-frow"), vals = new Map();
+      def.list.filter(x => passes(x, fi)).forEach(x => facetVals(x, f).forEach(v => vals.set(v, (vals.get(v) || 0) + 1)));
+      def.list.forEach(x => facetVals(x, f).forEach(v => vals.has(v) || vals.set(v, 0)));
+      const sel = S.f[f[0]] || new Set(), all = [...vals].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]))), many = all.length > 10 && !S["more" + fi];
+      row.append(el("span", "catx-flab", esc(f[0])));
+      (many ? all.filter(([v], i) => i < 9 || sel.has(v)) : all).forEach(([v, n]) => { const c = el("button", "fchip" + (sel.has(v) ? " on" : "") + (n ? "" : " zero"), `${esc(v)}<b>${n}</b>`); c.setAttribute("aria-pressed", String(sel.has(v)));
+        c.onclick = () => { const s2 = new Set(sel); s2.has(v) ? s2.delete(v) : s2.add(v); S.f[f[0]] = s2; c.classList.add("pop"); draw(); }; row.append(c); });
+      if (many) { const m = el("button", "fchip more", `+${all.length - 9} more`); m.onclick = () => { S["more" + fi] = true; draw(); }; row.append(m); }
+      return row; }));
+    const list = def.list.filter(x => passes(x, -1)), cmp = def.sorts.find(s => s[0] === S.sort)[2], sorted = [...list].sort((a, b) => S.dir * cmp(a, b) || a.name.localeCompare(b.name));
+    dirB.textContent = S.dir === 1 ? "↓" : "↑"; dirB.title = S.dir === 1 ? "Order: as chosen (click to reverse)" : "Order: reversed (click to undo)";
+    view.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === S.view)));
+    head.querySelectorAll(".ckpi[data-f]").forEach(t => { const [fk, fv] = t.dataset.f.split(":"); t.classList.toggle("sel", !!(S.f[fk] && S.f[fk].size === 1 && S.f[fk].has(fv))); });
+    const active = def.facets.filter(f => S.f[f[0]] && S.f[f[0]].size).length + (S.q ? 1 : 0);
+    info.innerHTML = `<span>Showing <b class="v"></b> of ${def.list.length}</span>`; countTo(info.querySelector(".v"), "ci" + kind, list.length);
+    if (active) { const clr = el("button", "linkish", "Clear filters"); clr.onclick = () => { S.f = {}; S.q = ""; q.value = ""; draw(); }; info.append(clr); }
+    if (!list.length) { out.replaceChildren(el("div", "catx-empty", `<i>${def.icon}</i><b>Nothing matches</b><span>Try another search or clear the filters.</span>`)); return; }
+    const g = def.groups.find(x => x[0] === S.group);
+    if (!g || g[0] === "none") { out.replaceChildren(gridOf(sorted, "all", 60)); return; }
+    const groups = new Map(); sorted.forEach(x => { const k = g[2](x); groups.has(k) || groups.set(k, []); groups.get(k).push(x); });
+    const order = [...groups].sort((a, b) => g[0] === "letter" ? a[0].localeCompare(b[0]) : b[1].length - a[1].length || String(a[0]).localeCompare(String(b[0])));
+    out.replaceChildren(...order.map(([name, items], gi) => { const fk = g[0] + ":" + name, sec = el("section", "cgx" + (S.fold.has(fk) ? " folded" : "")); sec.style.setProperty("--c", def.color(items[0])); sec.style.setProperty("--k", gi);
+      const h = el("button", "cgx-h"); h.setAttribute("aria-expanded", String(!S.fold.has(fk)));
+      h.innerHTML = `<span class="car">▸</span><i></i><b>${esc(name)}</b><span class="n">${items.length}</span><em><s style="width:${Math.max(3, Math.round(items.length / list.length * 100))}%"></s></em>`;
+      h.onclick = () => { S.fold.has(fk) ? S.fold.delete(fk) : S.fold.add(fk); catSave(kind); sec.classList.toggle("folded"); h.setAttribute("aria-expanded", String(!S.fold.has(fk))); };
+      const inner = el("div", "cgx-b"); inner.append(gridOf(items, fk, 24)); sec.append(h, inner); return sec; }));
+  }
+  draw();
   return box;
 }
 async function catDetail(kind, x) {

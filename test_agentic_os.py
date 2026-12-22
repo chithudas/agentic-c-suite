@@ -352,6 +352,7 @@ try:
     assert "function renderKanban(" in _main and "function renderTimeline(" in _main and "function openTask(" in _main and 'id="tkNew"' in _main and ".tml {" in _main  # task command center
     assert 'id="financeView"' in _main and "function renderFinance(" in _main and 'class="wf-actions"' in _main and "pedit" in _main  # finance, pinned run actions, editable prompts
     assert "function rerun(" in _main and "const runOpen" in _main  # runs unfold to their prompt; Run again fills the form
+    assert "function catNavCounts(" in _main and '"fchip"' in _main and "cgx-h" in _main and "catx-kpis" in _main and "function catDefs(" in _main  # catalog sections: totals in the menu, filters, groups, sort
     assert 'fetch("/providers"' in _main  # Settings shows providers.yaml from the database
     assert 'id="workflow"' in _main and 'data-st="workflowlist"' in _main and "workflow: $(\"workflow\").value" in _main and "function pickWorkflow(" in _main  # workflows: Settings section and run picker
     assert 'id="wfg"' in _main and "function renderWfMap(" in _main and "function qaVerdict(" in _main and 'id="wdTable"' in _main  # workflow command center
@@ -413,6 +414,8 @@ try:
     assert _sett.read_providers(tmp)["pv1"]["label"] == "Edited on disk"  # an outside edit is taken in
     _pf.unlink(); H.store.save_config("providers.yaml", ""); [d.pop("pv1", None) for d in (agentic_os.TIER_SETS, agentic_os.LABELS)]
     # workflows: ours are seeded into the database, more can be added, and unknown skills or servers are refused
+    assert all(x["area"] for x in get_json("/catalog")["skills"]) and next(x for x in get_json("/catalog")["skills"] if x["name"] == "release-notes")["area"] == "Added by you"
+    assert _tal.skill_area("expo-router") == "Mobile" and _tal.skill_area("seo-audit") == "Marketing & sales" and _tal.skill_area("codebase-onboarding") == "Engineering practice"
     _wfs = get_json("/catalog")["workflows"]; assert any(w["name"] == "saas-mvp" and w["source"] == "ours" and w["steps"][0]["skills"] for w in _wfs)
     post("/catalog", {"kind": "workflow", "name": "Release Flow", "about": "Ship a release", "steps": [{"what": "Write notes", "skills": ["release-notes"], "mcp": ["git"]}, {"what": ""}]})
     _wf = next(w for w in get_json("/catalog")["workflows"] if w["name"] == "release-flow"); assert _wf["source"] == "you" and len(_wf["steps"]) == 1

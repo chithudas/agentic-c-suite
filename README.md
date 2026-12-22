@@ -154,7 +154,12 @@ live approval opens. **Settings** has nine sections: General (landing page, time
 Model routing (the tiers per provider, fallback, and a routing log with each model choice and its reason),
 Integrations (MCP servers and their status), Security, Notifications (which live toasts you get), Storage and backup,
 Advanced (runtime limits and the variables that set them) and System health (live checks from `GET /health`).
-Settings also lists the whole catalog, each with search, a filter and details: **Skills** (all 275, which roles use
+Settings also lists the whole catalog, with each section's total beside it in the Settings menu. Each section opens
+with animated totals (click one to filter by it), then search, filter chips that show how many each would match,
+grouping (by area, department, status, key, kind or origin), sorting (name, most used, size) either way, and cards or a
+compact list; the layout you pick is remembered in the browser. Skills are grouped into 12 areas (Engineering practice,
+Stacks, Quality and security, Design and interface, Mobile, Platforms and data, AI and agents, Marketing and sales,
+Writing and comms, Documents, Media, Industry). The sections, with details for each entry: **Skills** (all 275, which roles use
 each, and the skill's text), **MCP servers** (built in or added, which are on in this team, and the snippet to turn one
 on), **Agents** (this team's roles and the profiles HR hires from) and **Workflows** (step-by-step recipes; see
 [Workflows](#workflows-recipes-a-run-follows)). The catalog lives in the

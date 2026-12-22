@@ -25,6 +25,37 @@ CACHE = Path(os.environ.get("XDG_CACHE_HOME", "~/.cache")).expanduser() / "agent
 _LINK = re.compile(r"^\s*[-*]\s+\[([^\]]+)\]\(([^)\s]+)\)\s*[-–—:]\s*(.+)$")
 
 
+# Skill areas for Settings (grouping and filtering), from the skill's name: first rule that matches wins.
+AREA_OVERRIDES = {"codebase-onboarding": "Engineering practice", "api-and-interface-design": "Engineering practice",
+                  "better-writing": "Writing & comms", "content-strategy": "Marketing & sales", "writing-plans": "Engineering practice",
+                  "react-email": "Writing & comms", "sentry": "Quality & security", "codebase-design": "Engineering practice"}
+AREA_RULES = [
+    ("Industry", r"healthcare|hipaa|inventory|production-scheduling|logistics|investor|customer-billing"),
+    ("Documents", r"^(docx|xlsx|pptx|pdf)$|documentation-and-adrs|interface-copywriting"),
+    ("Media", r"film|soundtrack|imagegen|slack-gif|algorithmic-art|canvas-design"),
+    ("Mobile", r"expo|react-native|swift|ios-|mobile|^eas-"),
+    ("AI & agents", r"agent|prompt|claude-api|openai|mcp-builder|skill-creator|context-engineering|hugging|ai-code-review"),
+    ("Marketing & sales", r"seo|market|sales|^cro$|copywriting|copy-editing|^ads$|ad-creative|pricing|^launch$|growth|referral|lead|prospect|churn|"
+                          r"paywall|popup|signup|onboarding|^offers$|competitor|customer-research|analytics|attribution|conversion|influencer|^social$|"
+                          r"^sms$|public-relations|link-building|directory|free-tools|^aso$|revops|ab-testing|^events$|^schema$|site-architecture|"
+                          r"product-teardown|cold-email|^emails$"),
+    ("Platforms & data", r"azure|cloudflare|vercel|netlify|render-deploy|supabase|neon|clickhouse|sanity|dotnet|csharp|docker|deploy|ci-cd|cloud|"
+                         r"database|postgres|data-pipelines|data-science|jupyter|workflow-automation"),
+    ("Quality & security", r"security|test|e2e|playwright|performance|observability|reliability|accessibility-audit|find-bugs|debugging|verification|error-handling"),
+    ("Stacks", r"fastapi|python|react|typescript|rust|vite|nextjs|state-machine"),
+    ("Design & interface", r"anim|motion|choreograph|gesture|better-|interface|ui|ux|layout-shift|viewport|emil|apple-design|frontend|taste|stitch|"
+                           r"shadcn|theme|design|diagram|brand|prototype|site-md|web-artifacts|extract-static"),
+    ("Writing & comms", r"writing|humanizer|internal-comms|resend|email|notion|linear"),
+]
+
+
+def skill_area(name):
+    """The area a skill belongs to, for grouping it in Settings (Engineering practice when no rule matches)."""
+    if name in AREA_OVERRIDES:
+        return AREA_OVERRIDES[name]
+    return next((a for a, r in AREA_RULES if re.search(r, name)), "Engineering practice")
+
+
 def _clean(text, limit=400):
     text = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", text)          # images
     text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)       # links -> their text

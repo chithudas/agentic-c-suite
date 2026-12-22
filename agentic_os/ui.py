@@ -573,7 +573,8 @@ def make_handler(yaml_path, store=None, gateway=None):
                 servers = ({r["name"]: (r["data"], r["source"] == "builtin") for r in store.catalog("mcp")} if talent._store is not None
                            else {**{n: (c, True) for n, c in mcp_servers.CATALOG.items()}, **{n: (c, False) for n, c in cust.items()}})
                 return self._json({
-                    "skills": [{"name": e["name"], "about": e["about"], "category": e["category"], "source": e["source"], "used_by": used("skills", e["name"])}
+                    "skills": [{"name": e["name"], "about": e["about"], "category": e["category"], "source": e["source"], "used_by": used("skills", e["name"]),
+                                "area": "Added by you" if e["category"] == "Added by you" else talent.skill_area(e["name"]), "chars": len(e.get("body") or "")}
                                for e in entries if e["kind"] == "skill"],
                     "agents": [{"name": e["name"], "role": e["role"], "department": e["category"], "about": e["about"], "skills": e["skills"], "source": e["source"]}
                                for e in entries if e["kind"] == "agent"],
