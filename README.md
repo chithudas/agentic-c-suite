@@ -134,6 +134,14 @@ by model, input and output, calls, provider, a token trend, provider errors; no 
 and failed MCP calls with their text, an error trend, and Retry for a failed run). If the live stream drops while a run
 is active, the page reconnects from the last event it saw (each event counts once) and says when updates have stalled.
 
+**Memory** shows what each agent remembers (the last 10 tasks and answers it carries into its next task), with a search
+across every agent's memory; **Handovers**, every hand-off from one agent to another with the brief and what came back,
+grouped by round; and **Iteration history**, each round as a timeline card (tasks, failures, agents, tokens, files, QA
+verdicts, stops and resumes, the result sent to you and your decision or change request). **Handover document** writes up
+where the run stands (the brief, status, latest result, change requests, open work, failures, recent files, busiest
+agents) as Markdown to copy or download, for a person or the next run picking it up. Read-only API addition:
+`GET /memories?run=…[&q=…]`.
+
 **Files** is the project's file system: cards for files, folders, storage, what changed this week, what agents made in
 the open run and what's in the trash; a folder tree with breadcrumbs; grid and table views; search; type filters
 (documents, code, data, config, images, archives); sorting; and recent files. Drop files anywhere on the page (or onto a

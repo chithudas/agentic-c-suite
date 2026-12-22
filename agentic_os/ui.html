@@ -1138,6 +1138,42 @@ a.ghost { color: var(--ink); text-decoration: none; display: inline-flex; align-
 .fd-foot { flex-wrap: wrap } .fd-foot button, .fd-foot a { flex: 1 1 auto; padding: 8px 10px; font-size: 12.5px; text-align: center; text-decoration: none }
 .fdrawer textarea.fedit { width: 100%; min-height: calc(100vh - 330px); font: 12px ui-monospace, monospace; background: var(--bg2); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 10px }
 @media (max-width: 1000px) { .fs-main { grid-template-columns: minmax(0, 1fr) } .fs-tree { position: static; max-height: 220px } .upi { grid-template-columns: 34px minmax(0, 1fr) auto } .upi .pbar { grid-column: 2 / -1 } }
+
+/* ---------- Memory & Handover ---------- */
+.mmk { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-top: 0 } .mmk .kpi { padding: 12px; gap: 10px; cursor: default } .mmk .kpi .ic { width: 36px; height: 36px; border-radius: 10px } .mmk .kpi .ic svg { width: 19px; height: 19px } .mmk .kpi .v { font-size: 22px } .mmk .kpi .l { font-size: 12px } .mmk .kpi .s { font-size: 11px }
+.mm-tabs { margin: 16px 0 12px; width: max-content; max-width: 100% } .mm-tabs button { padding: 7px 14px } .mm-body { animation: viewIn .3s var(--ease) both }
+.mem { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 14px; align-items: start }
+.mem-list { padding: 10px; max-height: calc(100vh - 330px); overflow: auto; position: sticky; top: 0 } .mem-list .search { margin-bottom: 8px; width: 100% }
+.mem-a { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 9px; align-items: center; padding: 8px; border-radius: 10px; cursor: pointer; transition: background .15s; animation: slideIn .22s var(--ease) both; animation-delay: calc(var(--k, 0) * 20ms) }
+.mem-a:hover { background: var(--panel2) } .mem-a.on { background: color-mix(in srgb, var(--primary) 16%, transparent) }
+.mem-a .av { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; color: #fff; font-size: 11px; font-weight: 800; background: linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 50%, #000)) }
+.mem-a b { font-size: 13px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .mem-a small { font-size: 11px; color: var(--faint); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .mem-a .sz { font-size: 11px; color: var(--mute); text-align: right }
+.mem-a .fillbar { grid-column: 2 / -1; height: 3px; border-radius: 2px; background: var(--panel2); overflow: hidden } .mem-a .fillbar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent)); transform-origin: left; animation: growX .5s var(--ease) both }
+.mem-a mark { background: color-mix(in srgb, var(--warn) 35%, transparent); color: inherit; border-radius: 3px }
+.mem-turns { display: flex; flex-direction: column; gap: 10px } .mem-turn { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; animation: rise .25s var(--ease) both; animation-delay: calc(var(--k, 0) * 50ms) }
+.mem-turn .num { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #fff; background: linear-gradient(135deg, var(--primary), var(--accent)); box-shadow: 0 0 14px color-mix(in srgb, var(--primary) 40%, transparent) }
+.mem-turn .msgs { display: flex; flex-direction: column; gap: 6px; min-width: 0 }
+.mem-msg { border-radius: 12px; border: 1px solid var(--line); padding: 10px 12px; font-size: 12.5px; white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow: auto } .mem-msg.a { border-color: color-mix(in srgb, var(--accent2) 40%, var(--line)); background: color-mix(in srgb, var(--accent2) 5%, transparent) }
+.mem-msg .who2 { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); margin-bottom: 4px }
+.ho-list { display: flex; flex-direction: column; gap: 10px } .ho-round { font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); margin: 10px 2px 0 }
+.ho { display: grid; grid-template-columns: 200px 40px 200px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; transition: border-color .16s, transform .16s; animation: rise .22s var(--ease) both; animation-delay: calc(var(--k, 0) * 20ms) }
+.ho:hover { border-color: color-mix(in srgb, var(--primary) 50%, var(--line)); transform: translateX(2px) }
+.ho .p { display: flex; align-items: center; gap: 8px; min-width: 0 } .ho .p .av { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: #fff; font-size: 10px; font-weight: 800; flex: none; background: var(--c) } .ho .p b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.ho .arrow { position: relative; height: 2px; background: color-mix(in srgb, var(--primary) 60%, var(--line)) } .ho .arrow::after { content: ""; position: absolute; right: -2px; top: -4px; border: 5px solid transparent; border-left: 7px solid color-mix(in srgb, var(--primary) 60%, var(--line)); border-right: 0 }
+.ho.live .arrow { background: linear-gradient(90deg, var(--accent2) 50%, transparent 0) 0 0 / 8px 2px repeat-x; animation: orgFlowX .8s linear infinite } .ho.live .arrow::after { border-left-color: var(--accent2) }
+.ho .brief { min-width: 0 } .ho .brief div { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .ho .brief small { font-size: 11.5px; color: var(--faint); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.iters { position: relative; padding-left: 34px } .iters::before { content: ""; position: absolute; left: 14px; top: 6px; bottom: 6px; width: 3px; border-radius: 3px; background: linear-gradient(var(--primary), var(--accent), var(--ok)); transform-origin: top; animation: growY .6s var(--ease) both }
+.it { position: relative; margin-bottom: 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--panel); padding: 14px 16px; animation: rise .3s var(--ease) both; animation-delay: calc(var(--k, 0) * 80ms) }
+.it::before { content: attr(data-n); position: absolute; left: -34px; top: 12px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #fff; background: var(--c); box-shadow: 0 0 0 4px var(--bg), 0 0 16px color-mix(in srgb, var(--c) 50%, transparent) }
+.it.now { border-color: color-mix(in srgb, var(--accent2) 55%, var(--line)) } .it.now::before { animation: tlPulse 1.6s ease-out infinite }
+.it-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap } .it-h b { font-size: 15px } .it-h .spacer { flex: 1 }
+.it-stats { display: flex; gap: 16px; flex-wrap: wrap; margin: 10px 0 4px; font-size: 13px; color: var(--mute) } .it-stats b { color: var(--ink); font-variant-numeric: tabular-nums }
+.it .res { margin-top: 8px; font-size: 12.5px; padding: 9px 11px; border-radius: 10px; background: var(--bg2); border: 1px solid var(--line); white-space: pre-wrap; max-height: 120px; overflow: hidden; position: relative }
+.it .res.fb { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)) } .it .res h5 { margin: 0 0 4px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--faint) }
+.it details { margin-top: 8px } .it summary { cursor: pointer; font-size: 12.5px; color: var(--primary); font-weight: 600 }
+.ho-dlg textarea { height: 60vh; resize: vertical; width: 100%; font: 12px ui-monospace, monospace; background: var(--bg2); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px }
+.ho-dlg { width: min(760px, 94vw) }
+@media (max-width: 1000px) { .mem { grid-template-columns: minmax(0, 1fr) } .mem-list { position: static; max-height: 260px } .ho { grid-template-columns: 1fr 30px 1fr; } .ho .brief, .ho > :last-child { grid-column: 1 / -1 } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important } aside, .app, .tab, .boot-bar i, .donut circle, .adrawer, .ad-ring .fg { transition: none !important } .org-loader .neon { stroke-dashoffset: 0 }
   .chart .line, .chart .l2 { stroke-dashoffset: 0 } .tk-ind, .pbar i { transition: none !important } .wf-check circle, .wf-check path { stroke-dashoffset: 0 } .wf-tl::after, .wi-ring .fg, .wi-bar i { transition: none !important } .chart .area { opacity: 1 } .cel-check circle, .cel-check path { stroke-dashoffset: 0 } .toast::after { display: none } }
 </style>
@@ -1176,6 +1212,7 @@ a.ghost { color: var(--ink); text-decoration: none; display: inline-flex; align-
       <button class="tab" role="tab" aria-selected="false" data-view="workflowView" title="Workflows"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.5 6h7M7.1 8.3l3.8 7.4M16.9 8.3l-3.8 7.4"/></svg><span class="tl">Workflows</span></button>
       <button class="tab" role="tab" aria-selected="false" data-view="tasksView" title="Tasks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17"/></svg><span class="tl">Tasks</span><span class="n" id="tPending">0</span></button>
       <button class="tab" role="tab" aria-selected="false" data-view="activity" title="Activity"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="tl">Activity</span></button>
+      <button class="tab" role="tab" aria-selected="false" data-view="memoryView" title="Memory"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4a3 3 0 0 0-3 3v.5A3 3 0 0 0 4 10.3 3 3 0 0 0 5 15a3 3 0 0 0 3 4h1V4zM15 4a3 3 0 0 1 3 3v.5a3 3 0 0 1 2 2.8 3 3 0 0 1-1 4.7 3 3 0 0 1-3 4h-1V4z"/></svg><span class="tl">Memory</span></button>
       <button class="tab" role="tab" aria-selected="false" data-view="filesView" title="Files"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><span class="tl">Files</span><span class="n" id="tFiles">0</span></button>
       <button class="tab" role="tab" aria-selected="false" data-view="summary" title="Summary"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span class="tl">Summary</span></button>
       <button class="tab" role="tab" aria-selected="false" data-view="runsView" title="Runs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="tl">Runs</span><span class="n" id="tRuns">0</span></button>
@@ -1459,6 +1496,13 @@ a.ghost { color: var(--ink); text-decoration: none; display: inline-flex; align-
         <div id="runs"></div>
       </div>
     </section>
+    <section class="view mmc" id="memoryView" role="tabpanel" hidden>
+      <div class="ops-head pg-head"><div><h2>Memory &amp; Handover</h2><div class="hint">What agents remember, what they handed each other, and how the run went round by round</div></div><span class="spacer"></span>
+        <button class="run-btn sm" id="hoDocBtn">⇩ Handover document</button></div>
+      <div class="kpis mmk" id="mmKpis"></div>
+      <div class="modes mm-tabs" role="tablist" aria-label="Memory views"><button data-mv="memory" aria-pressed="true">Agent memory</button><button data-mv="handover" aria-pressed="false">Handovers</button><button data-mv="iter" aria-pressed="false">Iteration history</button></div>
+      <div id="mmBody" class="mm-body"></div>
+    </section>
     <section class="view" id="financeView" role="tabpanel" hidden>
       <div class="ops-head pg-head"><div><h2>Token Finance</h2><div class="hint">Where the tokens went. The providers don't report prices, so this counts tokens, not money.</div></div><span class="spacer"></span></div>
       <div class="kpis opsm" id="finKpis"></div>
@@ -1503,6 +1547,9 @@ a.ghost { color: var(--ink); text-decoration: none; display: inline-flex; align-
   <div class="ad-body" id="fdBody"></div>
   <div class="ad-foot fd-foot" id="fdFoot"></div>
 </div>
+<dialog id="hoDlg" class="tk-dlg ho-dlg"><div class="tk-form"><div class="tk-dh"><span class="cw-ic" aria-hidden="true">⇩</span><b>Handover document</b><span class="spacer"></span><button type="button" class="ad-x" id="hoX" aria-label="Close">×</button></div>
+  <div class="hint">Where the run stands, for a person or the next run picking it up. Built from this run's records.</div><textarea id="hoText" rows="18" readonly aria-label="Handover document"></textarea>
+  <div class="tk-da"><button type="button" class="ghost" id="hoCopy">Copy</button><button type="button" class="run-btn sm" id="hoSave">Download .md</button></div></div></dialog>
 <dialog id="fsDlg" class="tk-dlg"><form method="dialog" class="tk-form" id="fsDlgForm"><div class="tk-dh"><b id="fsDlgH"></b><span class="spacer"></span><button type="button" class="ad-x" id="fsDlgX" aria-label="Close">×</button></div>
   <div class="hint" id="fsDlgHint"></div><div id="fsDlgBody"></div><div class="hint" id="fsDlgErr" role="status"></div>
   <div class="tk-da"><button type="button" class="ghost" id="fsDlgCancel">Cancel</button><button type="submit" class="run-btn sm" id="fsDlgOk">OK</button></div></form></dialog>
@@ -1636,6 +1683,7 @@ function showTab(id, force) {
   if (id === "settingsView") loadSettings();
   if (id === "projectsView") refreshProjects();
   if (id === "activity") { acIntro = true; acSeen = null; acSig = ""; $("acKpis").dataset.built = ""; renderActivity(); }
+  if (id === "memoryView") { $("mmKpis").dataset.built = ""; mmListFor = ""; renderMemory(); }
   if (id === "filesView") { fsIntro = true; fsSeen = null; $("fsKpis").dataset.built = ""; renderFilesNow(); loadFiles(); }
   if (id === "financeView") { $("finKpis").dataset.built = ""; renderFinance(); }
   if (id === "overview") { $("kpis").dataset.built = $("orgKpis").dataset.built = ""; ovOrgSig = actSig = deptSig = ""; renderOverview(); }  // the entrance each time you open it
@@ -2623,6 +2671,138 @@ document.querySelectorAll("[data-av]").forEach(b => b.onclick = () => { acView =
 ["acQ", "acType", "acAgent", "acDept", "acProj", "acStatus"].forEach(i => $(i).addEventListener(i === "acQ" ? "input" : "change", () => { acShow = 80; renderActivity(); }));
 $("acRange").onchange = () => { acSig = ""; $("acKpis").dataset.built = ""; renderActivity(); };
 $("acReset").onclick = () => { ["acQ", "acType", "acAgent", "acDept", "acProj", "acStatus"].forEach(i => $(i).value = ""); acShow = 80; renderActivity(); };
+
+// ---------- Memory & Handover ----------
+let mmAll = null, mmView = "memory", mmAgent = null, mmList = null, mmListFor = "", mmQ = "", mmTimer = null, mmIterOpen = {};
+async function loadMemories() {
+  if (!currentRun) { mmList = []; mmListFor = ""; return; }
+  try { const r = await fetch(`/memories?run=${encodeURIComponent(currentRun)}${mmQ ? "&q=" + encodeURIComponent(mmQ) : ""}`); mmList = r.ok ? await r.json() : []; mmListFor = currentRun + "|" + mmQ; if (!mmQ) mmAll = { n: mmList.length, chars: mmList.reduce((a, m) => a + m.chars, 0), run: currentRun }; }
+  catch { mmList = null; }
+}
+function rounds() {  // iterations: each round runs from the start (or your last decision) to its approval request and your decision
+  const out = [], start0 = firstTs || (tasks[0] && tasks[0].t) || Date.now();
+  let from = start0;
+  approvals.forEach((a, i) => { const dcs = decisions.filter(d => d.t >= a.t), d = dcs.length ? dcs[0] : null;
+    out.push({ n: a.round || i + 1, from, to: a.t, decided: d ? d.t : null, approval: a, decision: d }); from = d ? d.t : a.t; });
+  const last = out[out.length - 1];
+  if (!last || (last.decision && !last.decision.approved && !runFinal)) out.push({ n: (last ? last.n : 0) + 1, from, to: null, current: true });
+  return out;
+}
+function renderMemory() {
+  const view = $("memoryView"); if (view.hidden) return;
+  document.querySelectorAll("[data-mv]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mv === mmView)));
+  const R = rounds(), hand = tasks.filter(t => t.parent != null);
+  const tot = mmAll && mmAll.run === currentRun ? mmAll : { n: 0, chars: 0 };
+  const cards = [["Agents with memory", tot.n, "var(--accent)", '<path d="M9 4a3 3 0 0 0-3 3v.5A3 3 0 0 0 4 10.3 3 3 0 0 0 5 15a3 3 0 0 0 3 4h1V4zM15 4a3 3 0 0 1 3 3v.5a3 3 0 0 1 2 2.8 3 3 0 0 1-1 4.7 3 3 0 0 1-3 4h-1V4z"/>', "last 10 tasks each"],
+    ["Memory kept", tot.chars, "var(--accent2)", '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/>', "characters", fmtTok],
+    ["Handovers", hand.length, "var(--primary)", '<path d="M4 12h12M12 6l6 6-6 6"/>', `${hand.filter(t => t.status === "working").length} open`],
+    ["Iterations", R.length, "var(--ok)", '<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/>', runFinal ? "approved" : R.some(r => r.current) ? "one in progress" : ""],
+    ["Change requests", decisions.filter(d => !d.approved).length, "var(--warn)", '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>', "your briefs back to the CEAO"]];
+  const kb = $("mmKpis");
+  if (kb.dataset.built !== "1") { kb.replaceChildren(...cards.map(([l, , c, ic], i) => { const d = el("div", "kpi"); d.style.setProperty("--c", c); d.style.setProperty("--i", i); d.innerHTML = `<div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></div><div><div class="v">0</div><div class="l">${l}</div><div class="s"></div></div>`; return d; })); kb.dataset.built = "1"; }
+  cards.forEach(([, v, , , sub, f], i) => { const d = kb.children[i]; countTo(d.querySelector(".v"), "mm" + i, v, f || String); d.querySelector(".s").textContent = sub; });
+  if (replaying) { $("mmBody").replaceChildren(el("div", "ops-state", "<b>Loading the run…</b>")); return; }
+  if (!currentRun) { $("mmBody").replaceChildren(el("div", "ops-state", "<b>No run open</b>Open a run from Runs to see its memory, handovers and iterations.")); return; }
+  if (mmView === "memory") renderMemPane(); else if (mmView === "handover") renderHandovers(); else renderIters(R);
+}
+function renderMemPane() {
+  const body = $("mmBody");
+  if (mmListFor !== currentRun + "|" + mmQ) { if (mmList === null || !body.querySelector(".mem")) body.replaceChildren(el("div", "ops-state", "<b>Loading memory…</b>")); loadMemories().then(() => { if (mmView === "memory") renderMemory(); }); if (!body.querySelector(".mem")) return; }
+  let wrap = body.querySelector(".mem");
+  if (!wrap) { wrap = el("div", "mem"); const left = el("div", "panel mem-list"), right = el("div", "panel mem-right");
+    left.innerHTML = `<div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="mmQ" type="search" placeholder="Search every agent's memory…" aria-label="Search memory"></div><div id="mmAgents"></div>`;
+    wrap.append(left, right); body.replaceChildren(wrap);
+    $("mmQ").value = mmQ; $("mmQ").oninput = () => { clearTimeout(mmTimer); mmTimer = setTimeout(() => { mmQ = $("mmQ").value.trim(); loadMemories().then(renderMemory); }, 300); }; }
+  const list = mmList || [], max = Math.max(1, ...list.map(m => m.chars)), box = $("mmAgents");
+  if (mmList === null) box.replaceChildren(el("div", "ops-state err", "<b>Couldn't load memory</b>"));
+  else if (!list.length) box.replaceChildren(el("div", "hint", mmQ ? `No agent remembers “${esc(mmQ)}”.` : "No agent has memory in this run yet."));
+  else box.replaceChildren(...list.map((m, k) => { const r = el("div", "mem-a" + (m.agent === mmAgent ? " on" : "")); r.style.setProperty("--c", color(personNode(m.agent).department)); r.style.setProperty("--k", Math.min(k, 30));
+    const snip = m.snippet ? esc(m.snippet).replace(new RegExp(mmQ.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "ig"), x => `<mark>${x}</mark>`) : esc(m.last);
+    r.innerHTML = `<div class="av">${esc(initials(m.agent))}</div><div><b>${esc(m.agent)}</b><small>${snip}</small></div><div class="sz">${m.messages / 2 | 0} turns<br>${fmtTok(m.chars)}</div><div class="fillbar"><i style="width:${(100 * m.chars / max).toFixed(1)}%"></i></div>`;
+    r.onclick = () => { mmAgent = m.agent; renderMemory(); showMemOf(m.agent); }; return r; }));
+  const right = wrap.querySelector(".mem-right");
+  if (!mmAgent && list[0]) { mmAgent = list[0].agent; showMemOf(mmAgent); }
+  else if (!mmAgent) right.replaceChildren(el("div", "ops-state", "<b>Pick an agent</b>to see what it remembers."));
+  else if (!right.dataset.agent || right.dataset.agent !== mmAgent + "|" + currentRun) showMemOf(mmAgent);
+}
+async function showMemOf(agent) {
+  const right = document.querySelector("#mmBody .mem-right"); if (!right) return; right.dataset.agent = agent + "|" + currentRun;
+  right.replaceChildren(el("div", "hint", "Loading…"));
+  try { const r = await fetch(`/memory?run=${encodeURIComponent(currentRun)}&agent=${encodeURIComponent(agent)}`); if (!r.ok) throw new Error(await r.text()); const m = await r.json(); if (mmAgent !== agent) return;
+    const head = el("div", "ph", `<b>${esc(agent)}</b><span class="spacer"></span><span class="hint">${m.total} messages · what it takes into its next task (its last 10 tasks and answers, up to 6,000 characters each)</span>`);
+    const ins = el("button", "ghost sm", "Agent details"); ins.onclick = () => openAgent(agent); head.append(ins);
+    const turns = el("div", "mem-turns"); const msgs = m.messages;
+    for (let i = 0; i < msgs.length; i += 2) { const t = el("div", "mem-turn"); t.style.setProperty("--k", Math.min(i / 2, 12)); t.innerHTML = `<div class="num">${i / 2 + 1}</div>`; const box = el("div", "msgs");
+      [msgs[i], msgs[i + 1]].filter(Boolean).forEach(x => { const d = el("div", "mem-msg" + (x.role === "assistant" ? " a" : "")); d.append(el("div", "who2", x.role === "assistant" ? `${esc(agent)} answered` : "Given")); d.append(document.createTextNode(x.text.length > 3000 ? x.text.slice(0, 3000) + "…" : x.text)); box.append(d); });
+      t.append(box); turns.append(t); }
+    if (!msgs.length) turns.append(el("div", "hint", "Nothing saved for this agent yet."));
+    right.replaceChildren(head, turns);
+  } catch (e) { right.replaceChildren(el("div", "ops-state err", `<b>Couldn't load memory</b>${esc(String(e.message || e))}`)); }
+}
+function renderHandovers() {
+  const body = $("mmBody"), hand = tasks.filter(t => t.parent != null), R = rounds();
+  if (!hand.length) { body.replaceChildren(el("div", "ops-state", "<b>No handovers yet</b>They appear when the CEAO and heads hand work down.")); return; }
+  const roundOf = t => { const r = R.find(x => t.t >= x.from && (x.to == null || t.t <= (x.decided || x.to))); return r ? r.n : "?"; };
+  const list = el("div", "ho-list"); let cur = null, k = 0;
+  [...hand].sort((a, b) => b.t - a.t).slice(0, 400).forEach(t => { const rn = roundOf(t);
+    if (rn !== cur) { cur = rn; list.append(el("div", "ho-round", `Round ${rn}`)); }
+    const p = taskById(t.parent), h = el("div", "ho" + (t.status === "working" ? " live" : "")); h.style.setProperty("--k", Math.min(k++, 30));
+    const pc = color(personNode(p.agent).department), cc = color(t.department);
+    h.innerHTML = `<div class="p"><span class="av" style="--c:${pc}">${esc(initials(p.agent))}</span><b>${esc(p.agent)}</b></div><div class="arrow"></div><div class="p"><span class="av" style="--c:${cc}">${esc(initials(t.agent))}</span><b>${esc(t.agent)}</b></div>
+      <div class="brief"><div title="${esc(t.full || t.text || "")}">${esc(t.text || "")}</div><small>${t.answer ? "Returned: " + esc(t.answer.replace(/\s+/g, " ").slice(0, 160)) : t.status === "working" ? "working on it…" : "no result text"}</small></div><span></span>`;
+    h.lastChild.append(stChip(tkStatus(t, null))); h.onclick = () => openTask(t.id); list.append(h); });
+  body.replaceChildren(el("div", "tk-note", `${hand.length} handovers, newest first${hand.length > 400 ? " (the latest 400 shown)" : ""}. Each shows who handed what to whom and what came back; click one for the full brief, result and trace.`), list);
+}
+function renderIters(R) {
+  const body = $("mmBody"), box = el("div", "iters");
+  [...R].reverse().forEach((r, k) => {
+    const end = r.decided || r.to || Date.now(), inR = ts => ts >= r.from && ts <= end, T = tasks.filter(t => inR(t.t)), qa = T.filter(t => QA_TASK.test(t.text || ""));
+    const tok = tokLog.filter(x => inR(x.ts)).reduce((a, x) => a + x.input + x.output, 0), files = new Set(fileLog.filter(f => inR(f.ts)).map(f => f.path)), resumed = evLog.filter(e => e.type === "resumed" && inR(e.ts)).length, interrupted = evLog.filter(e => (e.type === "interrupted" || e.type === "stopped") && inR(e.ts)).length;
+    const verdicts = qa.map(t => qaVerdict(t.result || "")).filter(v => v.verdict), c = r.current ? "var(--accent2)" : r.decision ? (r.decision.approved ? "var(--ok)" : "var(--accent)") : "var(--warn)";
+    const it = el("div", "it" + (r.current ? " now" : "")); it.dataset.n = r.n; it.style.setProperty("--c", c); it.style.setProperty("--k", Math.min(k, 10));
+    const state = r.current ? (runActive ? "in progress" : "open") : r.decision ? (r.decision.approved ? "approved" : "changes requested") : "waiting for you";
+    it.innerHTML = `<div class="it-h"><b>Round ${r.n}</b><span class="badge2" style="--c:${c}">${state}</span><span class="spacer"></span><small class="hint">${esc(new Date(r.from).toLocaleString())} → ${r.current ? "now" : esc(new Date(end).toLocaleString())} · ${dur(end - r.from)}</small></div>
+      <div class="it-stats"><span><b>${T.length}</b> tasks</span><span><b>${T.filter(t => t.status === "done").length}</b> done</span><span><b>${T.filter(t => t.status === "failed").length}</b> failed</span><span><b>${new Set(T.map(t => t.agent)).size}</b> agents</span><span><b>${fmtTok(tok)}</b> tokens</span><span><b>${files.size}</b> files saved</span>
+        ${qa.length ? `<span>QA: <b>${verdicts.map(v => v.verdict).join(", ") || "running"}</b>${verdicts.length && verdicts[verdicts.length - 1].failed.length ? ` (${verdicts[verdicts.length - 1].failed.length} checks failed)` : ""}</span>` : ""}${resumed || interrupted ? `<span><b>${interrupted}</b> stops · <b>${resumed}</b> resumes</span>` : ""}</div>`;
+    if (r.approval) { const x = el("div", "res"); x.append(el("h5", "", "Result sent to you")); x.append(document.createTextNode((r.approval.text || "").slice(0, 600))); it.append(x); }
+    if (r.decision && r.decision.feedback) { const x = el("div", "res fb"); x.append(el("h5", "", r.decision.approved ? "Your approval" : "Your change request (the next round's brief)")); x.append(document.createTextNode(r.decision.feedback.slice(0, 800))); it.append(x); }
+    const det = el("details"); det.open = !!mmIterOpen[r.n]; det.ontoggle = () => mmIterOpen[r.n] = det.open;
+    det.append(el("summary", "", "Agents, failures and files in this round"));
+    const by = new Map(); T.forEach(t => by.set(t.agent, (by.get(t.agent) || 0) + 1));
+    const inner = el("div"); inner.innerHTML = `<div class="ad-sec"><h4>Busiest agents</h4>${[...by].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([a, n]) => `<span class="tg2">${esc(a)} ×${n}</span>`).join(" ") || '<span class="hint">none</span>'}</div>
+      <div class="ad-sec"><h4>Failed tasks</h4>${T.filter(t => t.status === "failed").slice(0, 6).map(t => `<div class="ad-li click" data-id="${esc(String(t.id))}" style="--c:var(--bad)"><i></i><div class="tx"><div>${esc(t.agent)}: ${esc(t.text || "")}</div></div></div>`).join("") || '<span class="hint">none</span>'}</div>
+      <div class="ad-sec"><h4>Files saved</h4>${[...files].slice(0, 12).map(f => `<a class="tg2" data-file="${esc(f)}" style="cursor:pointer">${esc(f.split("/").pop())}</a>`).join(" ") || '<span class="hint">none</span>'}${files.size > 12 ? ` <span class="hint">+${files.size - 12}</span>` : ""}</div>`;
+    inner.querySelectorAll("[data-id]").forEach(x => x.onclick = () => openTask(x.dataset.id)); inner.querySelectorAll("[data-file]").forEach(x => x.onclick = () => openFile(x.dataset.file));
+    det.append(inner); it.append(det); box.append(it);
+  });
+  body.replaceChildren(el("div", "tk-note", "Each round runs from the start (or your last change request) to the result coming back to you, and your decision. Newest first."), box);
+}
+function handoverDoc() {
+  const R = rounds(), meta = runsList.find(r => r.id === currentRun), o = meta?.options || {}, now = new Date();
+  const fin = tasks.filter(t => t.status === "done" || t.status === "failed"), ok = fin.filter(t => t.status === "done").length;
+  const lastQa = [...tasks].reverse().find(t => QA_TASK.test(t.text || "") && t.result), v = lastQa ? qaVerdict(lastQa.result) : null;
+  const open = tasks.filter(t => t.status === "working"), failed = tasks.filter(t => t.status === "failed").slice(-10);
+  const recentFiles = [...new Set([...fileLog].reverse().map(f => f.path))].slice(0, 20), lastAp = approvals[approvals.length - 1], crs = decisions.filter(d => !d.approved && d.feedback);
+  const spent = Object.values(pay).reduce((a, b) => a + b, 0), L = [];
+  L.push(`# Handover: ${o.project || tkProject()}`, "", `Generated ${now.toLocaleString()} from run ${currentRun || "—"} (${meta ? STATUS_LABELS[meta.status] || meta.status : "no run"}).`, "");
+  L.push("## The brief", "", (o.topic || CFG.topic || "").trim() || "(the team file's topic)", "");
+  L.push("## Where it stands", "", `- Rounds: ${R.length}${R.some(r => r.current) ? " (the latest is still in progress)" : ""}; ${runFinal ? "the result was approved" : awaiting ? `round ${awaiting.round} is waiting for approval` : "not approved yet"}.`,
+    `- Tasks: ${tasks.length} (${ok} done, ${tasks.filter(t => t.status === "failed").length} failed, ${open.length} open); success rate ${fin.length ? Math.round(100 * ok / fin.length) + "%" : "–"}.`,
+    `- Agents involved: ${new Set(tasks.map(t => t.agent)).size}; hires: ${hires.length}; tokens: ${fmtTok(spent)}.`,
+    v ? `- Last QA check: ${v.verdict}${v.failed.length ? ` — failed: ${v.failed.join(", ")}` : ""}.` : "- QA: no verdict recorded.", "");
+  if (lastAp) L.push(`## Latest result (round ${lastAp.round})`, "", (lastAp.text || "").trim().slice(0, 3000), "");
+  if (crs.length) { L.push("## Change requests so far", ""); crs.forEach((d, i) => L.push(`${i + 1}. (${new Date(d.t).toLocaleString()}) ${d.feedback.trim().replace(/\n+/g, " ").slice(0, 600)}`)); L.push(""); }
+  if (open.length) { L.push("## Open work", ""); open.forEach(t => L.push(`- ${t.agent}: ${t.text}`)); L.push(""); }
+  if (failed.length) { L.push("## Recent failures", ""); failed.forEach(t => L.push(`- ${t.agent}: ${t.text} — ${(t.answer || "").replace(/\s+/g, " ").slice(0, 200)}`)); L.push(""); }
+  if (recentFiles.length) { L.push("## Files most recently saved", ""); recentFiles.forEach(f => L.push(`- ${f}`)); L.push(""); }
+  L.push("## Who did the most", ""); const by = new Map(); tasks.forEach(t => by.set(t.agent, (by.get(t.agent) || 0) + 1)); [...by].sort((a, b) => b[1] - a[1]).slice(0, 10).forEach(([a, n]) => L.push(`- ${a}: ${n} tasks`));
+  return L.join("\n");
+}
+$("hoDocBtn").onclick = () => { if (!currentRun) { toast("var(--warn)", "!", "No run open", "Open a run from Runs first."); return; } $("hoText").value = handoverDoc(); $("hoDlg").showModal(); };
+$("hoX").onclick = () => $("hoDlg").close();
+$("hoCopy").onclick = async () => { try { await navigator.clipboard.writeText($("hoText").value); toast("var(--ok)", "✓", "Copied", "The handover document is on your clipboard."); } catch { $("hoText").select(); } };
+$("hoSave").onclick = () => download(`handover-${(runsList.find(r => r.id === currentRun)?.options?.project) || "run"}-${new Date().toISOString().slice(0, 10)}.md`, $("hoText").value, "text/markdown");
+document.querySelectorAll("[data-mv]").forEach(b => b.onclick = () => { mmView = b.dataset.mv; renderMemory(); });
 // view modes, zoom, fit, full screen, drag to pan
 document.querySelectorAll("#orgView .modes button").forEach(b => b.onclick = () => { orgMode = b.dataset.mode; localStorage.setItem("orgMode", orgMode); orgIntro = true; renderOrg(); });
 let orgZoom = +localStorage.getItem("orgZoom") || 1;
@@ -3188,7 +3368,7 @@ function renderCounts() {
   $("tPending").textContent = working + (runStarted ? queued : 0) + (awaiting ? 1 : 0);
   $("tAgents").textContent = new Set(tasks.map(t => t.agent)).size;
 }
-function renderNow() { renderOverview(); renderOrg(); renderDrawer(); renderActivity(); if (!$("tasksView").hidden) renderTasks(); if (!$("agentsView").hidden) renderAgents(); if (!$("workflowView").hidden) renderWorkflow(); renderCounts(); }
+function renderNow() { renderOverview(); renderOrg(); renderDrawer(); renderActivity(); if (!$("memoryView").hidden && mmView !== "memory") renderMemory(); if (!$("tasksView").hidden) renderTasks(); if (!$("agentsView").hidden) renderAgents(); if (!$("workflowView").hidden) renderWorkflow(); renderCounts(); }
 // A saved run replays thousands of events: draw once per frame, not once per event, or the page freezes.
 let renderQueued = false;
 // ---------- workflow: agents, skills and MCP servers, configured, used and in use now ----------

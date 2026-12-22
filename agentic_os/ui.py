@@ -377,6 +377,24 @@ def make_handler(yaml_path, store=None, gateway=None):
                     return self._json(setup(yaml.safe_load(row["yaml"]) or {}))
                 except yaml.YAMLError:
                     return self._send(400, "the run's team file doesn't parse")
+            if url.path == "/memories":  # every agent's memory in a run, summarised; with q, only those that mention it (read-only)
+                if not store.get(q.get("run", "")):
+                    return self._send(404, "unknown run")
+                needle, out = q.get("q", "").strip().lower(), []
+                for agent, hist in store.memory(q["run"]).items():
+                    texts = [m.get("content", "") if isinstance(m, dict) and isinstance(m.get("content"), str) else json.dumps(m) for m in hist]
+                    hit = ""
+                    if needle:
+                        for t in texts:
+                            i = t.lower().find(needle)
+                            if i >= 0:
+                                hit = t[max(0, i - 80): i + 120]
+                                break
+                        if not hit:
+                            continue
+                    out.append({"agent": agent, "messages": len(hist), "chars": sum(len(t) for t in texts), "snippet": hit,
+                                "last": (texts[-1] if texts else "")[:200]})
+                return self._json(sorted(out, key=lambda r: -r["chars"]))
             if url.path == "/memory":  # one agent's saved conversation in a run, read-only (newest last, trimmed)
                 if not store.get(q.get("run", "")):
                     return self._send(404, "unknown run")

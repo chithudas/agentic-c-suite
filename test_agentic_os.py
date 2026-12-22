@@ -332,6 +332,7 @@ try:
     assert "orgRing" in _main and "--phase" in _main and "prefers-reduced-motion" in _main  # org chart motion, phase-locked
     assert 'id="orgFx"' in _main and "function fly(" in _main and "fxNode(" in _main  # handoff / done / hire effects
     assert "const fmtDHMS" in _main and 'fmtDHMS(((runActive' in _main  # run time as days, hours, minutes, seconds
+    assert 'id="memoryView"' in _main and "function renderIters(" in _main and "function handoverDoc(" in _main and "function renderHandovers(" in _main  # memory, handovers, iterations
     assert 'id="fsKpis"' in _main and "function uploadFiles(" in _main and "function renderFilePanel(" in _main and "xhr.upload.onprogress" in _main and "function openTrash(" in _main  # file system page
     assert "function renderFeed(" in _main and "function renderDeleg(" in _main and "function renderModelUse(" in _main and "function setConn(" in _main and "ev.seq <= lastSeq" in _main  # activity center, reconnect and de-dup
     assert "function renderKanban(" in _main and "function renderTimeline(" in _main and "function openTask(" in _main and 'id="tkNew"' in _main and ".tml {" in _main  # task command center
@@ -366,6 +367,8 @@ assert http_error(lambda: urllib.request.urlopen(urllib.request.Request(base + "
 del os.environ["AGENTIC_OS_READONLY"]
 _mem = get_json(f"/memory?run={run1}&agent=CEAO")  # the Agents page's Memory tab: one agent, read-only
 assert _mem["total"] == 4 and _mem["messages"][0]["role"] and isinstance(_mem["messages"][0]["text"], str)
+_ms = get_json(f"/memories?run={run1}")  # the Memory page: every agent summarised, and a search across them
+assert any(m["agent"] == "CEAO" and m["messages"] == 4 for m in _ms) and get_json(f"/memories?run={run1}&q=zzz-nothing") == []
 assert get_json(f"/memory?run={run1}&agent=nobody")["total"] == 0 and http_error(lambda: urllib.request.urlopen(base + "/memory?run=nope")) == 404
 assert [e["type"] for e in follow(run1, lambda e: None)] == types  # a finished run replays from the db
 
