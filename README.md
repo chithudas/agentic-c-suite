@@ -473,8 +473,11 @@ done, Fetch for anything on the web. Every call is recorded and shows in the **W
 | `notion`, `mongodb`, `clickhouse` ([Notion](https://github.com/makenotion/notion-mcp-server), [MongoDB](https://github.com/mongodb-js/mongodb-mcp-server), [ClickHouse](https://github.com/ClickHouse/mcp-clickhouse)) | Notion pages and databases; MongoDB (read-only); ClickHouse queries | off by default |
 | `elevenlabs`, `magic-ui` ([ElevenLabs](https://github.com/elevenlabs/elevenlabs-mcp), [21st.dev Magic](https://github.com/21st-dev/magic-mcp)) | Speech and transcription; UI components from a description | off by default |
 
-Every server above is its maker's own, with the command its README gives. Servers that need a key say which in
-**Settings → MCP servers**; a remote one whose key isn't set is skipped with a note, and the run carries on.
+Every server above is its maker's own, with the command its README gives. **Settings → MCP servers** shows which keys
+each server needs and whether they're set; open a server to enter, replace or remove its key (`POST /mcpkey`). Keys are
+kept with the LLM keys in the local keys file (`~/.config/agentic-os/keys.env`, readable by you alone), never in the
+database, and never sent back to the page. A remote server whose key isn't set is skipped with a note, and the run
+carries on.
 
 ```yaml
 mcp:                          # top level of a team YAML: the servers this team may use

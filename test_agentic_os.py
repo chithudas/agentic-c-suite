@@ -132,6 +132,8 @@ assert [c.name for c in ag.tasks[3].context] == ["brief", "research", "draft"]
 
 # --- file tools stay inside their folder
 tmp = Path(tempfile.mkdtemp())
+import agentic_os.settings as _keys_mod
+_keys_mod.KEYS_FILE = tmp / "test-keys.env"  # the tests never read or write your real keys file
 w, rd, ls = (t.call for t in agentic_os.workspace_tools(tmp / "ws"))
 assert w({"path": "docs/a.md", "content": "hi"}).startswith("saved") and rd({"path": "docs/a.md"}) == "hi"
 assert w({"path": "../escape.md", "content": "x"}).startswith("error") and not (tmp / "escape.md").exists()
@@ -413,6 +415,16 @@ try:
     time.sleep(1.2); _pf.write_text("pv1:\n  label: Edited on disk\n  simple: a\n  standard: b\n  complex: c\n"); os.utime(_pf, (time.time() + 5, time.time() + 5))
     assert _sett.read_providers(tmp)["pv1"]["label"] == "Edited on disk"  # an outside edit is taken in
     _pf.unlink(); H.store.save_config("providers.yaml", ""); [d.pop("pv1", None) for d in (agentic_os.TIER_SETS, agentic_os.LABELS)]
+    # MCP server keys from Settings: saved with the API keys in the local keys file (never the database), never sent back
+    _bk = next(m for m in get_json("/catalog")["mcp"] if m["name"] == "brave-search"); assert _bk["env"] == ["BRAVE_API_KEY"] and _bk["env_set"] == [] or "BRAVE_API_KEY" in os.environ
+    _r = json.loads(post("/mcpkey", {"name": "BRAVE_API_KEY", "value": "test-brave-value-123"}).read()); assert _r["set"] and "test-keys.env" in _r["stored"]
+    assert "BRAVE_API_KEY" in next(m for m in get_json("/catalog")["mcp"] if m["name"] == "brave-search")["env_set"] and "test-brave-value-123" not in urllib.request.urlopen(base + "/catalog").read().decode()
+    assert _keys_mod.read_keys()["BRAVE_API_KEY"] == "test-brave-value-123" and oct(_keys_mod.KEYS_FILE.stat().st_mode & 0o777) == "0o600"
+    post("/mcpkey", {"name": "MDB_MCP_CONNECTION_STRING", "value": "mongodb+srv://u:p@host/db?retryWrites=true"})  # connection strings are fine
+    assert http_error(lambda: post("/mcpkey", {"name": "PATH", "value": "x"})) == 400 and http_error(lambda: post("/mcpkey", {"name": "BRAVE_API_KEY", "value": "has space"})) == 400
+    post("/mcpkey", {"name": "BRAVE_API_KEY", "value": ""}); post("/mcpkey", {"name": "MDB_MCP_CONNECTION_STRING", "value": ""})
+    assert "BRAVE_API_KEY" not in _keys_mod.read_keys() and "BRAVE_API_KEY" not in os.environ  # removed
+    assert "BRAVE" not in str(H.store._all("SELECT * FROM config")) and "secrets" not in str(H.store._all("SELECT name FROM sqlite_master"))  # keys never in the database
     # workflows: ours are seeded into the database, more can be added, and unknown skills or servers are refused
     assert all(x["area"] for x in get_json("/catalog")["skills"]) and next(x for x in get_json("/catalog")["skills"] if x["name"] == "release-notes")["area"] == "Added by you"
     assert _tal.skill_area("expo-router") == "Mobile" and _tal.skill_area("seo-audit") == "Marketing & sales" and _tal.skill_area("codebase-onboarding") == "Engineering practice"

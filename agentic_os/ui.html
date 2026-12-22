@@ -1267,6 +1267,14 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
 .cgx-b { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .28s var(--ease); padding: 0 12px 12px } .cgx-b > div { overflow: hidden; min-height: 0 } .cgx.folded .cgx-b { grid-template-rows: 0fr; padding-bottom: 0 }
 .cat-grid.list { grid-template-columns: minmax(0, 1fr); gap: 4px } .cat-grid.list .cat { flex-direction: row; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px }
 .cat-grid.list .cat .top { flex: 0 0 min(320px, 40%); min-width: 0 } .cat-grid.list .cat p { flex: 1; -webkit-line-clamp: 1; min-width: 0 } .cat-grid.list .cat small { flex: 0 0 auto; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.mk-box { margin-top: 12px; padding: 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--warn) 35%, var(--line)); background: color-mix(in srgb, var(--warn) 6%, transparent); animation: rise .25s var(--ease) both }
+.mk-h { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin-bottom: 8px } .mk-h .mk-sub { font-size: 12px; color: var(--mute) }
+.mk-row { display: grid; grid-template-columns: minmax(150px, auto) 1fr auto auto; gap: 8px; align-items: center; padding: 6px 0 } .mk-row label { display: flex; align-items: center; gap: 8px; font-size: 12.5px }
+.mk-row label i { width: 9px; height: 9px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 8px var(--warn); animation: sysPulse 2s ease-out infinite; color: var(--warn) } .mk-row.on label i { background: var(--ok); box-shadow: 0 0 8px var(--ok); color: var(--ok) }
+.mk-row .st { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; color: var(--warn); background: color-mix(in srgb, var(--warn) 15%, transparent) } .mk-row.on .st { color: var(--ok); background: color-mix(in srgb, var(--ok) 15%, transparent) }
+.mk-row input { height: 34px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); padding: 0 10px; min-width: 0; font-family: ui-monospace, monospace } .mk-row.shake { animation: shake .4s }
+.mk-msg { font-size: 12px; min-height: 0 } .mk-msg.bad { color: var(--bad); margin-bottom: 4px } .ghost.danger { color: var(--bad) }
+@media (max-width: 700px) { .mk-row { grid-template-columns: 1fr auto auto } .mk-row label { grid-column: 1 / -1 } }
 .catx-empty { display: grid; place-items: center; gap: 4px; padding: 36px; color: var(--mute); text-align: center; animation: fadeIn .3s both } .catx-empty i { font-style: normal; font-size: 28px; opacity: .6; animation: float 3s ease-in-out infinite }
 @media (max-width: 700px) { .catx-bar .run-btn { margin-left: 0 } .catx-flab { min-width: 100% } .cat-grid.list .cat { flex-wrap: wrap } .cat-grid.list .cat .top { flex-basis: 100% } .cgx-h em { display: none } }
 
@@ -1661,7 +1669,7 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
         <div class="hint" id="gwStatus"></div>
         <button class="run-btn" id="saveKeys">Save settings</button>
         <div class="kmsg" id="keysMsg" role="status" aria-live="polite" hidden></div>
-        <div class="hint">Keys are stored only on this computer, in <code id="keysFile"></code> (readable by you alone), and are never shown again after saving. You can save during a run: calls already in progress finish on the old keys, and new calls use the new ones.</div>
+        <div class="hint">Keys are stored only on this computer, in <code id="keysFile"></code> (readable by you alone, never in the database), and are never shown again after saving. You can save during a run: calls already in progress finish on the old keys, and new calls use the new ones.</div>
       </div>
           </div>
           <div class="st-sec" data-sec="other" id="stOther" hidden></div>
@@ -3165,13 +3173,13 @@ function catDefs(kind) {
       sorts: [["name", "Name", nm], ["used", "Most used", by(x => x.used_by.length)], ["size", "Longest guide", by(x => x.chars || 0)]],
       color: x => color(x.area), tag: x => x.used_by.length ? `${x.used_by.length} role${x.used_by.length === 1 ? "" : "s"}` : "not in team", about: x => x.about,
       sub: x => x.used_by.length ? "used by " + x.used_by.slice(0, 3).join(", ") + (x.used_by.length > 3 ? "…" : "") : x.area, text: x => [x.name, x.about, x.area, ...x.used_by].join(" ") },
-    mcplist: { list: D.mcp, title: "MCP servers", icon: "⌁", add: "+ Add MCP server", hint: `A team turns a server on in its team file (mcp: {name: true}) and gives it to roles (mcp: [name]). Kept in ${D.mcp_file}.`,
-      kpis: [["Total", x => true, "var(--primary)", "⌁"], ["On in this team", x => x.on_in_team, "var(--ok)", "●", null, ["Status", "On in this team"]], ["Given to roles", x => x.used_by.length, "var(--accent)", "☺"], ["Need a key", x => x.env.length, "var(--warn)", "⚿", null, ["Key", "Needs a key"]], ["In workflows", x => mcpSkills.includes(x.name), "var(--accent2)", "⇢"]],
-      facets: [["Status", x => x.on_in_team ? "On in this team" : "Off"], ["Kind", x => x.kind === "remote" ? "Remote" : "Local"], ["Key", x => x.env.length ? "Needs a key" : "No key needed"], ["Origin", x => x.builtin ? "Built in" : "Added"]],
-      groups: [["none", "No grouping"], ["status", "Status", x => x.on_in_team ? "On in this team" : "Off"], ["key", "Key", x => x.env.length ? "Needs a key" : "No key needed"], ["kind", "Kind", x => x.kind === "remote" ? "Remote" : "Local"], ["origin", "Origin", x => x.builtin ? "Built in" : "Added"]],
+    mcplist: { list: D.mcp, title: "MCP servers", icon: "⌁", add: "+ Add MCP server", hint: `A team turns a server on in its team file (mcp: {name: true}) and gives it to roles (mcp: [name]). Kept in ${D.mcp_file}. Open a server to enter its key: keys stay on this computer in ${D.keys_where} (readable by you alone, not in the database), never shown again.`,
+      kpis: [["Total", x => true, "var(--primary)", "⌁"], ["On in this team", x => x.on_in_team, "var(--ok)", "●", null, ["Status", "On in this team"]], ["Given to roles", x => x.used_by.length, "var(--accent)", "☺"], ["Key missing", x => x.env.length && (x.env_set || []).length < x.env.length, "var(--warn)", "⚿", null, ["Key", "Key missing"]], ["In workflows", x => mcpSkills.includes(x.name), "var(--accent2)", "⇢"]],
+      facets: [["Status", x => x.on_in_team ? "On in this team" : "Off"], ["Kind", x => x.kind === "remote" ? "Remote" : "Local"], ["Key", x => !x.env.length ? "No key needed" : (x.env_set || []).length >= x.env.length ? "Key set" : "Key missing"], ["Origin", x => x.builtin ? "Built in" : "Added"]],
+      groups: [["none", "No grouping"], ["status", "Status", x => x.on_in_team ? "On in this team" : "Off"], ["key", "Key", x => !x.env.length ? "No key needed" : (x.env_set || []).length >= x.env.length ? "Key set" : "Key missing"], ["kind", "Kind", x => x.kind === "remote" ? "Remote" : "Local"], ["origin", "Origin", x => x.builtin ? "Built in" : "Added"]],
       sorts: [["name", "Name", nm], ["used", "Most used", by(x => x.used_by.length + (x.on_in_team ? .5 : 0))], ["key", "No key first", by(x => x.env.length, 1)]],
-      color: x => x.on_in_team ? "var(--ok)" : x.builtin ? "var(--primary)" : "var(--warn)", tag: x => x.on_in_team ? "on" : x.env.length ? "needs key" : "off", about: x => x.about,
-      sub: x => `${x.kind} · ${x.used_by.length ? "used by " + x.used_by.slice(0, 3).join(", ") : x.where.slice(0, 60)}${x.env.length ? " · " + x.env.join(", ") : ""}`, text: x => [x.name, x.about, x.where, ...x.env, ...x.used_by].join(" ") },
+      color: x => x.on_in_team ? "var(--ok)" : x.builtin ? "var(--primary)" : "var(--warn)", tag: x => x.env.length && (x.env_set || []).length < x.env.length ? "key missing" : x.on_in_team ? "on" : x.env.length ? "key set" : "off", about: x => x.about,
+      sub: x => `${x.kind} · ${x.used_by.length ? "used by " + x.used_by.slice(0, 3).join(", ") : x.where.slice(0, 60)}${x.env.length ? " · " + x.env.map(k => ((x.env_set || []).includes(k) ? "✓ " : "✗ ") + k).join(", ") : ""}`, text: x => [x.name, x.about, x.where, ...x.env, ...x.used_by].join(" ") },
     agentlist: { list: [...D.roles.map(r => ({ ...r, team: true, about: r.role })), ...D.agents], title: "Agents", icon: "☺", add: "+ Add agent", hint: `Roles in this team, and the profiles HR can hire from. A new profile is hireable at once; to make it a fixed role, add it in the team file.`,
       kpis: [["Total", x => true, "var(--primary)", "☺"], ["Team roles", x => x.team, "var(--ok)", "★", null, ["Type", "Team role"]], ["Hireable profiles", x => !x.team, "var(--accent)", "＋", null, ["Type", "Profile"]], ["Departments", null, "var(--accent2)", "▦", l => new Set(l.map(x => x.department || "General")).size]],
       facets: [["Type", x => x.team ? "Team role" : "Profile"], ["Department", x => x.department || "General"]],
@@ -3260,7 +3268,20 @@ async function catDetail(kind, x) {
   else if (kind === "mcplist") { box.innerHTML = `<dl class="ad-kv"><dt>About</dt><dd>${esc(x.about || "–")}</dd><dt>Kind</dt><dd>${esc(x.kind)}</dd><dt>${x.kind === "remote" ? "URL" : "Command"}</dt><dd><code>${esc(x.where)}</code></dd><dt>Needs</dt><dd>${esc(x.env.join(", ") || "nothing")}</dd>
       <dt>This team</dt><dd>${x.on_in_team ? `on${x.used_by.length ? `, given to ${esc(x.used_by.join(", "))}` : ""}` : "off"}</dd></dl>`;
     const snip = el("pre", "code"); snip.style.cssText = "white-space:pre-wrap;font-size:12px;background:var(--bg2);padding:10px;border-radius:10px"; snip.textContent = `# in the team file\nmcp:\n  ${x.name}: true\nroles:\n  some_role:\n    mcp: [${x.name}]`;
-    box.append(el("div", "hint", "To turn it on for a team, add this to its team file (Edit team YAML):"), snip); }
+    box.append(el("div", "hint", "To turn it on for a team, add this to its team file (Edit team YAML):"), snip);
+    if (x.env.length) { const kb = el("div", "mk-box"); kb.innerHTML = `<div class="mk-h"><b>⚿ Keys</b><span class="mk-sub">kept on this computer in ${esc(catData.keys_where)}, readable by you alone (not in the database) · never shown again after saving</span></div>`;
+      x.env.forEach(k => { const on = (x.env_set || []).includes(k), row = el("div", "mk-row" + (on ? " on" : ""));
+        row.innerHTML = `<label for="mk_${esc(k)}"><i></i><code>${esc(k)}</code><span class="st">${on ? "set" : "not set"}</span></label><input id="mk_${esc(k)}" type="password" autocomplete="off" spellcheck="false" placeholder="${on ? "•••••••• saved: type to replace" : "paste the value"}"><button type="button" class="run-btn sm">Save</button>${on ? '<button type="button" class="ghost sm danger">Remove</button>' : ""}`;
+        const inp = row.querySelector("input"), msg = el("div", "mk-msg");
+        const send = async value => { const r = await fetch("/mcpkey", { method: "POST", body: JSON.stringify({ name: k, value }) });
+          if (!r.ok) { msg.textContent = await r.text(); msg.className = "mk-msg bad"; row.classList.add("shake"); setTimeout(() => row.classList.remove("shake"), 500); return; }
+          const res = await r.json(); inp.value = ""; await loadCatalog(true); const nx = catData.mcp.find(m => m.name === x.name); toast("var(--ok)", "⚿", res.set ? "Key saved" : "Key removed", `${k} · ${res.stored}`);
+          $("fsDlg").close(); renderSt(); if (nx) setTimeout(() => catDetail("mcplist", nx), 50); };
+        row.querySelector(".run-btn").onclick = () => { if (!inp.value.trim()) { inp.focus(); return; } send(inp.value); };
+        inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); row.querySelector(".run-btn").click(); } };
+        const rm = row.querySelector(".danger"); if (rm) rm.onclick = () => send("");
+        kb.append(row, msg); });
+      box.append(kb); } }
   else if (kind === "workflowlist") { box.append(el("div", "hint", esc(x.about || "")));
     const ol = el("ol", "wf-steps"); x.steps.forEach(st => { const li = el("li", "", `<b>${esc(st.what)}</b>${st.skills.length ? `<div class="wf-sub">✦ ${st.skills.map(esc).join(", ")}</div>` : ""}${st.mcp.length ? `<div class="wf-sub">⌁ ${st.mcp.map(esc).join(", ")}</div>` : ""}`); ol.append(li); }); box.append(ol);
     const use = el("button", "run-btn sm", "Use in Create AI Workforce"); use.onclick = () => { $("fsDlg").close(); pickWorkflow(x.name); }; box.append(use); }

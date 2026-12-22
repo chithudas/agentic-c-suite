@@ -191,7 +191,9 @@ class _Server:
     async def _run(self, ready):
         from mcp import ClientSession, StdioServerParameters
         from mcp.client.stdio import stdio_client
-        env = {k: os.environ[k] for k in self.cfg.get("env", []) if os.environ.get(k)}
+        from agentic_os import settings as _keys
+        saved = _keys.read_keys()  # keys entered in Settings, from the local keys file
+        env = {k: os.environ.get(k) or saved.get(k) for k in self.cfg.get("env", []) if os.environ.get(k) or saved.get(k)}
         try:
             if self.cfg.get("url"):
                 from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client

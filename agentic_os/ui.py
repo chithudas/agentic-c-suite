@@ -570,6 +570,9 @@ def make_handler(yaml_path, store=None, gateway=None):
                 used = lambda field, n: [r.get("name", k) for k, r in roles.items() if n in (r.get(field) or [])]
                 entries = talent.local_entries()
                 cust = mcp_servers.custom()
+                from agentic_os import settings as _keys
+                saved = _keys.read_keys(gateway.keys_path if gateway else None)
+                is_set = lambda k: bool(os.environ.get(k) or saved.get(k))
                 servers = ({r["name"]: (r["data"], r["source"] == "builtin") for r in store.catalog("mcp")} if talent._store is not None
                            else {**{n: (c, True) for n, c in mcp_servers.CATALOG.items()}, **{n: (c, False) for n, c in cust.items()}})
                 return self._json({
@@ -579,13 +582,14 @@ def make_handler(yaml_path, store=None, gateway=None):
                     "agents": [{"name": e["name"], "role": e["role"], "department": e["category"], "about": e["about"], "skills": e["skills"], "source": e["source"]}
                                for e in entries if e["kind"] == "agent"],
                     "mcp": [{"name": n, "about": c.get("about", ""), "kind": "remote" if c.get("url") else "local", "where": c.get("url") or c.get("command", ""),
-                             "env": c.get("env", []), "builtin": built, "on_in_team": n in (cfg.get("mcp") or {}), "used_by": used("mcp", n)}
+                             "env": c.get("env", []), "env_set": [k for k in c.get("env", []) if is_set(k)], "builtin": built, "on_in_team": n in (cfg.get("mcp") or {}), "used_by": used("mcp", n)}
                             for n, (c, built) in servers.items()],
                     "workflows": workflows.entries(),
                     "roles": [{"key": k, "name": r.get("name", k), "role": r.get("role", ""), "department": r.get("department", ""), "skills": r.get("skills") or [], "mcp": r.get("mcp") or []}
                               for k, r in roles.items()],
                     "mcp_file": "the database (agentic-os.db)" if talent._store is not None else str(mcp_servers.CUSTOM_FILE).replace(str(Path.home()), "~", 1),
-                    "stored": "database" if talent._store is not None else "files"})
+                    "stored": "database" if talent._store is not None else "files",
+                    "keys_where": _keys.keys_where(gateway.keys_path if gateway else None)})
             if url.path == "/mcp":
                 from agentic_os import mcp_servers
                 return self._json(mcp_servers.status())
@@ -688,7 +692,7 @@ def make_handler(yaml_path, store=None, gateway=None):
             if not self._local():
                 return
             d = self._body()
-            if readonly() and self.path in ("/run", "/resume", "/stop", "/approve", "/save", "/file", "/settings", "/design", "/projects", "/upload", "/fs", "/catalog"):
+            if readonly() and self.path in ("/run", "/resume", "/stop", "/approve", "/save", "/file", "/settings", "/design", "/projects", "/upload", "/fs", "/catalog", "/mcpkey"):
                 return self._send(403, "This is a read-only preview: nothing runs, stops, gets approved or saved here.")
             if self.path == "/settings":
                 if not gateway:
@@ -765,6 +769,14 @@ def make_handler(yaml_path, store=None, gateway=None):
                 if err:
                     return self._send(409 if err.startswith("Nothing") else 400, err)
                 return self._send(200, "ok")
+            if self.path == "/mcpkey":  # an MCP server's key from Settings: saved with the API keys, never sent back
+                from agentic_os import mcp_servers, settings as _keys
+                allowed = {k for r in store.catalog("mcp") for k in r["data"].get("env", [])} | {k for c in mcp_servers.CATALOG.values() for k in c.get("env", [])}
+                try:
+                    on = _keys.save_mcp_key(d.get("name"), d.get("value"), allowed, gateway.keys_path if gateway else None)
+                except ValueError as e:
+                    return self._send(400, str(e))
+                return self._json({"name": d.get("name"), "set": on, "stored": _keys.keys_where(gateway.keys_path if gateway else None)})
             if self.path == "/catalog":  # add a skill, an agent profile or an MCP server from the Settings page
                 from agentic_os import mcp_servers, talent
                 try:
