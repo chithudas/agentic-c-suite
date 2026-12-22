@@ -333,6 +333,7 @@ try:
     assert 'id="orgFx"' in _main and "function fly(" in _main and "fxNode(" in _main  # handoff / done / hire effects
     assert "const fmtDHMS" in _main and 'fmtDHMS(((runActive' in _main  # run time as days, hours, minutes, seconds
     assert 'n >= 1e9 ? (n / 1e9).toFixed(2) + "B"' in _main and ".kpi .v { white-space: nowrap" in _main and "pjCol" in _main  # card numbers fit; total cards and table headers sort
+    assert "function renderSummary(" in _main and "function renderSt(" in _main and 'id="cmdk"' in _main and "notifOn(" in _main  # executive summary, settings sections, command palette
     assert "function openRun(" in _main and "function compareRuns(" in _main and "function openProjDrawer(" in _main and "function pjInfo(" in _main  # runs and projects centers
     assert 'id="memoryView"' in _main and "function renderIters(" in _main and "function handoverDoc(" in _main and "function renderHandovers(" in _main  # memory, handovers, iterations
     assert 'id="fsKpis"' in _main and "function uploadFiles(" in _main and "function renderFilePanel(" in _main and "xhr.upload.onprogress" in _main and "function openTrash(" in _main  # file system page

@@ -144,6 +144,18 @@ a run panel (overview with the editable prompt, timeline and stages, delegation,
 deliverables, errors, checkpoints) linking into the deep views; Resume from the last checkpoint, Run again, and
 **Compare** for any two runs side by side. Read-only API additions: `GET /runstats?run=…` and `GET /insights`.
 
+**Summary** is the executive dashboard for 7, 30 or 90 days or a custom range: projects, agents, active agents, tasks
+done and failed, run success rate, tokens, average run time and approval requests (each opens its page); insights worked
+out from the records (most productive department, top agents, projects needing attention, unusual token days, repeated
+failures, the busiest agent, and model-cost hints); and charts for execution, completion, tokens, agent productivity,
+department performance, success versus failure, and models. Export CSV, or PDF through the print dialog. AI spend shows
+as unavailable because the providers report no prices. The open run's result has its own **Run result** tab, which a
+live approval opens. **Settings** has nine sections: General (landing page, time format, motion), AI models and keys,
+Model routing (the tiers per provider, fallback, and a routing log with each model choice and its reason),
+Integrations (MCP servers and their status), Security, Notifications (which live toasts you get), Storage and backup,
+Advanced (runtime limits and the variables that set them) and System health (live checks from `GET /health`).
+Press **Ctrl+K** anywhere for the command palette: pages, actions, projects, runs and agents.
+
 **Memory** shows what each agent remembers (the last 10 tasks and answers it carries into its next task), with a search
 across every agent's memory; **Handovers**, every hand-off from one agent to another with the brief and what came back,
 grouped by round; and **Iteration history**, each round as a timeline card (tasks, failures, agents, tokens, files, QA

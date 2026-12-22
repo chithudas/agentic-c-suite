@@ -1196,6 +1196,36 @@ a.ghost { color: var(--ink); text-decoration: none; display: inline-flex; align-
 @media (max-width: 900px) { .pcard .pstats { grid-template-columns: repeat(2, 1fr) } }
 /* KPI cards: a long number never spills over the next card */
 .kpi > div:last-child { min-width: 0; flex: 1 } .kpi .v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100% } .kpi .l { overflow-wrap: anywhere }
+
+/* ---------- Summary: executive dashboard ---------- */
+.sm-bar { margin-top: 0 } .sm-bar input[type=date] { height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); padding: 0 8px; color-scheme: dark }
+.smk { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); margin-top: 12px } .smk .kpi { padding: 12px; gap: 10px } .smk .kpi .ic { width: 36px; height: 36px; border-radius: 10px } .smk .kpi .ic svg { width: 19px; height: 19px } .smk .kpi .v { font-size: 22px } .smk .kpi .l { font-size: 12px } .smk .kpi .s { font-size: 11px }
+.sm-ins { margin-top: 14px; border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 8%, var(--panel)), var(--panel)) }
+.ins-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px }
+.insight { display: flex; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); cursor: pointer; transition: transform .16s, border-color .16s; animation: rise .25s var(--ease) both; animation-delay: calc(var(--k) * 50ms) }
+.insight:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--c) 55%, var(--line)) } .insight i { font-style: normal; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; flex: none; color: #fff; background: var(--c) } .insight b { display: block; font-size: 13px } .insight small { color: var(--mute); font-size: 12px }
+.sm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px } .sm-grid .wide { grid-column: 1 / -1 }
+.sbars { display: flex; align-items: stretch; gap: 4px; height: 170px; padding-top: 6px } .sbars .col { flex: 1; height: 100%; display: flex; flex-direction: column-reverse; min-width: 3px; cursor: pointer } .sbars .col i { display: block; transform-origin: bottom; animation: growY .5s var(--ease) both; animation-delay: calc(var(--k) * 25ms) }
+.sbars .col i.d { background: linear-gradient(var(--ok), color-mix(in srgb, var(--ok) 50%, transparent)); border-radius: 0 } .sbars .col i.f { background: var(--bad); border-radius: 3px 3px 0 0 } .sbars .col:hover i { filter: brightness(1.25) }
+.saxis { display: flex; justify-content: space-between; font-size: 11px; color: var(--faint); margin-top: 4px }
+@media print { header, .rail, aside, .disclaimer, .ro-banner, .toasts, .sm-bar, .ops-head .modes, #adrawer, #tdrawer, #rdrawer, #fdrawer { display: none !important } body, .app { display: block !important; background: #fff !important; color: #000 } .view { overflow: visible !important } .panel, .kpi { break-inside: avoid; box-shadow: none !important } }
+/* ---------- Settings ---------- */
+.st-wrap { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 16px; align-items: start }
+.st-nav { display: flex; flex-direction: column; gap: 2px; padding: 8px; position: sticky; top: 0 } .st-nav button { border: 0; background: none; text-align: left; padding: 9px 12px; border-radius: 9px; color: var(--mute); font-weight: 600; cursor: pointer; transition: background .15s, color .15s }
+.st-nav button:hover { background: var(--panel2); color: var(--ink) } .st-nav button[aria-current=true] { background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--ink) }
+.st-sec { animation: viewIn .28s var(--ease) both } .st-card { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 14px 16px; margin-bottom: 12px } .st-card h3 { margin: 0 0 4px; font-size: 15px } .st-card > .hint { margin-bottom: 10px }
+.st-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); flex-wrap: wrap } .st-row:first-of-type { border-top: 0 } .st-row > div:first-child { flex: 1; min-width: 200px } .st-row b { display: block; font-size: 13.5px } .st-row small { color: var(--mute); font-size: 12px }
+.st-row select, .st-row input[type=text] { height: 34px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); padding: 0 8px; width: auto; min-width: 180px }
+.sw { position: relative; width: 40px; height: 22px; flex: none } .sw input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; z-index: 1 } .sw span { position: absolute; inset: 0; border-radius: 11px; background: var(--panel2); border: 1px solid var(--line); transition: background .2s }
+.sw span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--mute); transition: transform .2s var(--ease), background .2s } .sw input:checked + span { background: color-mix(in srgb, var(--primary) 70%, transparent) } .sw input:checked + span::after { transform: translateX(18px); background: #fff }
+.hl { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line) } .hl:first-of-type { border-top: 0 } .hl i { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--ok); box-shadow: 0 0 10px var(--ok); animation: sysPulse 2s ease-out infinite; color: var(--ok) } .hl.bad i { background: var(--bad); box-shadow: 0 0 10px var(--bad); color: var(--bad) }
+.hl b { min-width: 140px } .hl span { color: var(--mute); font-size: 13px }
+body.calm *, body.calm *::before, body.calm *::after { animation: none !important; transition: none !important }
+/* ---------- command palette ---------- */
+.cmdk { width: min(620px, 94vw); margin-top: 12vh } .cmdk .search { width: 100%; height: 44px } .cmdk input { font-size: 15px } .cmd-list { max-height: 50vh; overflow: auto; margin-top: 8px }
+.cmd-list button { display: flex; width: 100%; align-items: center; gap: 10px; border: 0; background: none; padding: 9px 10px; border-radius: 9px; cursor: pointer; text-align: left; color: var(--ink) } .cmd-list button.on, .cmd-list button:hover { background: color-mix(in srgb, var(--primary) 16%, transparent) }
+.cmd-list button span:first-child { width: 22px; text-align: center } .cmd-list small { margin-left: auto; color: var(--faint) } .cmd-list .grp { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); padding: 8px 10px 2px }
+@media (max-width: 900px) { .sm-grid { grid-template-columns: minmax(0, 1fr) } .st-wrap { grid-template-columns: minmax(0, 1fr) } .st-nav { position: static; flex-direction: row; overflow-x: auto } .st-nav button { white-space: nowrap } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important } aside, .app, .tab, .boot-bar i, .donut circle, .adrawer, .ad-ring .fg { transition: none !important } .org-loader .neon { stroke-dashoffset: 0 }
   .chart .line, .chart .l2 { stroke-dashoffset: 0 } .tk-ind, .pbar i { transition: none !important } .wf-check circle, .wf-check path { stroke-dashoffset: 0 } .wf-tl::after, .wi-ring .fg, .wi-bar i { transition: none !important } .chart .area { opacity: 1 } .cel-check circle, .cel-check path { stroke-dashoffset: 0 } .toast::after { display: none } }
 </style>
@@ -1557,8 +1587,15 @@ a.ghost { color: var(--ink); text-decoration: none; display: inline-flex; align-
         <div class="panel fin-keys"><div class="ph"><b>API keys</b><span class="spacer"></span><span class="hint">across every run · key names only</span></div><div id="finKeys"></div></div>
       </div>
     </section>
-    <section class="view" id="settingsView" role="tabpanel" hidden>
-      <div class="ops-head pg-head"><div><h2>Settings</h2><div class="hint">Providers and API keys. Keys stay on this computer and are never shown again after saving.</div></div><span class="spacer"></span></div>
+    <section class="view stc" id="settingsView" role="tabpanel" hidden>
+      <div class="ops-head pg-head"><div><h2>Settings</h2><div class="hint">Platform administration: preferences, models, routing, integrations, security and health</div></div><span class="spacer"></span></div>
+      <div class="st-wrap">
+        <nav class="panel st-nav" id="stNav" aria-label="Settings sections">
+          <button data-st="general">⚙ General</button><button data-st="models" aria-current="true">◆ AI models &amp; keys</button><button data-st="routing">⇄ Model routing</button><button data-st="integrations">⌁ Integrations</button>
+          <button data-st="security">🛡 Security</button><button data-st="notify">🔔 Notifications</button><button data-st="storage">🗄 Storage &amp; backup</button><button data-st="advanced">⚒ Advanced</button><button data-st="health">♥ System health</button>
+        </nav>
+        <div class="st-body">
+          <div class="st-sec" data-sec="models">
       <div class="settings">
         <div class="field">
           <label class="label" for="defProvider">Default provider</label>
@@ -1572,11 +1609,29 @@ a.ghost { color: var(--ink); text-decoration: none; display: inline-flex; align-
         <div class="kmsg" id="keysMsg" role="status" aria-live="polite" hidden></div>
         <div class="hint">Keys are stored only on this computer, in <code id="keysFile"></code> (readable by you alone), and are never shown again after saving. You can save during a run: calls already in progress finish on the old keys, and new calls use the new ones.</div>
       </div>
+          </div>
+          <div class="st-sec" data-sec="other" id="stOther" hidden></div>
+        </div>
+      </div>
     </section>
-    <section class="view" id="summary" role="tabpanel" hidden>
-      <div class="ops-head pg-head"><div><h2>Summary</h2><div class="hint">The result the team hands you: the draft while it waits for your approval, the final once you approve.</div></div><span class="spacer"></span></div>
-      <div class="empty" id="summaryEmpty">The final result appears here when the run finishes.</div>
-      <div id="summaryBody"></div>
+    <section class="view smc" id="summary" role="tabpanel" hidden>
+      <div class="ops-head pg-head"><div><h2>Summary</h2><div class="hint">Executive intelligence across every run, and the result of the open run</div></div><span class="spacer"></span>
+        <div class="modes" role="tablist" aria-label="Summary views"><button data-sm="exec" aria-pressed="true">Executive dashboard</button><button data-sm="result" aria-pressed="false">Run result</button></div></div>
+      <div id="smExec">
+        <div class="ops-bar sm-bar">
+          <div class="modes" role="group" aria-label="Range"><button data-sd="7">7 days</button><button data-sd="30" aria-pressed="true">30 days</button><button data-sd="90">90 days</button><button data-sd="custom">Custom</button></div>
+          <span id="smCustom" hidden><input type="date" id="smFrom" aria-label="From"> → <input type="date" id="smTo" aria-label="To"></span>
+          <span class="spacer"></span><span class="hint" id="smRangeTxt"></span>
+          <button class="ghost sm" id="smCsv">⇩ CSV</button><button class="ghost sm" id="smPdf" title="Opens the print dialog: choose Save as PDF">⇩ PDF</button>
+        </div>
+        <div class="kpis smk" id="smKpis"></div>
+        <div class="panel sm-ins"><div class="ph"><b>✦ Executive insights</b><span class="spacer"></span><span class="hint">worked out from your runs' records</span></div><div id="smInsights"></div></div>
+        <div class="sm-grid" id="smGrid"></div>
+      </div>
+      <div id="smResult" hidden>
+        <div class="empty" id="summaryEmpty">The final result appears here when the run finishes.</div>
+        <div id="summaryBody"></div>
+      </div>
     </section>
   </main>
 </div>
@@ -1599,6 +1654,7 @@ a.ghost { color: var(--ink); text-decoration: none; display: inline-flex; align-
 <dialog id="hoDlg" class="tk-dlg ho-dlg"><div class="tk-form"><div class="tk-dh"><span class="cw-ic" aria-hidden="true">⇩</span><b>Handover document</b><span class="spacer"></span><button type="button" class="ad-x" id="hoX" aria-label="Close">×</button></div>
   <div class="hint">Where the run stands, for a person or the next run picking it up. Built from this run's records.</div><textarea id="hoText" rows="18" readonly aria-label="Handover document"></textarea>
   <div class="tk-da"><button type="button" class="ghost" id="hoCopy">Copy</button><button type="button" class="run-btn sm" id="hoSave">Download .md</button></div></div></dialog>
+<dialog id="cmdk" class="tk-dlg cmdk" aria-label="Command palette"><div class="tk-form"><div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="cmdQ" placeholder="Type a command, page, project or run…" aria-label="Command"><kbd>esc</kbd></div><div id="cmdList" class="cmd-list" role="listbox"></div></div></dialog>
 <dialog id="fsDlg" class="tk-dlg"><form method="dialog" class="tk-form" id="fsDlgForm"><div class="tk-dh"><b id="fsDlgH"></b><span class="spacer"></span><button type="button" class="ad-x" id="fsDlgX" aria-label="Close">×</button></div>
   <div class="hint" id="fsDlgHint"></div><div id="fsDlgBody"></div><div class="hint" id="fsDlgErr" role="status"></div>
   <div class="tk-da"><button type="button" class="ghost" id="fsDlgCancel">Cancel</button><button type="submit" class="run-btn sm" id="fsDlgOk">OK</button></div></form></dialog>
@@ -1729,7 +1785,8 @@ function showTab(id, force) {
   if (id === "tasksView") { tkIntro = true; tkSeen = null; $("tkKpis").dataset.built = ""; renderTasks(); }
   if (id === "agentsView") { $("opsMetrics").dataset.built = ""; renderAgents(); }
   if (id === "workflowView") { wfIntro = true; $("wfKpis").dataset.built = ""; renderWorkflow(); refreshMcpStatus(); requestAnimationFrame(() => $("wzFit").click()); }  // the whole map in view
-  if (id === "settingsView") loadSettings();
+  if (id === "settingsView") showSt(stSec);
+  if (id === "summary") { $("smKpis").dataset.built = ""; showSm(smTab); }
   if (id === "projectsView") { $("pjKpis").dataset.built = ""; refreshProjects(); }
   if (id === "runsView") { $("rnKpis").dataset.built = ""; renderRuns(rnActive); }
   if (id === "activity") { acIntro = true; acSeen = null; acSig = ""; $("acKpis").dataset.built = ""; renderActivity(); }
@@ -2853,6 +2910,182 @@ $("hoX").onclick = () => $("hoDlg").close();
 $("hoCopy").onclick = async () => { try { await navigator.clipboard.writeText($("hoText").value); toast("var(--ok)", "✓", "Copied", "The handover document is on your clipboard."); } catch { $("hoText").select(); } };
 $("hoSave").onclick = () => download(`handover-${(runsList.find(r => r.id === currentRun)?.options?.project) || "run"}-${new Date().toISOString().slice(0, 10)}.md`, $("hoText").value, "text/markdown");
 document.querySelectorAll("[data-mv]").forEach(b => b.onclick = () => { mmView = b.dataset.mv; renderMemory(); });
+
+// ---------- Summary: executive dashboard ----------
+let smTab = "exec", smDays = "30", smData = null, smFor = "";
+function showSm(t) { smTab = t; $("smExec").hidden = t !== "exec"; $("smResult").hidden = t !== "result"; document.querySelectorAll("[data-sm]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sm === t))); if (t === "exec") renderSummary(); }
+function smRange() {
+  if (smDays === "custom") { const f = $("smFrom").valueAsDate, t = $("smTo").valueAsDate; return { from: f ? f.getTime() / 1000 : Date.now() / 1000 - 30 * 86400, to: t ? t.getTime() / 1000 + 86399 : Date.now() / 1000 }; }
+  return { from: Date.now() / 1000 - +smDays * 86400, to: Date.now() / 1000 };
+}
+async function renderSummary(force) {
+  if ($("summary").hidden || smTab !== "exec") return;
+  document.querySelectorAll("[data-sd]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sd === smDays))); $("smCustom").hidden = smDays !== "custom";
+  const r = smRange(), key = `${Math.floor(r.from / 60)}|${Math.floor(r.to / 600)}`;
+  $("smRangeTxt").textContent = `${new Date(r.from * 1000).toLocaleDateString()} – ${new Date(r.to * 1000).toLocaleDateString()}`;
+  if (force || key !== smFor || !smData) {
+    if (!smData) $("smGrid").replaceChildren(el("div", "ops-state wide", "<b>Adding up your runs…</b>"));
+    try { smData = await (await fetch(`/insights?from=${r.from}&to=${r.to}`)).json(); smFor = key; } catch (e) { $("smGrid").replaceChildren(el("div", "ops-state err wide", `<b>Couldn't load the insights</b>${esc(String(e))}`)); return; }
+  }
+  const D = smData, runs = D.runs, fin = runs.filter(x => ["approved", "failed"].includes(x.status)), ok = runs.filter(x => x.status === "approved").length;
+  const done = runs.reduce((a, x) => a + x.done, 0), failed = runs.reduce((a, x) => a + x.failed, 0), tokens = runs.reduce((a, x) => a + x.tokens, 0);
+  const avgDur = fin.length ? fin.reduce((a, x) => a + (x.updated - x.created), 0) / fin.length : 0, approvalsN = runs.reduce((a, x) => a + x.approvals, 0);
+  const activeNow = runActive ? new Set(tasks.filter(t => t.status === "working").map(t => t.agent)).size : 0;
+  const cards = [["projectsView", "Projects", D.projects, "var(--primary)", '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', `${runs.length} runs`],
+    ["agentsView", "Agents", Object.keys(D.agents).length, "var(--accent)", '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/>', "took at least one task"], ["orgView", "Active now", activeNow, "var(--accent2)", '<path d="M7 4l12 8-12 8z"/>', runActive ? "in the open run" : "no run working"],
+    ["tasksView", "Tasks completed", done, "var(--ok)", '<path d="M5 12l5 5 9-10"/>', ""], ["tasksView", "Tasks failed", failed, "var(--bad)", '<path d="M6 6l12 12M18 6L6 18"/>', done + failed ? `${(100 * failed / (done + failed)).toFixed(1)}%` : ""],
+    ["runsView", "Run success rate", fin.length ? Math.round(100 * ok / fin.length) : 0, "var(--ok)", '<path d="M4 18l5-6 4 3 7-9"/>', fin.length ? `${ok} of ${fin.length} finished` : "none finished", v => fin.length ? v + "%" : "–"],
+    ["financeView", "Tokens", tokens, "var(--warn)", '<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9 10h6M9 14h6"/>', "consumed", fmtTok], ["financeView", "AI spend", 0, "var(--faint)", '<path d="M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6"/>', "providers report no prices", () => "–"],
+    ["runsView", "Avg run time", Math.round(avgDur), "var(--accent)", '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/>', "finished runs", v => v ? fmtDHMS(v) : "–"], ["memoryView", "Approval requests", approvalsN, "var(--warn)", '<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17h.01"/>', "rounds sent to you"]];
+  const kb = $("smKpis");
+  if (kb.dataset.built !== "1") { kb.replaceChildren(...cards.map(([go, l, , c, ic], i) => { const d = el("button", "kpi"); d.style.setProperty("--c", c); d.style.setProperty("--i", i); d.title = "Open the details"; d.innerHTML = `<div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></div><div><div class="v">0</div><div class="l">${l}</div><div class="s"></div></div>`; d.onclick = () => showTab(go, true); return d; })); kb.dataset.built = "1"; }
+  cards.forEach(([, , v, , , sub, f], i) => { const d = kb.children[i]; countTo(d.querySelector(".v"), "sm" + i, v, f || String); d.querySelector(".s").textContent = sub; });
+  // insights, worked out from the records
+  const ins = [], A = Object.entries(D.agents), Dp = Object.entries(D.departments);
+  const topDept = Dp.filter(([k]) => k !== "Leadership").sort((a, b) => b[1].done - a[1].done)[0]; if (topDept) ins.push(["var(--ok)", "★", `Most productive department: ${topDept[0]}`, `${topDept[1].done} tasks done, ${topDept[1].tasks ? Math.round(100 * topDept[1].done / topDept[1].tasks) : 0}% of what it was given`, () => showTab("agentsView", true)]);
+  const best = A.filter(([, v]) => v.done + v.failed >= 5).map(([k, v]) => [k, v.done / (v.done + v.failed), v]).sort((a, b) => b[1] - a[1] || b[2].done - a[2].done).slice(0, 3);
+  if (best.length) ins.push(["var(--primary)", "▲", `Highest-performing agents: ${best.map(x => x[0]).join(", ")}`, best.map(x => `${x[0]} ${Math.round(x[1] * 100)}% of ${x[2].done + x[2].failed}`).join(" · "), () => openAgent(best[0][0])]);
+  const attn = projectsList.filter(p => p.latest && ["failed", "interrupted", "stopped"].includes(p.latest.status)); if (attn.length) ins.push(["var(--warn)", "!", `${attn.length} project${attn.length === 1 ? "" : "s"} need attention`, attn.map(p => `${p.name} (${p.latest.status})`).join(", "), () => { showTab("projectsView", true); }]);
+  const days = Object.entries(D.days).sort(), toks = days.map(([, v]) => v.tokens).filter(Boolean).sort((a, b) => a - b), med = toks.length ? toks[Math.floor(toks.length / 2)] : 0;
+  const spike = days.filter(([, v]) => med && v.tokens > 2.5 * med).sort((a, b) => b[1].tokens - a[1].tokens)[0]; if (spike) ins.push(["var(--bad)", "⚡", `Unusual token use on ${spike[0]}`, `${fmtTok(spike[1].tokens)} tokens, ${(spike[1].tokens / med).toFixed(1)}× a typical day (${fmtTok(med)})`, () => showTab("financeView", true)]);
+  const rep2 = A.filter(([, v]) => v.failed >= 3).sort((a, b) => b[1].failed - a[1].failed).slice(0, 3); if (rep2.length) ins.push(["var(--bad)", "↻", "Repeated failures", rep2.map(([k, v]) => `${k} failed ${v.failed} times`).join(" · "), () => { showTab("activity", true); acView = "errors"; renderActivity(); }]);
+  const slow = A.sort((a, b) => b[1].busy - a[1].busy)[0]; if (slow && slow[1].busy) ins.push(["var(--accent2)", "⧗", `Busiest agent (possible bottleneck): ${slow[0]}`, `${dur(slow[1].busy * 1000)} of task time across ${slow[1].tasks} tasks`, () => openAgent(slow[0])]);
+  const M = Object.entries(D.models), mTot = M.reduce((a, [, v]) => a + v.input + v.output, 0), big = M.find(([m]) => /ultra|opus|550b|405b/i.test(m));
+  if (big && mTot) { const sh = (big[1].input + big[1].output) / mTot; if (sh > .2) ins.push(["var(--accent)", "◆", `Cost optimisation: ${Math.round(sh * 100)}% of tokens went to ${short(big[0])}`, "the largest tier; tasks that don't need it could run on a smaller model (see Model routing in Settings)", () => { showTab("settingsView", true); showSt("routing"); }]); }
+  const ib = $("smInsights"); ib.replaceChildren(...(ins.length ? [el("div", "ins-list")] : [el("div", "ov-empty", "No runs in this range yet.")]));
+  ins.forEach(([c, i2, t, sub, f], k) => { const d = el("div", "insight"); d.style.setProperty("--c", c); d.style.setProperty("--k", k); d.innerHTML = `<i>${i2}</i><div><b>${esc(t)}</b><small>${esc(sub)}</small></div>`; d.onclick = f; ib.firstChild.append(d); });
+  // charts
+  const g = $("smGrid"), panels = [];
+  const panel = (title, hint, wide) => { const p = el("div", "panel" + (wide ? " wide" : "")); p.append(el("div", "ph", `<b>${title}</b><span class="spacer"></span><span class="hint">${hint || ""}</span>`)); const c = el("div"); p.append(c); panels.push(p); return c; };
+  const perf = panel("Execution performance", "tasks finished per day: done and failed", true);
+  if (days.length) { const mx = Math.max(1, ...days.map(([, v]) => v.done + v.failed)), bars = el("div", "sbars");
+    days.forEach(([d, v], k) => { const c = el("div", "col"); c.style.setProperty("--k", k); c.title = `${d}: ${v.done} done, ${v.failed} failed, ${fmtTok(v.tokens)} tokens`; c.innerHTML = `<i class="d" style="height:${100 * v.done / mx}%;--k:${k}"></i><i class="f" style="height:${100 * v.failed / mx}%;--k:${k}"></i>`; c.onclick = () => showTab("tasksView", true); bars.append(c); });
+    perf.append(bars, el("div", "saxis", `<span>${esc(days[0][0])}</span><span>${esc(days[days.length - 1][0])}</span>`)); } else perf.append(el("div", "ov-empty", "No finished tasks in this range."));
+  const line = (box, arr, labels, color2, fmt = String) => { if (!arr.length) { box.append(el("div", "ov-empty", "Nothing in this range.")); return; }
+    const W = 600, H = 170, pad = 24, mx = Math.max(1, ...arr), X = i => pad + i * (W - pad * 2) / Math.max(1, arr.length - 1), Y = v => H - pad - v / mx * (H - pad * 2);
+    const d = arr.map((v, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(v).toFixed(1)).join(" "); let L = 0; for (let i = 1; i < arr.length; i++) L += Math.hypot(X(i) - X(i - 1), Y(arr[i]) - Y(arr[i - 1]));
+    box.insertAdjacentHTML("beforeend", `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img"><g class="grid">${[0, .5, 1].map(f => `<line x1="${pad}" x2="${W - pad}" y1="${Y(mx * f)}" y2="${Y(mx * f)}"/><text x="2" y="${Y(mx * f) + 4}">${fmt(Math.round(mx * f))}</text>`).join("")}</g>
+      <path class="l2" style="stroke:${color2};--len:${L.toFixed(0)};filter:drop-shadow(0 0 6px ${color2})" d="${d}"/>${arr.map((v, i) => `<circle class="pt" cx="${X(i)}" cy="${Y(v)}" r="3" style="--k:${i}"><title>${esc(labels[i])}: ${fmt(v)}</title></circle>`).join("")}</svg>`); };
+  let cum = 0; line(panel("Completion trend", "tasks completed, running total"), days.map(([, v]) => (cum += v.done)), days.map(([d]) => d), "var(--ok)");
+  line(panel("Token consumption", "tokens per day"), days.map(([, v]) => v.tokens), days.map(([d]) => d), "var(--warn)", fmtTok);
+  finBars(panel("Agent productivity", "tasks done, top 10"), A.sort((a, b) => b[1].done - a[1].done).slice(0, 10).map(([k, v]) => [k, v.done, color(personNode(k).department), k]), 0, openAgent);
+  const dpBox = panel("Department performance", "done · success rate");
+  if (Dp.length) dpBox.replaceChildren(...Dp.sort((a, b) => b[1].done - a[1].done).map(([k, v], i) => { const r2 = el("div", "fbar"); const sr = v.done + v.failed ? Math.round(100 * v.done / (v.done + v.failed)) : 0; r2.style.setProperty("--c", k === "Leadership" ? "var(--primary)" : color(k)); r2.style.setProperty("--k", i);
+    r2.innerHTML = `<span>${esc(k)}</span><div class="tr"><i style="width:${(100 * v.done / Math.max(1, ...Dp.map(x => x[1].done))).toFixed(1)}%"></i></div><b>${v.done} · ${sr}%</b>`; return r2; })); else dpBox.append(el("div", "ov-empty", "Nothing in this range."));
+  const sf = panel("Task success vs failure", `${done + failed} finished tasks`), R0 = 60, C0 = 2 * Math.PI * R0, okF = done + failed ? done / (done + failed) : 0;
+  sf.innerHTML = `<div class="donut"><svg viewBox="0 0 150 150" role="img" aria-label="Success versus failure"><circle cx="75" cy="75" r="${R0}" stroke="var(--panel2)"/><circle cx="75" cy="75" r="${R0}" stroke="var(--ok)" stroke-dasharray="0 ${C0}" data-len="${(C0 * okF).toFixed(1)}" data-c="${C0.toFixed(1)}"/><circle cx="75" cy="75" r="${R0}" stroke="var(--bad)" stroke-dasharray="0 ${C0}" stroke-dashoffset="${(-C0 * okF).toFixed(1)}" data-len="${(C0 * (1 - okF)).toFixed(1)}" data-c="${C0.toFixed(1)}"/>
+    <text class="tot" x="75" y="78">${done + failed ? Math.round(okF * 100) + "%" : "–"}</text><text class="tl2" x="75" y="94">succeeded</text></svg><div class="legend"><div style="--c:var(--ok);--k:0"><i></i><span>Done</span><b>${done}</b></div><div style="--c:var(--bad);--k:1"><i></i><span>Failed</span><b>${failed}</b></div></div></div>`;
+  const byProv = new Map(); M.forEach(([m, v]) => { const pv = provOfModel(m); byProv.set(pv, (byProv.get(pv) || 0) + v.input + v.output); });
+  finBars(panel("Model and provider use", "tokens"), [...M.map(([m, v]) => [`${short(m)} (${provOfModel(m)})`, v.input + v.output, "var(--accent2)"])].sort((a, b) => b[1] - a[1]), mTot);
+  panel("AI cost trend", "").append(el("div", "ov-empty", "The providers don't report prices, so spend can't be worked out. Token use is above, and in Finance."));
+  g.replaceChildren(...panels);
+  requestAnimationFrame(() => requestAnimationFrame(() => g.querySelectorAll("circle[data-len]").forEach(c => c.setAttribute("stroke-dasharray", `${c.dataset.len} ${c.dataset.c}`))));
+}
+document.querySelectorAll("[data-sm]").forEach(b => b.onclick = () => showSm(b.dataset.sm));
+document.querySelectorAll("[data-sd]").forEach(b => b.onclick = () => { smDays = b.dataset.sd; $("smKpis").dataset.built = ""; renderSummary(true); });
+["smFrom", "smTo"].forEach(i => $(i).onchange = () => renderSummary(true));
+$("smPdf").onclick = () => window.print();
+$("smCsv").onclick = () => { if (!smData) return; const d = Object.entries(smData.days).sort();
+  download(`summary-${new Date().toISOString().slice(0, 10)}.csv`, csv([["day", "tasks_started", "tasks_done", "tasks_failed", "tokens"], ...d.map(([k, v]) => [k, v.started, v.done, v.failed, v.tokens]), [], ["agent", "tasks", "done", "failed", "busy_seconds"], ...Object.entries(smData.agents).map(([k, v]) => [k, v.tasks, v.done, v.failed, Math.round(v.busy)]), [], ["run", "project", "status", "tasks", "done", "failed", "tokens"], ...smData.runs.map(r => [r.run, r.project, r.status, r.tasks, r.done, r.failed, r.tokens])]), "text/csv"); };
+
+// ---------- Settings: platform administration ----------
+let stSec = "models", health = null;
+const pref = (k, d) => localStorage.getItem("pref." + k) ?? d, setPref = (k, v) => localStorage.setItem("pref." + k, v);
+function applyPrefs() { document.body.classList.toggle("calm", pref("motion", "full") === "calm"); }
+const notifOn = k => pref("notify." + k, "1") === "1";
+function showSt(sec) { stSec = sec; document.querySelectorAll("#stNav button").forEach(b => b.setAttribute("aria-current", String(b.dataset.st === sec))); document.querySelector('.st-sec[data-sec="models"]').hidden = sec !== "models"; $("stOther").hidden = sec === "models"; if (sec !== "models") renderSt(); else loadSettings(); }
+async function getHealth(force) { if (!health || force) { try { health = await (await fetch("/health", { cache: "no-store" })).json(); } catch (e) { health = { checks: [{ name: "Backend", ok: false, detail: String(e) }], limits: {} }; } } return health; }
+const card = (title, hint, ...kids) => { const c = el("div", "st-card"); c.append(el("h3", "", title)); if (hint) c.append(el("div", "hint", hint)); kids.forEach(k => c.append(k)); return c; };
+const srow = (label, sub, ctrl) => { const r = el("div", "st-row"); r.append(el("div", "", `<b>${label}</b>${sub ? `<small>${sub}</small>` : ""}`)); if (ctrl) r.append(ctrl); return r; };
+const sel = (opts, val, on) => { const s2 = el("select"); opts.forEach(([v, l]) => s2.append(new Option(l, v))); s2.value = val; s2.onchange = () => on(s2.value); return s2; };
+const sw = (on, f) => { const w = el("label", "sw"), i = el("input"); i.type = "checkbox"; i.checked = on; i.onchange = () => f(i.checked); w.append(i, el("span")); return w; };
+async function renderSt() {
+  const box = $("stOther"), out = [];
+  if (stSec === "general") {
+    const views = [["overview", "Overview"], ["orgView", "Organization"], ["agentsView", "Agents"], ["projectsView", "Projects"], ["workflowView", "Workflows"], ["tasksView", "Tasks"], ["activity", "Activity"], ["runsView", "Runs"], ["summary", "Summary"]];
+    out.push(card("Preferences", "Kept in this browser.",
+      srow("Default landing page", "where the app opens", sel(views, pref("landing", "overview"), v => { setPref("landing", v); toast("var(--ok)", "✓", "Saved", "The app opens there next time."); })),
+      srow("Time format", "for times across the app", sel([["auto", "This computer's setting"], ["24", "24-hour"], ["12", "12-hour"]], pref("clock", "auto"), v => { setPref("clock", v); renderAll(); })),
+      srow("Motion", "animations across the app (your system's reduced-motion setting is always respected)", sel([["full", "Full motion"], ["calm", "No animation"]], pref("motion", "full"), v => { setPref("motion", v); applyPrefs(); })),
+      srow("Appearance", "dark or light follows your computer's setting", null)));
+    out.push(card("Workspace", "Read from the team file this page runs.", srow("Team file", esc(CFG.file || ""), null), srow("Company", esc(CFG.title || ""), null), srow("Project folders", esc(CFG.has_workspace ? CFG.workspace_base + "/<project>/" : "this team has none"), null),
+      srow("Current project", esc(CFG.has_workspace ? projectName() : "—"), null)));
+  } else if (stSec === "routing") {
+    const H = await getHealth(), provs = Object.entries(CFG.providers || {});
+    const t = el("table", "cmp"); t.innerHTML = `<tr><th>Provider</th><th>Simple</th><th>Standard</th><th>Complex</th></tr>` + provs.map(([k, p]) => `<tr><td><b>${esc(p.label || k)}</b>${k === CFG.default_provider ? ' <span class="sub">default</span>' : ""}</td>${(p.models || []).map(m => `<td class="sub">${esc(short(m))}</td>`).join("")}</tr>`).join("");
+    out.push(card("Smart routing by task complexity", "A quick, cheap call rates each task simple, standard or complex and sends it to that tier; a task that fails or is cut off can move up a tier. Models come from providers.yaml beside the team file.", t));
+    out.push(card("Fallback", "", srow("When a model is down", `it's skipped for ${Math.round((H.limits.model_down_s || 600) / 60)} minutes and its tasks go to the next tier that is up`, null),
+      srow("Retries through the gateway", `${H.limits.gateway_retries ?? "–"} attempts with backoff`, null), srow("Per-run model choice", "Create AI Workforce → Models, or the team file's model:", null)));
+    const recent = tasks.filter(t2 => t2.model).slice(-15).reverse(), l = el("div", "ad-list");
+    recent.forEach(t2 => { const r2 = el("div", "ad-li click"); r2.style.setProperty("--c", "var(--accent)"); r2.innerHTML = `<i></i><div class="tx"><div>${esc(t2.agent)} → ${esc(modelLabel(t2))}${t2.escalated ? " (escalated)" : ""}</div><small>${esc((t2.reason || "fixed for this role").slice(0, 160))}</small></div>`; r2.onclick = () => openTask(t2.id); l.append(r2); });
+    if (!recent.length) l.append(el("div", "hint", "Open a run to see its routing decisions."));
+    out.push(card("Routing log", "The latest model choices in the open run, with the reason given.", l));
+    out.push(card("Routing by department, role, cost, latency or context", "Not configurable here: routing is by task complexity, with per-role models possible in the team file (model: on a role).", srow("Edit the team file", "", (() => { const b = el("button", "ghost sm", "Open team YAML"); b.onclick = () => $("editYaml").click(); return b; })())));
+  } else if (stSec === "integrations") {
+    let st2 = []; try { st2 = await (await fetch("/mcp")).json(); } catch {}
+    const S = (runSetup || CFG.setup || {}).mcp || {}, l = el("div");
+    Object.entries(S).forEach(([n, info]) => { const live = st2.filter(m => m.server === n), ok2 = !(info.needs || []).length && !live.some(m => m.error);
+      l.append(srow(`<span style="color:${ok2 ? "var(--ok)" : "var(--warn)"}">●</span> ${esc(n)}`, `${esc(info.kind)} · ${esc((info.about || "").slice(0, 140))}${(info.needs || []).length ? ` · needs ${esc(info.needs.join(", "))}` : ""}${live.some(m => m.running) ? ` · running, ${live.find(m => m.running).tools} tools` : live.some(m => m.error) ? " · couldn't start" : " · starts with a run"}`, null)); });
+    if (!Object.keys(S).length) l.append(el("div", "hint", "This team turns on no MCP servers."));
+    out.push(card("MCP servers", "Tools from outside the app, started in the project sandbox when a run needs them. Configure them in the team file's mcp: section.", l));
+    out.push(card("Other connectors", "GitHub, cloud storage and messaging aren't built in: agents reach the outside world through MCP servers and their sandboxed tools.", null));
+  } else if (stSec === "security") {
+    const H = await getHealth();
+    out.push(card("Access", "How the app is protected today.", srow("Local only", "the server answers only this computer (127.0.0.1), checks Host and Origin, and refuses other sites' requests", null),
+      srow("Remote access", "through your own authenticating proxy or tunnel, if you set one up", null), srow("Read-only mode", H.limits.readonly ? "on: nothing can run, stop, be approved or saved" : "off · start with AGENTIC_OS_READONLY=1 for a look-only server", null),
+      srow("Approvals", "nothing is delivered until you approve; the server accepts a decision only while the run waits for one", null)));
+    out.push(card("Secrets", "", srow("API keys", "stored only on this computer (Settings → AI models shows the file), readable by you alone, never sent back to the page", null), srow("Agent sandbox", "agents work inside the project folder; tools run sandboxed (bubblewrap on Linux)", null)));
+    out.push(card("Audit trail", "Every run's events are recorded and kept: who did what, when, with which model.", (() => { const b = el("button", "ghost sm", "Open the Activity feed"); b.onclick = () => showTab("activity", true); return b; })()));
+    out.push(card("User roles, permissions, sessions, retention", "Not part of the app: it has one owner (you). Roles and sessions would belong to a proxy in front of it.", null));
+  } else if (stSec === "notify") {
+    const kinds = [["approval", "Approval requests", "a round is waiting for you"], ["final", "Run delivered", "you approved the result"], ["error", "Failed runs", "a run stopped on an error"], ["failed", "Agent failures", "a task failed"], ["hired", "New hires", "HR added someone"], ["step", "Steps completed", "a top-level task finished"], ["newtask", "New tasks", "agents got new work"]];
+    out.push(card("In-app notifications", "Toasts and the bell, for live events while this page is open. Kept in this browser.", ...kinds.map(([k, l, sub]) => srow(l, sub, sw(notifOn(k), v => setPref("notify." + k, v ? "1" : "0"))))));
+    out.push(card("Email, chat or budget alerts", "Not built in: there is no outgoing notification service.", null));
+  } else if (stSec === "storage") {
+    const H = await getHealth(), db = H.checks.find(c => c.name === "Database"), fsC = H.checks.find(c => c.name === "File storage");
+    const bytes = [...fileSet.values()].reduce((a, b) => a + b, 0);
+    out.push(card("Storage", "", srow("Run database", esc(db ? db.detail : "–"), null), srow("This project's files", `${fileSet.size} files · ${fsize(bytes)}`, null), srow("Disk", esc(fsC ? fsC.detail : "–"), null),
+      srow("Trash", `${fsTrash.length} file${fsTrash.length === 1 ? "" : "s"} restorable in the project's .trash folder`, null)));
+    out.push(card("Backup", "There are no automatic backups. To back up, copy agentic-os.db (beside the team file) and the project folders; Files → Download all gives a project's ZIP.", (() => { const b = el("button", "ghost sm", "⇩ Download this project (ZIP)"); b.onclick = () => location.href = `/zip?project=${encodeURIComponent(projectName())}`; b.disabled = !CFG.has_workspace; return b; })()));
+  } else if (stSec === "advanced") {
+    const H = await getHealth(), L = H.limits || {}, mc = L.max_calls || {};
+    out.push(card("Runtime limits", "Read-only here: set with environment variables before the service starts.", srow("Concurrent model calls", Object.entries(mc).map(([k, v]) => `${k} ${v}`).join(" · ") + " · AGENTIC_OS_MAX_CALLS_*", null),
+      srow("Gateway retries", `${L.gateway_retries} · AGENTIC_OS_GATEWAY_RETRIES`, null), srow("Model cool-down", `${L.model_down_s} s · AGENTIC_OS_MODEL_DOWN_S`, null), srow("Hires per run", `${L.max_hires} · AGENTIC_OS_MAX_HIRES`, null),
+      srow("Agent memory", `${L.memory_turns} tasks · AGENTIC_OS_MEMORY_TURNS`, null), srow("Context budget", `${fmtTok(L.context_budget || 0)} characters · AGENTIC_OS_CONTEXT_BUDGET`, null), srow("MCP servers", `${L.mcp ? "on" : "off"} · AGENTIC_OS_MCP`, null)));
+    const S = runSetup || CFG.setup || {}; out.push(card("This team's flow", "From the team file.", srow("Process", esc(S.process || "–"), null), srow("QA", S.qa ? `${esc(S.qa)}, up to ${S.qa_fix_rounds} fix rounds` : "none", null), srow("Hiring", S.hiring === false ? "off" : `on${S.max_hires ? `, at most ${S.max_hires}` : ""}`, null)));
+  } else if (stSec === "health") {
+    const H = await getHealth(true), l = el("div");
+    H.checks.forEach(c => l.append(el("div", "hl" + (c.ok ? "" : " bad"), `<i></i><b>${esc(c.name)}</b><span>${esc(c.detail)}</span>`)));
+    const b = el("button", "ghost sm", "↻ Check again"); b.onclick = () => renderSt();
+    out.push(card("System health", `Live checks, ${new Date((H.time || Date.now() / 1000) * 1000).toLocaleTimeString()}.`, l, b));
+  }
+  box.replaceChildren(...out);
+}
+document.querySelectorAll("#stNav button").forEach(b => b.onclick = () => showSt(b.dataset.st));
+applyPrefs();
+
+// ---------- command palette: Ctrl+K ----------
+let cmdItems = [], cmdOn = 0;
+function cmdList(qs) {
+  const s2 = qs.trim().toLowerCase(), pages = [["overview", "Overview"], ["orgView", "Organization"], ["agentsView", "Agents"], ["projectsView", "Projects"], ["workflowView", "Workflows"], ["tasksView", "Tasks"], ["activity", "Activity"], ["memoryView", "Memory"], ["filesView", "Files"], ["summary", "Summary"], ["runsView", "Runs"], ["financeView", "Finance"], ["settingsView", "Settings"]];
+  const items = [...pages.map(([v, l]) => ["Go to", "→", l, "", () => showTab(v, true)]),
+    ["Actions", "✦", "Create AI Workforce", "", () => narrow.matches ? drawer(true) : setupShown(true)], ["Actions", "+", "New task", "", () => { showTab("tasksView", true); $("tkNewBtn").click(); }],
+    ["Actions", "⇩", "Handover document", "", () => { showTab("memoryView", true); $("hoDocBtn").click(); }], ["Actions", "⇧", "Upload files", "", () => { showTab("filesView", true); $("fsPick").click(); }],
+    ["Actions", "♥", "System health", "", () => { showTab("settingsView", true); showSt("health"); }], ["Actions", "▦", "Summary as PDF", "", () => { showTab("summary", true); showSm("exec"); setTimeout(() => window.print(), 600); }],
+    ...projectsList.map(p => ["Projects", "📁", p.name, (p.topic || "").slice(0, 50), () => { showTab("projectsView", true); openProjDrawer(p.name); }]),
+    ...runsList.map(r => ["Runs", "▶", (r.options?.topic || r.id).slice(0, 60), r.id, () => { showTab("runsView", true); openRun(r.id); }]),
+    ...[...org.nodes, ...hires].map(n => ["Agents", "●", n.name, n.role || "", () => openAgent(n.name)])];
+  return s2 ? items.filter(i => (i[2] + " " + i[3] + " " + i[0]).toLowerCase().includes(s2)).slice(0, 40) : items.slice(0, 22);
+}
+function renderCmd() { const box = $("cmdList"); box.replaceChildren(); let g = "";
+  cmdItems.forEach((it, i) => { if (it[0] !== g) { g = it[0]; box.append(el("div", "grp", esc(g))); } const b = el("button", i === cmdOn ? "on" : "", `<span>${esc(it[1])}</span><span>${esc(it[2])}</span><small>${esc(it[3])}</small>`); b.onclick = () => runCmd(i); box.append(b); });
+  if (!cmdItems.length) box.append(el("div", "hint", "Nothing matches.")); box.querySelector(".on")?.scrollIntoView({ block: "nearest" }); }
+function runCmd(i) { const it = cmdItems[i]; if (!it) return; $("cmdk").close(); it[4](); }
+function openCmd() { $("cmdQ").value = ""; cmdItems = cmdList(""); cmdOn = 0; renderCmd(); $("cmdk").showModal(); $("cmdQ").focus(); }
+$("cmdQ").oninput = () => { cmdItems = cmdList($("cmdQ").value); cmdOn = 0; renderCmd(); };
+$("cmdQ").onkeydown = e => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); cmdOn = (cmdOn + (e.key === "ArrowDown" ? 1 : -1) + cmdItems.length) % Math.max(1, cmdItems.length); renderCmd(); } else if (e.key === "Enter") { e.preventDefault(); runCmd(cmdOn); } };
+$("cmdk").addEventListener("click", e => { if (e.target === $("cmdk")) $("cmdk").close(); });
+document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("cmdk").open ? $("cmdk").close() : openCmd(); } });
 // view modes, zoom, fit, full screen, drag to pan
 document.querySelectorAll("#orgView .modes button").forEach(b => b.onclick = () => { orgMode = b.dataset.mode; localStorage.setItem("orgMode", orgMode); orgIntro = true; renderOrg(); });
 let orgZoom = +localStorage.getItem("orgZoom") || 1;
@@ -2939,7 +3172,7 @@ function peakParallel() {
   const pts = tasks.flatMap(t => [[t.t, 1], [t.end || Infinity, -1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   let cur = 0, peak = 0; for (const [, d] of pts) { cur += d; peak = Math.max(peak, cur); } return peak;
 }
-const clock = d => new Date(d).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const clock = d => { const c = localStorage.getItem("pref.clock"); return new Date(d).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", ...(c === "24" ? { hour12: false } : c === "12" ? { hour12: true } : {}) }); };
 const dur = ms => { const s = Math.round(ms / 1000), h = Math.floor(s / 3600); return h ? `${h}h ${String(Math.floor(s % 3600 / 60)).padStart(2, "0")}m` : fmtTime(s); };
 // ---------- Agent Operations Center ----------
 const AG_COLS = [  // key, label, numeric, shown by default
@@ -3397,7 +3630,7 @@ $("tkNewForm").onsubmit = async e => {
 // new tasks, live: one gentle toast per burst
 let tkNewBuf = [], tkNewTimer = null;
 function tkNotify(ev) {
-  if (replaying || !ev || ev.type !== "start") return;
+  if (replaying || !ev || ev.type !== "start" || !notifOn("newtask")) return;
   tkNewBuf.push(ev); clearTimeout(tkNewTimer);
   tkNewTimer = setTimeout(() => { const b = tkNewBuf; tkNewBuf = []; if (!b.length) return; const last = b[b.length - 1];
     toast("var(--accent2)", "+", b.length === 1 ? `New task: ${last.agent}` : `${b.length} new tasks`, (last.text || "").split("\n")[0].slice(0, 90), "Open", () => { showTab("tasksView", true); openTask(last.id); }, 4200); }, 1500);
@@ -3590,6 +3823,7 @@ function jumpTo(name, id) {
 
 // ---------- your final approval ----------
 function showSummary(text, kind, note) {
+  if (!replaying && typeof showSm === "function") smTab = "result";  // a live approval or result opens on the result; old ones in a replay don't
   $("summaryEmpty").hidden = true; $("summaryBody").replaceChildren();
   const c = el("div", `card ${kind}`);
   if (note) { const h = el("div", "head"); h.style.cursor = "default"; h.innerHTML = `<div class="who"><div class="n">${esc(note)}</div></div>`; c.append(h); }
@@ -3625,7 +3859,7 @@ function onDecision(ev) {
   if (!ev.approved) showTab("orgView");
   renderAll();
 }
-$("apView").onclick = () => showTab("summary");
+$("apView").onclick = () => { smTab = "result"; showTab("summary"); };
 $("apApprove").onclick = () => decide(true);
 $("apChanges").onclick = () => { $("apForm").hidden = false; $("apFeedback").focus(); };
 $("apCancel").onclick = () => { $("apForm").hidden = true; $("apErr").textContent = ""; };
@@ -4636,8 +4870,10 @@ function feedFrom(ev) {  // every event worth a line on the Overview, history in
   else if (["error", "stopped", "interrupted"].includes(ev.type)) pushFeed("error", ev.type === "error" ? "Run failed" : `Run ${ev.type}`, t);
   else if (ev.type === "resumed") pushFeed("resumed", "Run resumed", t);
 }
-function liveNotice(ev) {  // live only: a toast and a line in the bell
+function liveNotice(ev) {  // live only: a toast and a line in the bell, as Settings → Notifications allows
   if (replaying) return;
+  const kind = ev.type === "approval" ? "approval" : ev.type === "final" ? "final" : ev.type === "error" ? "error" : ev.type === "hired" ? "hired" : ev.type === "done" ? (ev.error ? "failed" : "step") : "";
+  if (kind && !notifOn(kind)) return;
   const k = ev.type === "done" ? taskById(ev.id) : null;
   if (ev.type === "approval") note("var(--warn)", "!", "New approval required", `Round ${ev.round}: the final result is ready`, "Review", () => showTab("summary"));
   else if (ev.type === "final") { note("var(--ok)", "✓", "Result delivered", "You approved it: the run is complete"); celebrate(); }
@@ -4963,7 +5199,7 @@ refreshRuns(true).then(r => {  // follow the active run (or the latest), and sta
   if (localStorage.getItem("setupHidden") === null && !narrow.matches) { if (r.runs.length) document.body.classList.add("setup-hidden"); else setupShown(true); }
   const id = r.active || (r.runs[0] && r.runs[0].id);
   if (id) attach(id); else bootStep("Ready");
-  if (!userPicked) showTab("overview", true);
+  if (!userPicked) showTab(localStorage.getItem("pref.landing") || "overview", true);
   booting = false;
 }, () => { checkSys(); bootStep(); bootStep(); });
 </script>
