@@ -120,7 +120,9 @@ The **✦ Create AI Workforce** panel (top right, folds away) is where a run sta
 
 ### Overview
 
-An animated start-up, then cards for agents, active work, tasks done and anything needing your attention, a live mini
+An animated start-up, then **Current work**: the run's project and brief with its status (working, waiting for your
+approval, interrupted), and the change request it is on now (its title, when you gave it, the full text on demand, and
+this round's tasks done and working, so a resumed run doesn't look like it started over). Then cards for agents, active work, tasks done and anything needing your attention, a live mini
 org chart, an activity chart, each department's share of the work, recent events and quick actions. Times read as days,
 hours, minutes and seconds. Approving a final result gets a small celebration.
 
