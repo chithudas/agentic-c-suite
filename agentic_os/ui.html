@@ -3078,7 +3078,8 @@ async function renderSt() {
     const H = await getHealth();
     out.push(card("Access", "How the app is protected today.", srow("Local only", "the server answers only this computer (127.0.0.1), checks Host and Origin, and refuses other sites' requests", null),
       srow("Remote access", "through your own authenticating proxy or tunnel, if you set one up", null), srow("Read-only mode", H.limits.readonly ? "on: nothing can run, stop, be approved or saved" : "off · start with AGENTIC_OS_READONLY=1 for a look-only server", null),
-      srow("Approvals", "nothing is delivered until you approve; the server accepts a decision only while the run waits for one", null)));
+      srow("Approvals", "nothing is delivered until you approve; the server accepts a decision only while the run waits for one", null),
+      srow("Encryption at rest", H.limits.encrypted ? "on: skills, agents, MCP servers, workflows, team YAMLs and providers.yaml are sealed in the database with your key file's secret" : "off · set AGENTIC_OS_DB_KEY_FILE to a private key file to seal the catalog and team YAMLs", null)));
     out.push(card("Secrets", "", srow("API keys", "stored only on this computer (Settings → AI models shows the file), readable by you alone, never sent back to the page", null), srow("Agent sandbox", "agents work inside the project folder; tools run sandboxed (bubblewrap on Linux)", null)));
     out.push(card("Audit trail", "Every run's events are recorded and kept: who did what, when, with which model.", (() => { const b = el("button", "ghost sm", "Open the Activity feed"); b.onclick = () => showTab("activity", true); return b; })()));
     out.push(card("User roles, permissions, sessions, retention", "Not part of the app: it has one owner (you). Roles and sessions would belong to a proxy in front of it.", null));

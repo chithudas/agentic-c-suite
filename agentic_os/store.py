@@ -10,7 +10,9 @@ ACTIVE = ("running", "awaiting_approval")
 
 
 class Store:
-    def __init__(self, path):
+    def __init__(self, path, secret=None):
+        """secret: bytes from the database key file (vault.load_secret()); with it, the catalog, team YAMLs and
+        providers.yaml are encrypted at rest. A database that has been encrypted won't open without its key."""
         self.db = sqlite3.connect(str(path), check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.lock = threading.Lock()
@@ -35,11 +37,56 @@ class Store:
                 CREATE TABLE IF NOT EXISTS catalog (
                     kind TEXT, name TEXT, source TEXT, data TEXT, body TEXT, created REAL, updated REAL,
                     PRIMARY KEY (kind, name));
+                CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
             """)
             # projects that only exist in older runs
             self.db.execute("""INSERT OR IGNORE INTO projects (name, topic, created, updated)
                                SELECT COALESCE(json_extract(options, '$.project'), ''), json_extract(options, '$.topic'),
                                       MIN(created), MAX(updated) FROM runs GROUP BY 1""")
+        self.vault = None
+        self._cat = None  # the catalog, opened once and kept in memory until it changes
+        self._open_vault(secret)
+
+    # encryption at rest (vault.py): seal on write, open on read; plain text when no key is set
+    SEALED = (("catalog", ("data", "body"), ("kind", "name")), ("teams", ("yaml",), ("file",)), ("config", ("text",), ("name",)))
+
+    def _open_vault(self, secret):
+        from agentic_os import vault
+        meta = {r["k"]: r["v"] for r in self._all("SELECT k, v FROM meta")}
+        if secret is None:
+            if "vault_check" in meta:
+                raise ValueError("This database is encrypted: set AGENTIC_OS_DB_KEY_FILE to the file that holds its key.")
+            return
+        import base64
+        import os
+        salt = base64.b64decode(meta["vault_salt"]) if "vault_salt" in meta else os.urandom(16)
+        v = vault.Vault(secret, salt)
+        if "vault_check" in meta:
+            try:
+                if v.open(meta["vault_check"]) != vault.CHECK:
+                    raise ValueError
+            except Exception:
+                raise ValueError("The database key doesn't match the one this database was encrypted with.") from None
+        self.vault = v
+        with self.lock, self.db:
+            if "vault_check" not in meta:
+                self.db.execute("INSERT OR REPLACE INTO meta VALUES ('vault_salt', ?)", (base64.b64encode(salt).decode(),))
+                self.db.execute("INSERT OR REPLACE INTO meta VALUES ('vault_check', ?)", (v.seal(vault.CHECK),))
+            for table, cols, keys in self.SEALED:  # seal what is still plain (a first start with the key, or old rows)
+                for r in self.db.execute(f"SELECT {', '.join(keys + cols)} FROM {table}").fetchall():
+                    plain = [c for c in cols if r[c] is not None and not vault.sealed(r[c])]
+                    if plain:
+                        self.db.execute(f"UPDATE {table} SET {', '.join(c + ' = ?' for c in plain)} WHERE {' AND '.join(k + ' = ?' for k in keys)}",
+                                        [v.seal(r[c]) for c in plain] + [r[k] for k in keys])
+
+    def _seal(self, text):
+        return self.vault.seal(text) if self.vault else text
+
+    def _open(self, value):
+        return self.vault.open(value) if self.vault else value
+
+    def encrypted(self):
+        return self.vault is not None
 
     def _exec(self, sql, args=()):
         with self.lock, self.db:
@@ -54,26 +101,26 @@ class Store:
         """files: [(name, text, mtime)] from disk. A team not here yet is added; one whose file changed on disk after
         it was last saved here takes the file's text (an edit made outside the app); otherwise the database wins."""
         now = time.time()
-        have = {r["file"]: r for r in self._all("SELECT file, yaml, updated FROM teams")}
+        have = {r["file"]: {"yaml": self._open(r["yaml"]), "updated": r["updated"]} for r in self._all("SELECT file, yaml, updated FROM teams")}
         with self.lock, self.db:
             for name, text, mtime in files:
                 row = have.get(name)
                 if row is None:
-                    self.db.execute("INSERT INTO teams VALUES (?,?,?,?,?)", (name, text, "file", mtime, mtime))
+                    self.db.execute("INSERT INTO teams VALUES (?,?,?,?,?)", (name, self._seal(text), "file", mtime, mtime))
                 elif mtime > (row["updated"] or 0) + 1 and text != row["yaml"]:
-                    self.db.execute("UPDATE teams SET yaml = ?, source = 'file', updated = ? WHERE file = ?", (text, now, name))
+                    self.db.execute("UPDATE teams SET yaml = ?, source = 'file', updated = ? WHERE file = ?", (self._seal(text), now, name))
 
     def teams(self):
-        return [dict(r) for r in self._all("SELECT * FROM teams ORDER BY file")]
+        return [dict(r) | {"yaml": self._open(r["yaml"])} for r in self._all("SELECT * FROM teams ORDER BY file")]
 
     def team(self, name):
         r = self._all("SELECT yaml FROM teams WHERE file = ?", (name,))
-        return r[0]["yaml"] if r else None
+        return self._open(r[0]["yaml"]) if r else None
 
     def save_team(self, name, text, source="you"):
         now = time.time()
         self._exec("""INSERT INTO teams VALUES (?,?,?,?,?) ON CONFLICT(file) DO UPDATE SET yaml = excluded.yaml,
-                      source = excluded.source, updated = excluded.updated""", (name, text, source, now, now))
+                      source = excluded.source, updated = excluded.updated""", (name, self._seal(text), source, now, now))
 
     # settings files (providers.yaml): kept here like the teams, with the same rule for edits made on disk
     def sync_config(self, name, text, mtime):
@@ -81,38 +128,44 @@ class Store:
         now = time.time()
         row = (self._all("SELECT text, updated FROM config WHERE name = ?", (name,)) or [None])[0]
         if row is None:
-            self._exec("INSERT INTO config VALUES (?,?,?,?,?)", (name, text, "file", mtime, mtime))
-        elif mtime > (row["updated"] or 0) + 1 and text != row["text"]:
-            self._exec("UPDATE config SET text = ?, source = 'file', updated = ? WHERE name = ?", (text, now, name))
+            self._exec("INSERT INTO config VALUES (?,?,?,?,?)", (name, self._seal(text), "file", mtime, mtime))
+        elif mtime > (row["updated"] or 0) + 1 and text != self._open(row["text"]):
+            self._exec("UPDATE config SET text = ?, source = 'file', updated = ? WHERE name = ?", (self._seal(text), now, name))
 
     def config(self, name):
         r = self._all("SELECT text FROM config WHERE name = ?", (name,))
-        return r[0]["text"] if r else None
+        return self._open(r[0]["text"]) if r else None
 
     def save_config(self, name, text, source="you"):
         now = time.time()
         self._exec("""INSERT INTO config VALUES (?,?,?,?,?) ON CONFLICT(name) DO UPDATE SET text = excluded.text,
-                      source = excluded.source, updated = excluded.updated""", (name, text, source, now, now))
+                      source = excluded.source, updated = excluded.updated""", (name, self._seal(text), source, now, now))
 
     # the catalog: skills, agent profiles and MCP servers the app knows; seeded from the bundled files, then added to
     def seed_catalog(self, entries):
         """Add the entries not in the table yet (by kind and name); ones already there, and added ones, are kept."""
         now = time.time()
+        have = {(r["kind"], r["name"]) for r in self._all("SELECT kind, name FROM catalog")}
+        new = [e for e in entries if (e["kind"], e["name"]) not in have]  # only these are sealed
+        self._cat = None
         with self.lock, self.db:
             self.db.executemany("INSERT OR IGNORE INTO catalog VALUES (?,?,?,?,?,?,?)",
-                                [(e["kind"], e["name"], e.get("source", "ours"), json.dumps(e.get("data") or {}), e.get("body") or "", now, now)
-                                 for e in entries])
+                                [(e["kind"], e["name"], e.get("source", "ours"), self._seal(json.dumps(e.get("data") or {})), self._seal(e.get("body") or ""), now, now)
+                                 for e in new])
 
     def catalog(self, kind=None):
-        rows = self._all("SELECT * FROM catalog" + (" WHERE kind = ?" if kind else "") + " ORDER BY kind, name", (kind,) if kind else ())
-        return [{"kind": r["kind"], "name": r["name"], "source": r["source"], "data": json.loads(r["data"] or "{}"), "body": r["body"],
-                 "created": r["created"], "updated": r["updated"]} for r in rows]
+        if self._cat is None:
+            rows = self._all("SELECT * FROM catalog ORDER BY kind, name")
+            self._cat = [{"kind": r["kind"], "name": r["name"], "source": r["source"], "data": json.loads(self._open(r["data"]) or "{}"), "body": self._open(r["body"]),
+                          "created": r["created"], "updated": r["updated"]} for r in rows]
+        return [dict(r, data=json.loads(json.dumps(r["data"]))) for r in self._cat if not kind or r["kind"] == kind]  # copies: callers may change them
 
     def add_catalog(self, kind, name, data, body="", source="you"):
         """A new entry; ValueError if one with that kind and name exists."""
         now = time.time()
+        self._cat = None
         try:
-            self._exec("INSERT INTO catalog VALUES (?,?,?,?,?,?,?)", (kind, name, source, json.dumps(data), body or "", now, now))
+            self._exec("INSERT INTO catalog VALUES (?,?,?,?,?,?,?)", (kind, name, source, self._seal(json.dumps(data)), self._seal(body or ""), now, now))
         except sqlite3.IntegrityError:
             raise ValueError(f"{name} exists already.")
 

@@ -169,6 +169,13 @@ beside the starting one, every page reads them from there, and the Team YAML edi
 path. A team file you drop or change on disk is taken in as the newer version; the bundled ones in `examples/` seed a
 new install.
 **Settings → Team files** lists them all (`GET /teams`). `providers.yaml` is kept in the database too (a `config` table): the gateway, the Settings page (**Model routing → View providers.yaml**, `GET /providers`) and every run read it from there, and an edit to the file on disk is taken in as the newer version.
+**Encryption at rest.** Point `AGENTIC_OS_DB_KEY_FILE` at a private file holding a secret (at least 12 characters,
+`chmod 600`; `~/.config/agentic-os/db.key` is used if it exists) and the catalog (skills, agent profiles, MCP servers,
+workflows), the team YAMLs and `providers.yaml` are sealed in `agentic-os.db`: a key is derived from the secret with
+scrypt, and each value is encrypted and authenticated with Fernet (`cryptography`). Opened without the key, those columns
+are unreadable; the server refuses to start without the key or with a wrong one. Rows that were plain are sealed on the
+first start with a key. Entry names stay plain for lookups, and run history isn't covered. Keep a copy of the secret
+somewhere safe: without it, what you added can't be recovered. **Settings → Security** shows whether it's on.
 Press **Ctrl+K** anywhere for the command palette: pages, actions, projects, runs and agents.
 
 **Memory** shows what each agent remembers (the last 10 tasks and answers it carries into its next task), with a search

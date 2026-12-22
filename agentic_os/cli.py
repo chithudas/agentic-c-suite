@@ -57,7 +57,8 @@ def main():
                 db = Path(a.target).resolve().parent / "agentic-os.db"
                 if db.exists():
                     from .store import Store
-                    text = Store(db).team(Path(a.target).name)
+                    from .vault import load_secret
+                    text = Store(db, load_secret()).team(Path(a.target).name)
                 if text is None:
                     sys.exit(f"No such team: {a.target} (not on disk, nor in {db})")
             team = from_yaml(a.target, topic=a.topic, approve=ask if a.approve else None, attachments=brief or "", text=text)

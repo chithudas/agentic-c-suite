@@ -1307,4 +1307,43 @@ finally:
     sys.argv = _argv
 assert from_yaml(_p1, verbose=False).agents  # the saved team runs
 
+# --- encryption at rest: the catalog, team YAMLs and providers.yaml are sealed with the key file's secret
+import sqlite3 as _sq
+from agentic_os import vault as _vault
+from agentic_os.store import Store as _VS
+_vd = Path(tempfile.mkdtemp()); _vdb = _vd / "agentic-os.db"
+_plain = _VS(_vdb)  # an older, plain database with rows in it
+_plain.save_team("co.yaml", "roles:\n  ceo:\n    role: Secret plan\n"); _plain.add_catalog("skill", "s1", {"about": "Secret skill"}, "Secret body"); _plain.save_config("providers.yaml", "p: {label: Secret}")
+_kf = _vd / "db.key"; _kf.write_text("a long test secret, not a real one\n"); os.chmod(_kf, 0o600)
+os.environ["AGENTIC_OS_DB_KEY_FILE"] = str(_kf)
+try:
+    _sec = _vault.load_secret(); _enc = _VS(_vdb, _sec)  # opening with the key seals what was plain
+    assert _enc.encrypted() and _enc.team("co.yaml").endswith("Secret plan\n") and _enc.catalog("skill")[0]["data"]["about"] == "Secret skill"
+    assert _enc.catalog("skill")[0]["body"] == "Secret body" and _enc.config("providers.yaml") == "p: {label: Secret}"
+    _enc.add_catalog("workflow", "w1", {"about": "Secret flow", "steps": []}); _enc.sync_teams([("new.yaml", "roles: {x: {role: Secret new}}", time.time())])
+    _raw = _sq.connect(_vdb); _dump = "\n".join(str(r) for t in ("catalog", "teams", "config") for r in _raw.execute(f"SELECT * FROM {t}"))
+    assert "Secret" not in _dump and _dump.count(_vault.PREFIX) >= 6  # nothing readable in the file
+    assert _raw.execute("SELECT name FROM catalog WHERE kind = 'workflow'").fetchone()[0] == "w1"  # names stay plain, for lookups
+    assert "roles: {x: {role: Secret new}}" == _enc.team("new.yaml")
+    try:
+        _VS(_vdb); raise AssertionError("opened without its key")
+    except ValueError as e:
+        assert "encrypted" in str(e)
+    try:
+        _VS(_vdb, b"a different secret entirely"); raise AssertionError("opened with a wrong key")
+    except ValueError as e:
+        assert "doesn't match" in str(e)
+    os.chmod(_kf, 0o644)
+    try:
+        _vault.load_secret(); raise AssertionError("a key file others can read was accepted")
+    except ValueError as e:
+        assert "chmod 600" in str(e)
+    os.chmod(_kf, 0o600); _kf.write_text("short")
+    try:
+        _vault.load_secret(); raise AssertionError("a short key was accepted")
+    except ValueError as e:
+        assert "too short" in str(e)
+finally:
+    del os.environ["AGENTIC_OS_DB_KEY_FILE"]
+assert _vault.key_file() is None or _vault.key_file() == Path("~/.config/agentic-os/db.key").expanduser()
 print("ok")

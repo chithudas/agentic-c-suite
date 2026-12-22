@@ -228,12 +228,13 @@ def _is_team(f):
 
 
 def open_store(yaml_path):
-    """The database beside the team file."""
+    """The database beside the team file; encrypted at rest with the key file's secret when one is set (vault.py)."""
     folder = Path(yaml_path).resolve().parent
     db, old = folder / "agentic-os.db", folder / "agentdas.db"
     if not db.exists() and old.exists():
         old.rename(db)  # history from before the rename comes along
-    return Store(db)
+    from agentic_os import vault
+    return Store(db, vault.load_secret())
 
 
 def keep_providers(store, folder):
@@ -556,7 +557,8 @@ def make_handler(yaml_path, store=None, gateway=None):
                 check("Agent runtime", True, f"running {active}" if active else "idle")
                 limits = {"max_calls": agentic_os.MAX_CALLS, "gateway_retries": agentic_os.GATEWAY_RETRIES, "model_down_s": agentic_os.MODEL_DOWN_S,
                           "max_hires": agentic_os.MAX_HIRES, "memory_turns": agentic_os.MEMORY_TURNS, "context_budget": agentic_os.CONTEXT_BUDGET,
-                          "mcp": os.environ.get("AGENTIC_OS_MCP", "1") not in ("0", "false", "no"), "readonly": readonly()}
+                          "mcp": os.environ.get("AGENTIC_OS_MCP", "1") not in ("0", "false", "no"), "readonly": readonly(),
+                          "encrypted": store.encrypted()}
                 return self._json({"checks": checks, "limits": limits, "time": time.time()})
             if url.path == "/catalog":  # every skill, agent profile, MCP server and workflow the app knows, with which roles use them
                 from agentic_os import mcp_servers, talent, workflows
