@@ -3922,7 +3922,9 @@ function renderCounts() {
   $("sModels").textContent = tasks.some(t => t.model) ? `${l1} ${used.haiku} · ${l2} ${used.sonnet} · ${l3} ${used.opus}` : "–";
   const spent = Object.values(pay).reduce((a, b) => a + b, 0);
   $("sTokens").textContent = spent ? fmtTok(spent) : "–";
-  $("tPending").textContent = working + (runStarted ? queued : 0) + (awaiting ? 1 : 0);
+  // the same open tasks the Tasks page counts: in progress, waiting for an agent, waiting for approval
+  const tkr = tkRows(), open = tkr.filter(r => ["progress", "waiting", "review", "approval"].includes(r.st)).length;
+  $("tPending").textContent = open; $("tPending").title = `${open} open of ${tkr.length} task${tkr.length === 1 ? "" : "s"} in this run`;
   $("tAgents").textContent = new Set(tasks.map(t => t.agent)).size;
 }
 function renderNow() { renderOverview(); renderOrg(); renderDrawer(); renderActivity(); if (!$("memoryView").hidden && mmView !== "memory") renderMemory(); if (!$("tasksView").hidden) renderTasks(); if (!$("agentsView").hidden) renderAgents(); if (!$("workflowView").hidden) renderWorkflow(); renderCounts(); }

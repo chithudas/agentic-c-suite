@@ -163,7 +163,8 @@ The command center for one run:
 ### Tasks
 
 Cards for total, in progress, waiting for an agent, waiting for you, completed, failed and cancelled (click one to
-filter), status pills, search, and filters by agent, department, project and start time. Four views:
+filter), status pills, search, and filters by agent, department, project and start time. The number beside Tasks in
+the menu is the open tasks: in progress, waiting for an agent and waiting for you, as the cards count them. Four views:
 
 - **Table**, paged, with real progress (a manager's task counts the tasks it delegated).
 - **Kanban**: to do, in progress, waiting, review, done and failed, with cards gliding between columns as they move.
