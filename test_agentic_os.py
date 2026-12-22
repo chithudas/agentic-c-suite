@@ -347,6 +347,7 @@ try:
     assert 'n >= 1e9 ? (n / 1e9).toFixed(2) + "B"' in _main and ".kpi .v { white-space: nowrap" in _main and "pjCol" in _main  # card numbers fit; total cards and table headers sort
     assert 'data-st="teams"' in _main and "/teams" in _main  # settings: team files kept in the database
     assert "function catPage(" in _main and "function catAdd(" in _main and 'data-st="skills"' in _main  # settings: skills, MCP, agents with Add
+    assert '["progress", "waiting", "review", "approval"].includes(r.st)).length;' in _main and "working + (runStarted ? queued : 0)" not in _main  # Tasks badge = the open tasks the Tasks page counts
     assert "function renderSummary(" in _main and "function renderSt(" in _main and 'id="cmdk"' in _main and "notifOn(" in _main  # executive summary, settings sections, command palette
     assert "function openRun(" in _main and "function compareRuns(" in _main and "function openProjDrawer(" in _main and "function pjInfo(" in _main  # runs and projects centers
     assert 'id="memoryView"' in _main and "function renderIters(" in _main and "function handoverDoc(" in _main and "function renderHandovers(" in _main  # memory, handovers, iterations
