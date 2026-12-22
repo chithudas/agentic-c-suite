@@ -72,146 +72,233 @@ python -m pip install -e ".[gateway]"
 agentic-os ui examples/software_company.yaml     # opens http://127.0.0.1:8000
 ```
 
-Open **Settings**, paste a free [NVIDIA API key](https://build.nvidia.com/settings/api-keys) (or a Claude or
-OpenAI key), type your idea and press **Run**. Next time, activate the environment again and run the last line.
-
-The page opens on the **Overview**: a command center with an animated start-up, cards for agents, active work, tasks
-done and anything needing your attention, a live mini org chart, an activity chart, each department's share of the work,
-recent events and quick actions. Every number comes from the run itself. Search agents, projects and files from the top
-bar (press `/`), and the bell keeps the approvals, results, hires and failures that also pop up as toasts. Approving a
-final result gets a small celebration.
-
-**Organization** shows you at the top, the CEAO under you and one column per department listing its people (with
-**+ more** to unfold long teams). Point at anyone for a card with how long they've been working, which LLM they're on,
-their tasks and tokens, and their skills and MCP servers (the ones used this run lit up). Click anyone for a side panel
-with Overview, Tasks, Activity, Tools and Model tabs. Switch to **Department** (the detailed chart with who worked for
-whom), **Workload** (tasks and tokens per agent) or **Performance** (each department's success rate and the latest
-results). Zoom, fit to screen, full screen and drag to pan work on the charts.
-
-**Agents** is the operations center: cards for total, running, idle, stopped and failed agents, tasks, failed tasks,
-work running in parallel and tokens; then a table of every agent (department, kind, status, tasks with a live progress
-bar, failures, time busy, first start, last activity, tokens, model). Sort any column, filter by name, department,
-status, model or kind, choose columns, select rows, and export agents or execution records as CSV or JSON. **Pause
-run** and **Resume run** stop and continue the whole run (agents can't be paused one by one). Clicking an agent opens
-its panel, now with Memory (its saved conversation, from the new read-only `GET /memory?run=…&agent=…`), Traces (each
-task step by step: model choice, skills, MCP calls, hand-offs), Performance and History. **Assign task** writes a
-change request for that agent when a round waits for your approval, since work reaches agents through the CEAO.
-The idea, documents, project, team and model settings live in the collapsible **✦ Create AI Workforce** panel
-(top right); running a team works exactly as before.
-
-**Workflows** is the command center for a run: the five stages (Starting, Team at work, QA check, Waiting for you,
-Done) with the current one glowing; ten cards (team size, working now, agents used, skills assigned, in use and used,
-MCP servers and calls, failed tasks, retries); an execution map drawn from the team's real structure (idea, CEAO, each
-executive with its team to unfold, specialists, QA, your approval, done) whose live connections carry moving comets;
-Run intelligence (duration, active agents, hiring, skill and MCP use, success rate, retries, tokens); a searchable,
-sortable delegation table; every QA check with its PASS or FAIL verdict and failed check ids; every approval round and
-change request, with Approve going through the same gate as the approval bar; and Pause, Resume, Retry failed and View
-traces. The full skills and MCP tables are one click below.
-
-In **Runs**, click a run to unfold its prompt (with Copy prompt), its settings and attached files, and for the open run
-every change request you sent it. **Run again** loads that prompt and settings into Create AI Workforce so you can check
-them and press Run; nothing starts by itself. The prompt is editable right there: change it and press **Start run with
-this prompt** (or load it into Create AI Workforce first). The original run keeps its own prompt.
-
-**Tasks** is the task command center: cards for total, in progress, waiting for an agent, waiting for your approval,
-completed, failed and cancelled (click one to filter); status pills; search across titles and descriptions; filters by
-agent, department, project and start time; and four views. **Table** (paged, with real progress: a manager's task counts
-the tasks it delegated), **Kanban** (to do, in progress, waiting, review, done, failed, with cards gliding between
-columns as their status changes), **Timeline** (every task on a time axis, indented by delegation, with QA checks,
-approval rounds and change requests marked) and **Insights** (success rate, average duration, trends, workload by agent
-and department, agent performance, retries and failures). Click a task for its description, agent, manager, progress,
-timeline, delegation chain, retries, tool calls, result or error, and deliverables. **New Task** goes along the paths the
-app really has: during an approval round it reaches the CEAO as a change request; with no run active it starts a run.
-Priority and deadlines aren't part of the task data, so they aren't shown.
-
-**Activity** is the observability center: cards for events, tasks started, completed and failed, active agents,
-delegations, model calls and tokens; an activity trend and the success rate; and six views. **Live feed** (every event in
-order, newest first, with agent, role, department, manager, project, model and the task's current status; search and
-filters; click for the task's full details, now with a Log tab of its raw events and model calls), **Delegation** (who
-handed work to whom, unfoldable from you down), **Executions** (the step-by-step tree from before), **Model usage** (tokens
-by model, input and output, calls, provider, a token trend, provider errors; no prices are reported), **Deliverables**
-(every file saved, linked to the task that wrote it, with preview and download) and **Errors** (failed tasks, run errors
-and failed MCP calls with their text, an error trend, and Retry for a failed run). If the live stream drops while a run
-is active, the page reconnects from the last event it saw (each event counts once) and says when updates have stalled.
-
-**Projects** is the portfolio: cards for total, active, completed, interrupted, failed and at-risk projects, total tasks
-and completion; each project as a card with progress, tasks, failures, active agents, runs, files, last activity and a
-health score (the success rate of its finished tasks, less for a failed or cut-short latest run or a quiet week) with its
-delivery risk; grid, table and timeline views; filters; and a project panel (overview, runs, agents, files) with Open,
-Resume, Run again and Export. **Runs** is the execution and recovery center: run counts by outcome, success rate, average
-duration, tasks and tokens; a sortable, searchable table with column choice and CSV export, for this project or all runs;
-a run panel (overview with the editable prompt, timeline and stages, delegation, tasks, models, tools and logs,
-deliverables, errors, checkpoints) linking into the deep views; Resume from the last checkpoint, Run again, and
-**Compare** for any two runs side by side. Read-only API additions: `GET /runstats?run=…` and `GET /insights`.
-
-**Summary** is the executive dashboard for 7, 30 or 90 days or a custom range: projects, agents, active agents, tasks
-done and failed, run success rate, tokens, average run time and approval requests (each opens its page); insights worked
-out from the records (most productive department, top agents, projects needing attention, unusual token days, repeated
-failures, the busiest agent, and model-cost hints); and charts for execution, completion, tokens, agent productivity,
-department performance, success versus failure, and models. Export CSV, or PDF through the print dialog. AI spend shows
-as unavailable because the providers report no prices. The open run's result has its own **Run result** tab, which a
-live approval opens. **Settings** has nine sections: General (landing page, time format, motion), AI models and keys,
-Model routing (the tiers per provider, fallback, and a routing log with each model choice and its reason),
-Integrations (MCP servers and their status), Security, Notifications (which live toasts you get), Storage and backup,
-Advanced (runtime limits and the variables that set them) and System health (live checks from `GET /health`).
-Settings also lists the whole catalog, with each section's total beside it in the Settings menu. Each section opens
-with animated totals (click one to filter by it), then search, filter chips that show how many each would match,
-grouping (by area, department, status, key, kind or origin), sorting (name, most used, size) either way, and cards or a
-compact list; the layout you pick is remembered in the browser. Skills are grouped into 12 areas (Engineering practice,
-Stacks, Quality and security, Design and interface, Mobile, Platforms and data, AI and agents, Marketing and sales,
-Writing and comms, Documents, Media, Industry). The sections, with details for each entry: **Skills** (all 275, which roles use
-each, and the skill's text), **MCP servers** (built in or added, which are on in this team, and the snippet to turn one
-on), **Agents** (this team's roles and the profiles HR hires from) and **Workflows** (step-by-step recipes; see
-[Workflows](#workflows-recipes-a-run-follows)). The catalog lives in the
-database (a `catalog` table in `agentic-os.db`): on start the server copies in the bundled skills and agent profiles,
-the built-in MCP servers and any servers kept in `~/.config/agentic-os/mcp.json` that it hasn't got yet, and from then
-on the Settings page and the running agents read it from there. **+ Add** puts a new skill, agent profile (hireable at
-once), MCP server (usable by name in a team file, like a built-in one) or workflow straight into the database. Bundled skills keep
-their folders on disk for the templates and scripts agents run; without the server (the CLI) the files are read as before. API additions:
-`GET /catalog` and `POST /catalog` (refused in read-only mode). Team files (the company YAMLs) are kept in the database too (a `teams` table): the server takes in the `*.yaml` teams
-beside the starting one, every page reads them from there, and the Team YAML editor and new super teams save only there
-(no file on disk). `agentic-os ui team.yaml` and `agentic-os team.yaml` find such a team in the database beside the
-path. A team file you drop or change on disk is taken in as the newer version; the bundled ones in `examples/` seed a
-new install.
-**Settings → Team files** lists them all (`GET /teams`). `providers.yaml` is kept in the database too (a `config` table): the gateway, the Settings page (**Model routing → View providers.yaml**, `GET /providers`) and every run read it from there, and an edit to the file on disk is taken in as the newer version.
-**Encryption at rest.** Point `AGENTIC_OS_DB_KEY_FILE` at a private file holding a secret (at least 12 characters,
-`chmod 600`; `~/.config/agentic-os/db.key` is used if it exists) and the catalog (skills, agent profiles, MCP servers,
-workflows), the team YAMLs and `providers.yaml` are sealed in `agentic-os.db`: a key is derived from the secret with
-scrypt, and each value is encrypted and authenticated with Fernet (`cryptography`). Opened without the key, those columns
-are unreadable; the server refuses to start without the key or with a wrong one. Rows that were plain are sealed on the
-first start with a key. Entry names stay plain for lookups, and run history isn't covered. Keep a copy of the secret
-somewhere safe: without it, what you added can't be recovered. **Settings → Security** shows whether it's on.
-Press **Ctrl+K** anywhere for the command palette: pages, actions, projects, runs and agents.
-
-**Memory** shows what each agent remembers (the last 10 tasks and answers it carries into its next task), with a search
-across every agent's memory; **Handovers**, every hand-off from one agent to another with the brief and what came back,
-grouped by round; and **Iteration history**, each round as a timeline card (tasks, failures, agents, tokens, files, QA
-verdicts, stops and resumes, the result sent to you and your decision or change request). **Handover document** writes up
-where the run stands (the brief, status, latest result, change requests, open work, failures, recent files, busiest
-agents) as Markdown to copy or download, for a person or the next run picking it up. Read-only API addition:
-`GET /memories?run=…[&q=…]`.
-
-**Files** is the project's file system: cards for files, folders, storage, what changed this week, what agents made in
-the open run and what's in the trash; a folder tree with breadcrumbs; grid and table views; search; type filters
-(documents, code, data, config, images, archives); sorting; and recent files. Drop files anywhere on the page (or onto a
-folder) to upload, with progress, cancel, retry, type and size checks (20 MB) and duplicate detection (replace or keep
-both). Click a file for a preview (Markdown, code, CSV, JSON, images, PDFs), its details (who made it, the task, related
-files, an outline) and its history (every save recorded in the run). New folder, rename, copy, move (also by dragging a
-file onto a folder), copy path, download, ZIP of the files you select, and move to trash, which asks first and can be
-undone from Trash: nothing is deleted for good here. Earlier versions of a file aren't kept, so they can't be compared
-or restored, and there is no sharing or per-file access control: everything stays inside the project folder.
-
-**Finance** shows where the tokens went: this run by department, model and agent, tokens over time, and each saved
-API key's calls and tokens today and in all (key names only). The providers don't report prices, so it counts tokens.
-
-To show the app without letting anyone run anything (a demo, or a preview of a branch), start it with
-`AGENTIC_OS_READONLY=1`: every page works, but running, resuming, stopping, approving and saving answer 403 and the page
-says it's a read-only preview. The menu on the left folds to icons with **Collapse**, and **☰ Setup** hides the
-run setup column when you want the whole width; both are remembered. Motion is switched off if your system asks for
-reduced motion.
+Open **Settings → AI models & keys**, paste a free [NVIDIA API key](https://build.nvidia.com/settings/api-keys) (or a
+Claude or OpenAI key), open **✦ Create AI Workforce**, type your idea and press **Run**. Next time, activate the
+environment again and run the last line.
 
 On Linux, install [bubblewrap](https://github.com/containers/bubblewrap) (`sudo apt install bubblewrap`) so agents
 can run tests and builds in a sandbox. Without it everything else still works, but work is reviewed by reading.
+
+## The app, page by page
+
+One browser tab, with a menu on the left. Every number on every page comes from the run's own records: nothing is
+estimated or made up, and what the app doesn't record (prices, priorities, deadlines) isn't shown.
+
+| Page | What it's for |
+|---|---|
+| [**✦ Create AI Workforce**](#create-ai-workforce) | Describe the idea, attach documents, shape the team, pick a workflow and models, press Run |
+| [**Overview**](#overview) | The command center: what's running, what needs you, a live mini org chart |
+| [**Organization**](#organization) | The org chart, with hover cards and a side panel for every agent |
+| [**Agents**](#agents) | The operations center: every agent's status, work, tokens and model |
+| [**Projects**](#projects-and-runs) | The portfolio: progress, health and risk for every project |
+| [**Workflows**](#workflows-page) | One run's stages, execution map, QA verdicts and approval rounds |
+| [**Tasks**](#tasks) | Every task as a table, Kanban board, timeline or insights |
+| [**Activity**](#activity) | The live feed, delegation, model usage, deliverables and errors |
+| [**Memory**](#memory-and-handovers) | What each agent remembers, every hand-off, each round, and a handover document |
+| [**Files**](#files) | The project's files: preview, upload, organise, download |
+| [**Summary**](#summary) | The executive dashboard for any date range, with insights and exports |
+| [**Runs**](#projects-and-runs) | Every run: compare, resume, run again |
+| [**Finance**](#finance) | Where the tokens went, by department, model, agent and API key |
+| [**Settings**](#settings) | Models and keys, routing, the catalog of skills, MCP servers, agents and workflows, security and health |
+
+### Create AI Workforce
+
+The **✦ Create AI Workforce** panel (top right, folds away) is where a run starts:
+
+- **Idea**: one sentence is enough. Attach a brief, a spec or mockups (PDF, Word, PowerPoint, text, pictures): drop them
+  on the box or paste a screenshot. Pictures are described in writing for the whole team.
+- **Project folder**, **team size** (full team, or lite: heads only) and **departments** to include.
+- **Workflow**: none, or a recipe the team follows step by step (see [Workflows](#workflows-recipes-a-run-follows)).
+- **Provider** and **models**: smart routing by task difficulty, mixed, or one model for everyone.
+- **Run** shows an estimate first; **Stop run** stops it and keeps everything for Resume.
+
+### Overview
+
+An animated start-up, then cards for agents, active work, tasks done and anything needing your attention, a live mini
+org chart, an activity chart, each department's share of the work, recent events and quick actions. Times read as days,
+hours, minutes and seconds. Approving a final result gets a small celebration.
+
+### Organization
+
+You at the top, the CEAO under you, and one column per department (**+ more** unfolds long teams). The chart comes
+alive as work moves: a comet flies from a manager to whoever it hands work to and back with the result, finished work
+flashes green, failures red, a new hire arrives in a burst of sparks, and whoever is working gets a pulsing ring.
+
+- **Hover** anyone for a card: how long they've been working, which LLM they're on, tasks and tokens, and their skills
+  and MCP servers (the ones used this run lit up).
+- **Click** anyone for a side panel: Overview, Tasks, Activity, Tools, Model, Memory, Traces (each task step by step:
+  model choice, skills, MCP calls, hand-offs), Performance and History.
+- Other views: **Department** (who worked for whom), **Workload** (tasks and tokens per agent) and **Performance**
+  (each department's success rate). Zoom, fit, full screen and drag to pan.
+- A run with many rounds of changes opens where it is now: the history loads behind a dimmed chart instead of replaying.
+
+### Agents
+
+Cards for total, running, idle, stopped and failed agents, tasks, failures, work in parallel and tokens; then a table of
+every agent (department, kind, status, tasks with a live progress bar, failures, time busy, first start, last activity,
+tokens, model). Sort any column, filter, choose columns, select rows, and export agents or execution records as CSV or
+JSON. **Pause run** and **Resume run** act on the whole run. **Assign task** writes a change request for that agent
+while a round waits for your approval (work reaches agents through the CEAO).
+
+### Workflows page
+
+The command center for one run:
+
+- The five stages (Starting, Team at work, QA check, Waiting for you, Done), the current one glowing.
+- Ten cards: team size, working now, agents used, skills assigned, in use and used, MCP servers and calls, failed tasks
+  and retries.
+- An **execution map** drawn from the team's real structure (idea, CEAO, each executive with its team, specialists, QA,
+  your approval, done), with moving comets on the live connections.
+- Run intelligence, a searchable delegation table, every QA check with its PASS or FAIL verdict, and every approval
+  round and change request. **Approve** goes through the same gate as the approval bar.
+- **Pause**, **Resume**, **Retry failed** and **View traces** sit in the header. The full skills and MCP tables, used
+  and in use, are one click below.
+
+### Tasks
+
+Cards for total, in progress, waiting for an agent, waiting for you, completed, failed and cancelled (click one to
+filter), status pills, search, and filters by agent, department, project and start time. Four views:
+
+- **Table**, paged, with real progress (a manager's task counts the tasks it delegated).
+- **Kanban**: to do, in progress, waiting, review, done and failed, with cards gliding between columns as they move.
+- **Timeline**: every task on a time axis, indented by delegation, with QA checks, approvals and change requests marked.
+- **Insights**: success rate, average duration, trends, workload by agent and department, retries and failures.
+
+Click a task for its description, agent, manager, progress, timeline, delegation chain, retries, tool calls, result or
+error, and deliverables. **New Task** reaches the CEAO as a change request during an approval round, or starts a run.
+
+### Activity
+
+Cards for events, tasks started, completed and failed, active agents, delegations, model calls and tokens, a trend and
+the success rate, and six views: **Live feed** (every event, searchable and filterable, with a raw Log tab per task),
+**Delegation** (who handed work to whom), **Executions** (the step-by-step tree), **Model usage** (tokens by model,
+input and output, calls, provider errors), **Deliverables** (every file saved, linked to the task that wrote it) and
+**Errors** (failed tasks, run errors and failed MCP calls, with Retry for a failed run). If the live stream drops, the
+page reconnects from the last event it saw and says when updates have stalled.
+
+### Memory and handovers
+
+- **Agent memory**: what each agent carries into its next task (its last 10 tasks and answers), searchable across agents.
+- **Handovers**: every hand-off with the brief and what came back, grouped by round.
+- **Iteration history**: each round as a timeline card (tasks, failures, agents, tokens, files, QA verdicts, stops and
+  resumes, the result sent to you and your decision).
+- **Handover document**: where the run stands (brief, status, latest result, change requests, open work, failures,
+  recent files, busiest agents) as Markdown to copy or download, for a person or the next run.
+
+### Files
+
+Cards for files, folders, storage, this week's changes, what agents made in the open run and the trash; a folder tree
+with breadcrumbs; grid and table views; search; type filters; sorting; and recent files.
+
+- **Upload** by dropping files anywhere (or onto a folder): progress, cancel, retry, type and size checks (20 MB) and
+  duplicate detection (replace or keep both).
+- **Preview** Markdown, code, CSV, JSON, images and PDFs, with details (who made it, the task, related files, an
+  outline) and history (every save recorded in the run).
+- **New folder, rename, copy, move** (also by dragging), copy path, download, **ZIP** of a selection, and **move to
+  trash**, which asks first and can be undone. Nothing is deleted for good here. Earlier versions aren't kept.
+
+### Projects and Runs
+
+**Projects** is the portfolio: cards for total, active, completed, interrupted, failed and at-risk projects; each project
+with progress, tasks, failures, agents, runs, files, last activity and a health score (the success rate of its finished
+tasks, less for a failed latest run or a quiet week) with its delivery risk; grid, table and timeline views; sortable
+column headers; filters; and a panel with Open, Resume, Run again and Export.
+
+**Runs** is the execution and recovery center: counts by outcome, success rate, average duration, tasks and tokens; a
+sortable, searchable table with column choice and CSV export; and a run panel (overview with the prompt, timeline,
+delegation, tasks, models, tools and logs, deliverables, errors, checkpoints).
+
+- Click a run to unfold its **prompt** (with Copy), settings, attached files and change requests.
+- The prompt is **editable**: change it and press **Start run with this prompt**. The original run keeps its own.
+- **Run again** loads a run's prompt and settings into Create AI Workforce; nothing starts by itself.
+- **Resume** continues from the last checkpoint. **Compare** puts any two runs side by side.
+
+### Summary
+
+The executive dashboard for 7, 30 or 90 days or a custom range: projects, agents, tasks done and failed, run success
+rate, tokens, average run time and approval requests (each opens its page); insights from the records (most productive
+department, top agents, projects needing attention, unusual token days, repeated failures); and charts for execution,
+completion, tokens, productivity, department performance, success versus failure, and models. Export **CSV**, or
+**PDF** through the print dialog. The open run's result has its own **Run result** tab, which a live approval opens.
+
+### Finance
+
+Where the tokens went: this run by department, model and agent, tokens over time, and each saved API key's calls and
+tokens today and in all (key names only, never the keys). The providers don't report prices, so it counts tokens.
+
+### Settings
+
+| Section | What's there |
+|---|---|
+| **General** | Landing page, time format, motion |
+| **AI models & keys** | Paste each provider's keys (several per provider: the next takes over when one runs out), name them, set their order, pick the default provider |
+| **Model routing** | The simple, standard and complex models per provider, fallback, a log of each model choice with its reason, and **View providers.yaml** |
+| **Team files** | Every company YAML the app keeps, to open or edit |
+| **✦ Skills** · **⌁ MCP servers** · **☺ Agents** · **⇢ Workflows** | The catalog, below |
+| **Integrations** | The MCP servers this team turns on, and whether each is running |
+| **Security** | Local-only access, read-only mode, approvals, where keys live, the sandbox, and whether database encryption is on |
+| **Notifications** | Which live toasts you get |
+| **Storage & backup** | Database size, project files, disk, trash, and a ZIP of the project |
+| **Advanced** | Runtime limits and the variables that set them |
+| **System health** | Live checks: backend, database, model gateway, keys, storage, MCP servers, agent runtime |
+
+**The catalog.** Skills, MCP servers, agents and workflows each have a section, with its total beside it in the
+Settings menu. Each opens with animated totals (click one to filter by it), then:
+
+- **Search**, and **filter chips** that show how many entries each would match.
+- **Group** by area, department, status, key, kind or origin, in folding groups; **sort** by name, most used, size,
+  skills or steps, either way; **cards or a compact list**. The layout you pick is remembered in the browser.
+- **Details** for every entry: a skill's full text and which roles use it; a server's command, the keys it needs and the
+  snippet to turn it on; an agent's skills and servers; a workflow's steps, with **Use in Create AI Workforce**.
+- **+ Add** a skill, an agent profile (hireable at once), an MCP server (usable by name in a team file) or a workflow.
+- Skills are grouped into 12 areas: Engineering practice, Stacks, Quality and security, Design and interface, Mobile,
+  Platforms and data, AI and agents, Marketing and sales, Writing and comms, Documents, Media and Industry.
+
+**MCP server keys.** Open a server to see the keys it needs and whether each is set, and to save, replace or remove
+them. Cards mark each key ✓ or ✗, and a **Key missing** filter shows what still needs one. Keys are kept with the LLM
+keys in the local keys file, never in the database, and never sent back to the page.
+
+### Everywhere
+
+- **Search** agents, projects and files from the top bar (press `/`); **Ctrl+K** opens the command palette (pages,
+  actions, projects, runs, agents).
+- The **bell** keeps the approvals, results, hires and failures that also pop up as toasts.
+- The left menu folds to icons with **Collapse**; **☰ Setup** hides the run setup column. Both are remembered.
+- Motion is off if your system asks for reduced motion, or if you pick **No animation** in Settings → General.
+- **Read-only mode**: start with `AGENTIC_OS_READONLY=1` to show the app without letting anyone run anything (a demo,
+  or a preview of a branch). Every page works, but running, stopping, approving and saving answer 403.
+
+### Where things are kept
+
+| What | Where |
+|---|---|
+| Runs, events, agent memory, task outputs, projects | `agentic-os.db` beside the team file (SQLite) |
+| The catalog: skills, agent profiles, MCP servers, workflows | the `catalog` table. The bundled ones are copied in at start; skill folders stay on disk for their templates and scripts |
+| Team YAMLs | the `teams` table. Teams saved in the app are kept only there; the YAMLs in `examples/` seed a new install, and a file you drop or edit on disk is taken in as the newer version |
+| `providers.yaml` | the `config` table, taken in from the file (and again when the file is edited) |
+| API keys, LLM and MCP | `~/.config/agentic-os/keys.env`, readable by you alone. Never in the database |
+| Project files | `output/<project>/` beside the team file |
+
+**Encryption at rest.** Point `AGENTIC_OS_DB_KEY_FILE` at a private file holding a secret (at least 12 characters,
+`chmod 600`; `~/.config/agentic-os/db.key` is used if it exists). The catalog, the team YAMLs and `providers.yaml` are
+then sealed in `agentic-os.db`: a key is derived from the secret with scrypt, and each value is encrypted and
+authenticated with Fernet (`cryptography`). Without the key those columns are unreadable, and the server won't start
+without it or with a wrong one. Plain rows are sealed on the first start with a key. Entry names stay plain for
+lookups, and run history isn't covered. **Keep a copy of the secret somewhere safe:** without it, what you added
+can't be recovered.
+
+### The API behind the page
+
+Everything the page does goes through a small local HTTP API (127.0.0.1 only). The read-only parts are handy for
+scripts:
+
+| Read | Change (refused in read-only mode) |
+|---|---|
+| `GET /runs`, `/runstats?run=…`, `/insights`, `/health` | `POST /run` (with `workflow`), `/resume`, `/stop`, `/approve` |
+| `GET /catalog` (skills with areas, agents, MCP servers with which keys are set, workflows) | `POST /catalog` (add a skill, agent, MCP server or workflow) |
+| `GET /teams`, `/team?file=…`, `/providers` | `POST /save` (a team YAML), `/design` (a super team) |
+| `GET /memory?run=…&agent=…`, `/memories?run=…` | `POST /mcpkey` (an MCP server's key), `/settings` (LLM keys) |
+| `GET /raw`, `/zip?paths=…` (files) | `POST /upload`, `/fs` (folders, rename, move, trash) |
 
 ## Super team: a company designed for your idea
 
@@ -274,7 +361,7 @@ Releases** to hear when a new one ships.
 ```mermaid
 %%{init: {"themeVariables": {"edgeLabelBackground": "#ffffff", "lineColor": "#8a94a6", "clusterBkg": "#f7f3ff", "titleColor": "#26165c"}}}%%
 flowchart TB
-    you(["🧑 You: idea + approval"]) --> ui["Browser UI<br/>Projects · Org chart · Tasks · Agents · Workflow · Files · Settings"]
+    you(["🧑 You: idea + approval"]) --> ui["Browser UI<br/>Overview · Organization · Agents · Projects · Workflows · Tasks · Activity<br/>Memory · Files · Summary · Runs · Finance · Settings"]
     ui --> runner["Runner"]
     runner <--> db[("SQLite checkpoints<br/>events · memory · task outputs")]
     runner --> ceo
