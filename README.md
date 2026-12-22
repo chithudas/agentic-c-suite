@@ -262,7 +262,7 @@ Settings menu. Each opens with animated totals (click one to filter by it), then
   Documents, Media and Industry.
 
 **MCP server keys.** Open a server to see the keys it needs and whether each is set, and to save, replace or remove
-them. Cards mark each key ✓ or ✗, and a **Key missing** filter shows what still needs one. Keys are kept with the LLM
+them. A **Get a key ↗** link opens the maker's own sign-up or key page in a new tab. Cards mark each key ✓ or ✗, and a **Key missing** filter shows what still needs one. Keys are kept with the LLM
 keys in the local keys file, never in the database, and never sent back to the page.
 
 ### Everywhere

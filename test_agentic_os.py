@@ -420,6 +420,11 @@ try:
     assert _sett.read_providers(tmp)["pv1"]["label"] == "Edited on disk"  # an outside edit is taken in
     _pf.unlink(); H.store.save_config("providers.yaml", ""); [d.pop("pv1", None) for d in (agentic_os.TIER_SETS, agentic_os.LABELS)]
     # MCP server keys from Settings: saved with the API keys in the local keys file (never the database), never sent back
+    # every built-in server that needs a key links to the maker's page for getting one; key-free servers have no link
+    assert all(c.get("key_url", "").startswith("https://") for c in agentic_os.mcp_servers.CATALOG.values() if c.get("env")), "a keyed server lacks key_url"
+    assert not any(c.get("key_url") for c in agentic_os.mcp_servers.CATALOG.values() if not c.get("env"))
+    assert get_json("/catalog")["mcp"] and next(m for m in get_json("/catalog")["mcp"] if m["name"] == "huggingface")["key_url"] == "https://huggingface.co/settings/tokens"
+    assert 'class="mk-get"' in _main and 'rel="noopener noreferrer"' in _main
     _bk = next(m for m in get_json("/catalog")["mcp"] if m["name"] == "brave-search"); assert _bk["env"] == ["BRAVE_API_KEY"] and _bk["env_set"] == [] or "BRAVE_API_KEY" in os.environ
     _r = json.loads(post("/mcpkey", {"name": "BRAVE_API_KEY", "value": "test-brave-value-123"}).read()); assert _r["set"] and "test-keys.env" in _r["stored"]
     assert "BRAVE_API_KEY" in next(m for m in get_json("/catalog")["mcp"] if m["name"] == "brave-search")["env_set"] and "test-brave-value-123" not in urllib.request.urlopen(base + "/catalog").read().decode()
@@ -1329,7 +1334,7 @@ _norm = _tb.normalize(yaml.safe_load(Path("examples/software_company.yaml").read
 _norm["roles"]["backend_dev"]["skills"].append("not-a-skill"); _norm["roles"]["backend_dev"]["mcp"].append("not-a-server")
 _norm = _tb.normalize(_norm, "an idea")
 assert "not-a-skill" not in _norm["roles"]["backend_dev"]["skills"] and "not-a-server" not in _norm["roles"]["backend_dev"]["mcp"]
-assert _norm["workspace"] == "output/{project}" and _norm["project"] == "my-idea" and set(_norm["mcp"]) <= set(_mcp.CATALOG)
+assert _norm["workspace"] == "output/{project}" and _norm["project"] == "my-idea" and set(_norm["mcp"]) <= set(agentic_os.mcp_servers.CATALOG)
 _sdir = Path(tempfile.mkdtemp())
 _p1 = _tb.save(_tb.dump(_norm, "an idea"), _norm, _sdir); _p2 = _tb.save(_tb.dump(_norm, "an idea"), _norm, _sdir)
 assert _p1.name == "my-idea_team.yaml" and _p2.name == "my-idea_team_2.yaml"  # never over an existing team
