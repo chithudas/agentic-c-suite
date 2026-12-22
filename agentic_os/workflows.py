@@ -85,6 +85,127 @@ BUILTIN = {
             ("Add motion and polish", ["better-motion", "design-polish", "animation-performance"], ["chrome-devtools"]),
             ("Check accessibility again", ["better-accessibility", "webapp-testing"], ["playwright"]),
         ]},
+    "rag-assistant": {
+        "about": "An AI assistant that answers from your documents: ingestion, retrieval, guardrails and evals",
+        "steps": [
+            ("Define what it must answer and how to measure it", ["spec-driven-development", "evaluating-llms-harness"], ["fetch"]),
+            ("Ingest and chunk the documents", ["llamaindex", "sentence-transformers"], ["markitdown"]),
+            ("Store and retrieve", ["chroma", "qdrant-vector-search", "langchain"], ["context7"]),
+            ("Shape the answers", ["instructor", "dspy", "prompt-engineering"], []),
+            ("Add guardrails", ["llamaguard", "prompt-guard"], []),
+            ("Evaluate and trace", ["langsmith-observability", "phoenix-observability", "evaluating-llms-harness"], []),
+        ]},
+    "fine-tune-model": {
+        "about": "Fine-tune an open model for a task, with data prep, training, evals and a reproducible recipe",
+        "steps": [
+            ("Plan the model, data and budget", ["ml-training-recipes", "experimental-design"], ["fetch"]),
+            ("Prepare the data", ["huggingface-datasets", "huggingface-tokenizers", "exploratory-data-analysis"], []),
+            ("Train with LoRA or full fine-tuning", ["peft-fine-tuning", "unsloth", "fine-tuning-with-trl"], ["context7"]),
+            ("Track the experiments", ["weights-and-biases", "mlflow"], []),
+            ("Evaluate against the baseline", ["evaluating-llms-harness", "statistical-analysis"], []),
+            ("Package the recipe", ["documentation-and-adrs"], ["git"]),
+        ]},
+    "llm-deployment": {
+        "about": "Serve a model in production: quantize, pick an engine, load-test and watch cost and latency",
+        "steps": [
+            ("Pick the engine and hardware", ["serving-llms-vllm", "sglang", "llama-cpp"], ["context7"]),
+            ("Quantize", ["gguf-quantization", "awq-quantization", "quantizing-models-bitsandbytes"], []),
+            ("Speed it up", ["speculative-decoding", "optimize-for-gpu"], []),
+            ("Deploy", ["modal-serverless-gpu", "skypilot-multi-cloud-orchestration", "docker-patterns"], []),
+            ("Load-test and observe", ["performance-optimization", "observability-and-instrumentation"], []),
+        ]},
+    "ai-safety-review": {
+        "about": "Red-team an AI feature and add guardrails, with a written safety policy",
+        "steps": [
+            ("Write the safety policy", ["constitutional-ai", "security-threat-model"], []),
+            ("Red-team it: jailbreaks and prompt injection", ["prompt-guard", "security-review"], ["fetch"]),
+            ("Add input and output guardrails", ["llamaguard", "nemo-guardrails"], []),
+            ("Check the fixes hold", ["evaluating-llms-harness", "verification-before-completion"], []),
+        ]},
+    "multi-agent-system": {
+        "about": "Design and build a system of cooperating AI agents, with tools, hand-offs and tracing",
+        "steps": [
+            ("Design the agents and their hand-offs", ["ai-agent-engineering", "crewai-multi-agent", "context-engineering"], ["sequential-thinking"]),
+            ("Build their tools", ["mcp-builder", "api-and-interface-design"], ["context7"]),
+            ("Wire them together", ["langchain", "dispatching-parallel-agents"], []),
+            ("Trace and evaluate", ["langsmith-observability", "evaluating-llms-harness"], []),
+        ]},
+    "data-analysis-report": {
+        "about": "Answer a business question from data: explore, analyse, chart and report",
+        "steps": [
+            ("Frame the question", ["research", "hypothesis-generation"], []),
+            ("Load and explore the data", ["exploratory-data-analysis", "xlsx", "dask"], ["markitdown"]),
+            ("Analyse", ["statistical-analysis", "statsmodels"], []),
+            ("Chart it", ["seaborn", "scientific-visualization"], []),
+            ("Write the report", ["better-writing", "docx"], []),
+        ]},
+    "ab-test": {
+        "about": "Design, run and read out an A/B test you can trust",
+        "steps": [
+            ("Write the hypothesis and metric", ["hypothesis-generation", "ab-testing"], []),
+            ("Size it", ["statistical-power", "experimental-design"], []),
+            ("Instrument it", ["conversion-tracking", "analytics"], ["chrome-devtools"]),
+            ("Read it out", ["statistical-analysis", "uncertainty-and-units"], []),
+        ]},
+    "demand-forecast": {
+        "about": "Forecast demand or revenue with honest ranges, and turn it into a plan",
+        "steps": [
+            ("Gather the history", ["exploratory-data-analysis", "xlsx"], ["markitdown"]),
+            ("Build the forecasts", ["timesfm-forecasting", "statsmodels", "pymc"], []),
+            ("Check accuracy and ranges", ["statistical-analysis", "uncertainty-and-units"], []),
+            ("Turn it into a plan", ["inventory-demand-planning", "scientific-visualization"], []),
+        ]},
+    "research-paper": {
+        "about": "A literature-backed paper or white paper, with figures and a talk",
+        "steps": [
+            ("Review the literature", ["literature-review", "citation-management"], ["fetch", "markitdown"]),
+            ("Form and test the argument", ["scientific-critical-thinking", "hypothesis-generation"], []),
+            ("Write it", ["scientific-writing", "markdown-mermaid-writing"], []),
+            ("Figures and slides", ["scientific-visualization", "scientific-slides"], []),
+            ("Review it like a referee", ["peer-review"], []),
+        ]},
+    "grant-proposal": {
+        "about": "A funding proposal: aims, evidence, plan, budget and a review before submission",
+        "steps": [
+            ("Find the evidence", ["literature-review", "research"], ["fetch"]),
+            ("Write the aims and plan", ["research-grants", "scientific-writing"], []),
+            ("Budget and timeline", ["planning-and-task-breakdown", "xlsx"], []),
+            ("Review before submitting", ["peer-review", "better-writing"], []),
+        ]},
+    "api-service": {
+        "about": "A documented, tested backend API with a contract, auth and deployment",
+        "steps": [
+            ("Design the contract", ["api-and-interface-design", "domain-modeling"], ["context7"]),
+            ("Build it test-first", ["fastapi-patterns", "test-driven-development", "database-design"], ["git"]),
+            ("Secure it", ["security-and-hardening", "error-handling"], []),
+            ("Test the contract", ["api-contract-testing"], []),
+            ("Document and deploy", ["documentation-and-adrs", "docker-patterns", "ci-cd-and-automation"], ["git"]),
+        ]},
+    "compliance-audit": {
+        "about": "Check a product against a standard (HIPAA, ISO and the like), fix the gaps and file the evidence",
+        "steps": [
+            ("Map the requirements", ["iso-standards-readiness", "hipaa-compliance"], ["fetch", "markitdown"]),
+            ("Find the gaps", ["security-audit", "healthcare-phi-compliance"], ["repomix"]),
+            ("Fix and document", ["security-and-hardening", "documentation-and-adrs"], []),
+            ("Index the evidence", ["verification-before-completion"], ["git"]),
+        ]},
+    "seo-content-engine": {
+        "about": "Content that ranks and gets cited by AI search: research, pages, schema and measurement",
+        "steps": [
+            ("Research keywords and competitors", ["seo-audit", "competitor-profiling"], ["fetch"]),
+            ("Plan the content", ["content-strategy", "programmatic-seo"], []),
+            ("Write it", ["copywriting", "humanizer"], []),
+            ("Mark it up", ["schema", "ai-seo"], ["chrome-devtools"]),
+            ("Measure", ["analytics", "conversion-tracking"], []),
+        ]},
+    "fundraising-pack": {
+        "about": "An investor pack: market, model, deck and data room",
+        "steps": [
+            ("Size the market", ["market-research", "market-research-reports"], ["fetch"]),
+            ("Model the business", ["investor-materials", "xlsx"], []),
+            ("Build the deck", ["pptx", "scientific-slides"], []),
+            ("Prepare the data room", ["documentation-and-adrs", "pdf"], []),
+        ]},
 }
 
 

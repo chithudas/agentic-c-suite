@@ -98,6 +98,27 @@ CATALOG = {
     "magic-ui": {
         "about": "Generate modern UI components from a description (21st.dev Magic)",
         "command": "npx -y @21st-dev/magic@latest", "env": ["TWENTY_FIRST_API_KEY"]},
+    "microsoft-learn": {
+        "about": "Search Microsoft's official docs and code samples: Azure, .NET, Microsoft 365 (Microsoft Learn's remote server, free, no key)",
+        "url": "https://learn.microsoft.com/api/mcp"},
+    "cloudflare-docs": {
+        "about": "Up-to-date Cloudflare reference docs: Workers, Pages, R2, D1 and more (Cloudflare's documentation server)",
+        "url": "https://docs.mcp.cloudflare.com/mcp"},
+    "aws-docs": {
+        "about": "Search and read AWS documentation and get recommendations (AWS Labs' documentation server)",
+        "command": "uvx awslabs.aws-documentation-mcp-server@latest"},
+    "huggingface": {
+        "about": "Search Hugging Face models, datasets, Spaces and papers (Hugging Face's official remote server)",
+        "url": "https://huggingface.co/mcp", "headers": {"Authorization": "Bearer ${HF_TOKEN}"}, "env": ["HF_TOKEN"]},
+    "neon": {
+        "about": "Manage Neon Postgres projects and branches, and run SQL (Neon's official remote server)",
+        "url": "https://mcp.neon.tech/mcp", "headers": {"Authorization": "Bearer ${NEON_API_KEY}"}, "env": ["NEON_API_KEY"]},
+    "sentry": {
+        "about": "Look up Sentry issues, errors and traces to debug production (Sentry's official server)",
+        "command": "npx -y @sentry/mcp-server@latest", "env": ["SENTRY_AUTH_TOKEN"]},
+    "qdrant": {
+        "about": "Store and search memories in a Qdrant vector collection (Qdrant's official server)",
+        "command": "uvx mcp-server-qdrant", "env": ["QDRANT_URL", "COLLECTION_NAME"]},
 }
 RESULT_CHARS = 20_000   # a tool result keeps at most this much text (page snapshots can be huge)
 START_TIMEOUT = 180     # first start downloads the server

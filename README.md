@@ -7,13 +7,19 @@
 **Your AI mini-factory. Put an idea in, get finished, checked work out.**
 
 A whole AI company runs from one idea. A CEAO agent plans the work, department heads hand it to specialists,
-everyone works in parallel with 275 built-in skills, QA runs the real checks, and you approve the result.
+everyone works in parallel with 363 built-in skills, QA runs the real checks, and you approve the result.
 Works with NVIDIA (free tier), Claude, OpenAI or any model you plug in.
+
+**363 skills · 29 MCP servers · 23 workflows · 97 agent profiles**, all in the box, kept in one catalog you can browse,
+filter and extend from Settings.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Providers](https://img.shields.io/badge/models-NVIDIA%20%7C%20Claude%20%7C%20OpenAI-76b900)
-![Skills](https://img.shields.io/badge/skills-275-8a63d2)
+![Skills](https://img.shields.io/badge/skills-363-8a63d2)
+![MCP servers](https://img.shields.io/badge/MCP%20servers-29-22d3ee)
+![Workflows](https://img.shields.io/badge/workflows-23-2dd4bf)
+![Agent profiles](https://img.shields.io/badge/agent%20profiles-97-f59e0b)
 [![Watch for new company models](https://img.shields.io/github/watchers/chithudas/agentic-c-suite?style=social&label=Watch%20for%20new%20models)](https://github.com/chithudas/agentic-c-suite/subscription)
 
 ![UI tour of a scripted demo run: Create AI Workforce with the saas-mvp workflow, the org chart filling in as the CEAO hands TeamTodo down to every department, the Workflows and Agents pages, the final result waiting for approval with QA's verdict, Tasks as Kanban and timeline, Activity, Memory, Files, Summary, Projects, and Settings with the skills grouped by area, the MCP server key fields and the workflows](docs/ui-tour-v4.gif)
@@ -27,7 +33,7 @@ Works with NVIDIA (free tier), Claude, OpenAI or any model you plug in.
 - **Work that's checked, not just claimed.** Developers run their own tests in a sandbox, and before anything
   reaches you QA runs every check in the project. A check that passed in an earlier round and fails now counts as
   a regression. You see QA's verdict next to the result.
-- **275 skills, built in.** Proven methods for debugging, TDD, planning, code review, design systems, Word, Excel
+- **363 skills, built in.** Proven methods for debugging, TDD, planning, code review, design systems, Word, Excel
   and PowerPoint, security audits, marketing and more. Each role gets the skills its job needs and opens them only
   when a task calls for one.
 - **Parallel by default.** Independent work goes out at once, under a per-provider request cap that keeps you
@@ -251,8 +257,9 @@ Settings menu. Each opens with animated totals (click one to filter by it), then
 - **Details** for every entry: a skill's full text and which roles use it; a server's command, the keys it needs and the
   snippet to turn it on; an agent's skills and servers; a workflow's steps, with **Use in Create AI Workforce**.
 - **+ Add** a skill, an agent profile (hireable at once), an MCP server (usable by name in a team file) or a workflow.
-- Skills are grouped into 12 areas: Engineering practice, Stacks, Quality and security, Design and interface, Mobile,
-  Platforms and data, AI and agents, Marketing and sales, Writing and comms, Documents, Media and Industry.
+- Skills are grouped into 14 areas: Engineering practice, Stacks, Quality and security, Design and interface, Mobile,
+  Platforms and data, AI and agents, Data and ML, Research and writing, Marketing and sales, Writing and comms,
+  Documents, Media and Industry.
 
 **MCP server keys.** Open a server to see the keys it needs and whether each is set, and to save, replace or remove
 them. Cards mark each key ✓ or ✗, and a **Key missing** filter shows what still needs one. Keys are kept with the LLM
@@ -389,11 +396,11 @@ flowchart TB
     subgraph company["The company"]
         ceo["CEAO"] -->|delegate / delegate_parallel| heads["Department heads"]
         heads -->|delegate| specs["Specialists"]
-        heads -->|request_hire, any manager| hr["HR Recruiter<br/>79 profiles"]
+        heads -->|request_hire, any manager| hr["HR Recruiter<br/>97 profiles"]
         hr -->|new specialist joins the team| specs
     end
     specs -->|write_file · run_command| ws[("Project folder<br/>bubblewrap sandbox")]
-    specs <-->|read_talent| skills[["275 skills"]]
+    specs <-->|read_talent| skills[["363 skills"]]
     specs <-->|tools| mcp[["MCP servers<br/>Context7 · Fetch · Playwright · DevTools"]]
     mcp -.-|run inside| ws
     ceo -->|result| qa["QA runs every check"]
@@ -446,7 +453,7 @@ sequenceDiagram
     rect rgb(255, 227, 236)
     Note over You,QA: Hiring, when nobody on the team fits
     CTAO->>HR: request_hire: accessibility audit
-    HR->>Kit: find_talent / read_talent (79 profiles, 275 skills)
+    HR->>Kit: find_talent / read_talent (97 profiles, 363 skills)
     HR-->>Hire: designs the role, with skills and MCP servers to match
     Hire-->>CTAO: joins the CTAO's team for the rest of the run
     CTAO->>Hire: audit the frontend (WCAG 2.2 AA)
@@ -491,7 +498,7 @@ Agents are good at saying work is done. Agentic C-Suite makes them prove it.
 
 Set `qa: false` in a team YAML to turn the QA step off, or `qa: <role>` to make another role do it.
 
-## 275 skills, all in the box
+## 363 skills, all in the box
 
 Skills are step-by-step methods with checklists, and often scripts and data. They live in
 [`agentic_os/skills/`](agentic_os/skills), one folder each:
@@ -510,7 +517,10 @@ Skills are step-by-step methods with checklists, and often scripts and data. The
 | Documents | Word, Excel, PowerPoint, PDF, interface copywriting, ADRs |
 | Media | animated films drawn in code, Remotion launch films, music made in code |
 | Marketing and sales | 48 skills: CRO, copywriting, SEO and AI search, pricing, launch, email, cold outreach, PR, referrals, sales enablement and more |
-| Industry | HIPAA, PHI and patient-record patterns, inventory, production scheduling and logistics, telecom billing, investor materials |
+| Industry | HIPAA, PHI and patient-record patterns, clinical reports and decision support, DICOM images, inventory, production scheduling and logistics, telecom billing, investor materials |
+| AI engineering | fine-tuning (PEFT, Unsloth, TRL, Axolotl, LLaMA-Factory), serving (vLLM, SGLang, llama.cpp) and quantization, RAG (LangChain, LlamaIndex, Chroma, FAISS, Pinecone, Qdrant, DSPy, Instructor), evals and tracing (lm-eval harness, LangSmith, Phoenix), guardrails (Llama Guard, NeMo Guardrails, Prompt Guard), multi-agent systems, speech and vision (Whisper, CLIP, Segment Anything, Stable Diffusion), GPU training at scale |
+| Data and ML | exploratory analysis, statistics and power, experiment design, scikit-learn, SHAP, statsmodels, PyMC, forecasting (TimesFM), Dask and Vaex, NetworkX, GeoPandas, simulation and optimisation, experiment tracking |
+| Research and writing | literature reviews, citations, peer review, scientific writing, slides and figures, grant proposals, hypotheses, ISO readiness, Mermaid diagrams |
 
 **Every role gets the skills its job needs.** In the team YAML, `skills: [test-driven-development,
 systematic-debugging]` puts a short list in the role's instructions and gives it `read_talent`. Every task starts with
@@ -580,6 +590,8 @@ done, Fetch for anything on the web. Every call is recorded and shows in the **W
 | `firecrawl`, `browserbase`, `apify` ([Firecrawl](https://github.com/firecrawl/firecrawl-mcp-server), [Browserbase](https://github.com/browserbase/mcp-server-browserbase), [Apify](https://github.com/apify/apify-mcp-server)) | Scrape and crawl sites, cloud browsers, ready-made scrapers; need their keys | off by default |
 | `notion`, `mongodb`, `clickhouse` ([Notion](https://github.com/makenotion/notion-mcp-server), [MongoDB](https://github.com/mongodb-js/mongodb-mcp-server), [ClickHouse](https://github.com/ClickHouse/mcp-clickhouse)) | Notion pages and databases; MongoDB (read-only); ClickHouse queries | off by default |
 | `elevenlabs`, `magic-ui` ([ElevenLabs](https://github.com/elevenlabs/elevenlabs-mcp), [21st.dev Magic](https://github.com/21st-dev/magic-mcp)) | Speech and transcription; UI components from a description | off by default |
+| `microsoft-learn`, `cloudflare-docs`, `aws-docs` ([Microsoft Learn](https://github.com/MicrosoftDocs/mcp), [Cloudflare](https://github.com/cloudflare/mcp-server-cloudflare), [AWS Labs](https://github.com/awslabs/mcp)) | Official cloud documentation, no key needed | off by default |
+| `huggingface`, `neon`, `sentry`, `qdrant` ([Hugging Face](https://github.com/huggingface/hf-mcp-server), [Neon](https://github.com/neondatabase/mcp-server-neon), [Sentry](https://github.com/getsentry/sentry-mcp), [Qdrant](https://github.com/qdrant/mcp-server-qdrant)) | Models and datasets; Postgres projects and SQL; production errors; vector memory. Each needs its key | off by default |
 
 Every server above is its maker's own, with the command its README gives. **Settings → MCP servers** shows which keys
 each server needs and whether they're set; open a server to enter, replace or remove its key (`POST /mcpkey`). Keys are
@@ -608,9 +620,16 @@ more servers in [awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-se
 
 ## Workflows: recipes a run follows
 
-A workflow is a named recipe of steps, each naming the skills to open and the MCP servers to use: `saas-mvp`,
-`landing-page`, `mobile-app`, `security-review`, `market-research-report`, `launch-campaign`, `codebase-onboarding`,
-`data-pipeline` and `ui-redesign` come built in (`agentic_os/workflows.py`). Pick one under **Workflow** in Create AI
+A workflow is a named recipe of steps, each naming the skills to open and the MCP servers to use. 23 come built in
+(`agentic_os/workflows.py`):
+
+| For | Workflows |
+|---|---|
+| Building software | `saas-mvp`, `api-service`, `mobile-app`, `ui-redesign`, `codebase-onboarding`, `security-review`, `compliance-audit` |
+| AI products | `rag-assistant`, `multi-agent-system`, `fine-tune-model`, `llm-deployment`, `ai-safety-review` |
+| Data and research | `data-pipeline`, `data-analysis-report`, `ab-test`, `demand-forecast`, `research-paper`, `grant-proposal`, `market-research-report` |
+| Growth | `landing-page`, `launch-campaign`, `seo-content-engine`, `fundraising-pack` |
+ Pick one under **Workflow** in Create AI
 Workforce and its steps go with the brief, so the manager plans along them and every agent sees them; it's kept with
 the run, so a resumed run follows it too. **Settings → Workflows** lists them and adds new ones (one line per step:
 `what to do | skills | MCP servers`; names are checked against the catalog). They're stored in the database's
@@ -620,7 +639,7 @@ the run, so a resumed run follows it too. **Settings → Workflows** lists them 
 
 Department heads lead; their teams do the work. A head can save plans, decisions and summaries, but code and
 everything else goes to a team member. When nobody on the team fits a piece of work, or a member keeps failing at
-it, the head calls **request_hire**: the HR Recruiter designs a new specialist from **79 agent profiles** and the
+it, the head calls **request_hire**: the HR Recruiter designs a new specialist from **97 agent profiles** and the
 skill catalog, and the new hire joins that head's team at once and stays for the rest of the run. Hires work like
 team roles: the skills HR picks plus a baseline for their kind of role (verification and debugging for engineers,
 test strategy for QA), and MCP servers matched to the role from those the team turned on.

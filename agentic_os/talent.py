@@ -30,11 +30,19 @@ AREA_OVERRIDES = {"codebase-onboarding": "Engineering practice", "api-and-interf
                   "better-writing": "Writing & comms", "content-strategy": "Marketing & sales", "writing-plans": "Engineering practice",
                   "react-email": "Writing & comms", "sentry": "Quality & security", "codebase-design": "Engineering practice"}
 AREA_RULES = [
-    ("Industry", r"healthcare|hipaa|inventory|production-scheduling|logistics|investor|customer-billing"),
+    ("Industry", r"healthcare|hipaa|inventory|production-scheduling|logistics|investor|customer-billing|clinical-|pydicom"),
     ("Documents", r"^(docx|xlsx|pptx|pdf)$|documentation-and-adrs|interface-copywriting"),
     ("Media", r"film|soundtrack|imagegen|slack-gif|algorithmic-art|canvas-design"),
     ("Mobile", r"expo|react-native|swift|ios-|mobile|^eas-"),
-    ("AI & agents", r"agent|prompt|claude-api|openai|mcp-builder|skill-creator|context-engineering|hugging|ai-code-review"),
+    ("AI & agents", r"agent|prompt|claude-api|openai|mcp-builder|skill-creator|context-engineering|hugging|ai-code-review|langchain|llamaindex|chroma|"
+                    r"faiss|pinecone|qdrant|sentence-transformers|dspy|instructor|outlines|guidance|langsmith|phoenix|evaluating-|crewai|guard|"
+                    r"constitutional|vllm|llama-cpp|sglang|modal-serverless|skypilot"),
+    ("Research & writing", r"scientific|literature|citation|peer-review|research-grants|hypothesis|market-research-reports|analytical-method|"
+                           r"iso-standards|mermaid"),
+    ("Data & ML", r"statist|scikit|seaborn|dask|statsmodels|shap|networkx|geopandas|forecast|pymc|umap|vaex|simpy|pymoo|stable-baselines|"
+                  r"exploratory|experimental-design|uncertainty|optimize-for-gpu|transformers|pytorch|deepspeed|accelerate|ray-data|ml-training|mlflow|"
+                  r"weights-and-biases|tensorboard|tokenizers|distillation|model-merging|long-context|speculative|quantiz|gguf|awq|fine-tuning|peft|"
+                  r"unsloth|llama-factory|axolotl|whisper|^clip$|segment-anything|stable-diffusion|data-science|jupyter"),
     ("Marketing & sales", r"seo|market|sales|^cro$|copywriting|copy-editing|^ads$|ad-creative|pricing|^launch$|growth|referral|lead|prospect|churn|"
                           r"paywall|popup|signup|onboarding|^offers$|competitor|customer-research|analytics|attribution|conversion|influencer|^social$|"
                           r"^sms$|public-relations|link-building|directory|free-tools|^aso$|revops|ab-testing|^events$|^schema$|site-architecture|"
