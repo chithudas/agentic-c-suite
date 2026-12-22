@@ -1174,6 +1174,26 @@ a.ghost { color: var(--ink); text-decoration: none; display: inline-flex; align-
 .ho-dlg textarea { height: 60vh; resize: vertical; width: 100%; font: 12px ui-monospace, monospace; background: var(--bg2); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px }
 .ho-dlg { width: min(760px, 94vw) }
 @media (max-width: 1000px) { .mem { grid-template-columns: minmax(0, 1fr) } .mem-list { position: static; max-height: 260px } .ho { grid-template-columns: 1fr 30px 1fr; } .ho .brief, .ho > :last-child { grid-column: 1 / -1 } }
+
+/* ---------- Runs and Projects ---------- */
+.rnk, .pjk { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-top: 0 } .rnk .kpi, .pjk .kpi { padding: 12px; gap: 10px } .rnk .kpi .ic, .pjk .kpi .ic { width: 36px; height: 36px; border-radius: 10px } .rnk .kpi .ic svg, .pjk .kpi .ic svg { width: 19px; height: 19px } .rnk .kpi .v, .pjk .kpi .v { font-size: 22px } .rnk .kpi .l, .pjk .kpi .l { font-size: 12px } .rnk .kpi .s, .pjk .kpi .s { font-size: 11px }
+.rnk .kpi.sel, .pjk .kpi.sel { border-color: color-mix(in srgb, var(--c) 70%, var(--line)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent) }
+.rnc .ops-bar, .view .pjbar { margin-top: 12px }
+.otable td.pr { max-width: 360px; white-space: normal } .otable td.pr b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 600; font-size: 13px }
+.otable tr.cur td:first-child { box-shadow: inset 3px 0 0 var(--primary) }
+.rdrawer { width: min(640px, calc(100vw - 24px)) }
+.rd-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px } .rd-links button { padding: 6px 11px; font-size: 12px; border-radius: 9px }
+.rd-bars { display: flex; align-items: flex-end; gap: 3px; height: 90px; padding: 6px 0 } .rd-bars div { flex: 1; min-width: 4px; border-radius: 4px 4px 0 0; background: linear-gradient(var(--accent2), var(--primary)); transform-origin: bottom; animation: growY .5s var(--ease) both; animation-delay: calc(var(--k) * 30ms) }
+.rd-bars div.f { background: linear-gradient(var(--bad), color-mix(in srgb, var(--bad) 40%, transparent)) }
+.cmp { width: 100%; border-collapse: collapse; font-size: 13px } .cmp th, .cmp td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left } .cmp td.num, .cmp th.num { text-align: right; font-variant-numeric: tabular-nums } .cmp .better { color: var(--ok); font-weight: 700 }
+.pgrid .pcard { position: relative; overflow: hidden; cursor: pointer; animation: rise .26s var(--ease) both; animation-delay: calc(var(--k, 0) * 40ms) }
+.pcard .health { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px } .pcard .health svg { width: 44px; height: 44px; transform: rotate(-90deg) } .pcard .health circle { fill: none; stroke-width: 4 } .pcard .health .bg { stroke: var(--panel2) } .pcard .health .fg { stroke: var(--c); transition: stroke-dashoffset .8s var(--ease) }
+.pcard .health b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px }
+.pcard .h { padding-right: 52px } .pcard .pstats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 11.5px; color: var(--mute) } .pcard .pstats b { display: block; color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums }
+.pcard .pbar2 { height: 7px; border-radius: 5px; background: var(--panel2); overflow: hidden; display: flex } .pcard .pbar2 i { display: block; height: 100%; transform-origin: left; animation: growX .7s var(--ease) both }
+.pcard .pbar2 .ok { background: var(--ok) } .pcard .pbar2 .bad { background: var(--bad) } .pcard .pbar2 .wk { background: var(--accent2) } .pcard .risk { font-size: 11px; font-weight: 700 } .pcard.live { border-color: color-mix(in srgb, var(--accent2) 50%, var(--line)); box-shadow: 0 0 24px color-mix(in srgb, var(--accent2) 14%, transparent) }
+.pj-tl { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 12px } .pj-tl .tl-row { grid-template-columns: 200px 1fr; height: 30px } .pj-tl .tl-bar { top: 8px; height: 14px }
+@media (max-width: 900px) { .pcard .pstats { grid-template-columns: repeat(2, 1fr) } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important } aside, .app, .tab, .boot-bar i, .donut circle, .adrawer, .ad-ring .fg { transition: none !important } .org-loader .neon { stroke-dashoffset: 0 }
   .chart .line, .chart .l2 { stroke-dashoffset: 0 } .tk-ind, .pbar i { transition: none !important } .wf-check circle, .wf-check path { stroke-dashoffset: 0 } .wf-tl::after, .wi-ring .fg, .wi-bar i { transition: none !important } .chart .area { opacity: 1 } .cel-check circle, .cel-check path { stroke-dashoffset: 0 } .toast::after { display: none } }
 </style>
@@ -1323,7 +1343,18 @@ a.ghost { color: var(--ink); text-decoration: none; display: inline-flex; align-
       </div>
     </section>
     <section class="view" id="projectsView" role="tabpanel" hidden>
-      <div class="ops-head pg-head"><div><h2>Projects</h2><div class="hint">Each project has its own folder, runs and progress. Open one to follow it, or resume where it stopped.</div></div><span class="spacer"></span><button class="run-btn sm" id="newProject">+ New project</button></div>
+      <div class="ops-head pg-head"><div><h2>Projects</h2><div class="hint">Project portfolio: every project's progress, health and runs</div></div><span class="spacer"></span>
+        <div class="modes" role="group" aria-label="Project view"><button data-pv="grid" aria-pressed="true">▦ Grid</button><button data-pv="table" aria-pressed="false">☰ Table</button><button data-pv="timeline" aria-pressed="false">⟿ Timeline</button></div>
+        <button class="run-btn sm" id="newProject">+ New project</button></div>
+      <div class="kpis pjk" id="pjKpis"></div>
+      <div class="ops-bar">
+        <div class="search ops-q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="pjQ" type="search" placeholder="Search projects and ideas…" aria-label="Search projects"></div>
+        <select id="pjStatus" aria-label="Status"><option value="">All statuses</option><option value="active">Active</option><option value="approved">Completed</option><option value="interrupted">Interrupted or stopped</option><option value="failed">Failed</option><option value="risk">At risk</option><option value="new">Not started</option></select>
+        <select id="pjSince" aria-label="Last activity"><option value="">Any activity</option><option value="604800">Active in 7 days</option><option value="2592000">Active in 30 days</option></select>
+        <select id="pjDone" aria-label="Completion"><option value="">Any completion</option><option value="lt50">Under 50%</option><option value="50">50–90%</option><option value="90">Over 90%</option></select>
+        <select id="pjSort" aria-label="Sort"><option value="recent">Recent activity</option><option value="name">Name</option><option value="health">Health</option><option value="tasks">Most tasks</option><option value="created">Newest</option></select>
+        <button class="ghost sm" id="pjReset">Reset</button>
+      </div>
       <form class="pform" id="pform" hidden>
         <label class="label" for="pName">Project name</label>
         <input type="text" id="pName" placeholder="e.g. invoice-app" maxlength="80" required>
@@ -1489,12 +1520,22 @@ a.ghost { color: var(--ink); text-decoration: none; display: inline-flex; align-
       <div class="fs-drop" id="fsDrop" hidden><div><b>Drop to upload</b><span id="fsDropTo"></span></div></div>
       <div hidden><nav id="flist"></nav><article id="fview"></article></div>
     </section>
-    <section class="view" id="runsView" role="tabpanel" hidden>
-      <div class="ops-head pg-head"><div><h2>Runs</h2><div class="hint">Every run, checkpointed. Click one for its prompt and settings; resume, view or run it again.</div></div><span class="spacer"></span></div>
-      <div class="tasks">
-        <div class="hint"><b id="runsFor"></b> Every run is checkpointed to <code>agentic-os.db</code> beside the YAML: events, each agent's memory and finished work. Stopped, failed or interrupted runs can be resumed from their last checkpoint.</div>
-        <div id="runs"></div>
+    <section class="view rnc" id="runsView" role="tabpanel" hidden>
+      <div class="ops-head pg-head"><div><h2>Runs</h2><div class="hint">Workflow execution and recovery: every run, checkpointed as it goes</div></div><span class="spacer"></span>
+        <div class="modes" role="group" aria-label="Which runs"><button data-rs="project" aria-pressed="true">This project</button><button data-rs="all" aria-pressed="false">All runs</button></div>
+        <button class="ghost sm" id="rnCompare" disabled title="Select two runs in the table to compare them">⇄ Compare</button></div>
+      <div class="kpis rnk" id="rnKpis"></div>
+      <div class="ops-bar">
+        <div class="search ops-q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="rnQ" type="search" placeholder="Search prompts, run ids, projects…" aria-label="Search runs"></div>
+        <select id="rnStatus" aria-label="Status"><option value="">All statuses</option><option value="running">Running</option><option value="awaiting_approval">Waiting for approval</option><option value="approved">Completed</option><option value="failed">Failed</option><option value="interrupted">Interrupted</option><option value="stopped">Cancelled</option></select>
+        <button class="ghost sm" id="rnReset">Reset</button><span class="spacer"></span>
+        <div class="menu-wrap"><button class="ghost sm" id="rnColsBtn" aria-expanded="false">Columns ▾</button><div class="menu" id="rnCols" hidden></div></div>
+        <button class="ghost sm" id="rnCsv">⇩ CSV</button>
       </div>
+      <div class="hint" id="runsFor" style="margin:0 2px 8px"></div>
+      <div class="awrap ops-wrap"><table class="otable" id="rnTable"><thead></thead><tbody></tbody></table><div id="rnEmpty"></div></div>
+      <div class="ops-pager" id="rnPager"></div>
+      <div id="runs" hidden></div>
     </section>
     <section class="view mmc" id="memoryView" role="tabpanel" hidden>
       <div class="ops-head pg-head"><div><h2>Memory &amp; Handover</h2><div class="hint">What agents remember, what they handed each other, and how the run went round by round</div></div><span class="spacer"></span>
@@ -1541,6 +1582,12 @@ a.ghost { color: var(--ink); text-decoration: none; display: inline-flex; align-
 <div class="ro-banner" id="roBanner" hidden role="note">Read-only preview: you can look at everything, but nothing runs, stops, gets approved or saved here.</div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div class="atip" id="atip" role="tooltip" hidden></div>
+<div class="adrawer rdrawer" id="rdrawer" role="complementary" aria-label="Details" hidden>
+  <div class="ad-head"><div class="ad-av" id="rdAv"></div><div class="ad-who"><b id="rdTitle"></b><small id="rdSub"></small></div><span id="rdChip"></span><button class="ad-x" id="rdClose" aria-label="Close">×</button></div>
+  <div class="ad-tabs" role="tablist" id="rdTabs"></div>
+  <div class="ad-body" id="rdBody"></div>
+  <div class="ad-foot fd-foot" id="rdFoot"></div>
+</div>
 <div class="adrawer fdrawer" id="fdrawer" role="complementary" aria-label="File preview" hidden>
   <div class="ad-head"><div class="ad-av fi3" id="fdIc"></div><div class="ad-who"><b id="fdName"></b><small id="fdPath"></small></div><button class="ad-x" id="fdClose" aria-label="Close">×</button></div>
   <div class="ad-tabs" role="tablist" id="fdTabs"><button role="tab" data-t="preview">Preview</button><button role="tab" data-t="details">Details</button><button role="tab" data-t="history">History</button></div>
@@ -1681,7 +1728,8 @@ function showTab(id, force) {
   if (id === "agentsView") { $("opsMetrics").dataset.built = ""; renderAgents(); }
   if (id === "workflowView") { wfIntro = true; $("wfKpis").dataset.built = ""; renderWorkflow(); refreshMcpStatus(); requestAnimationFrame(() => $("wzFit").click()); }  // the whole map in view
   if (id === "settingsView") loadSettings();
-  if (id === "projectsView") refreshProjects();
+  if (id === "projectsView") { $("pjKpis").dataset.built = ""; refreshProjects(); }
+  if (id === "runsView") { $("rnKpis").dataset.built = ""; renderRuns(rnActive); }
   if (id === "activity") { acIntro = true; acSeen = null; acSig = ""; $("acKpis").dataset.built = ""; renderActivity(); }
   if (id === "memoryView") { $("mmKpis").dataset.built = ""; mmListFor = ""; renderMemory(); }
   if (id === "filesView") { fsIntro = true; fsSeen = null; $("fsKpis").dataset.built = ""; renderFilesNow(); loadFiles(); }
@@ -4014,31 +4062,111 @@ async function refreshProjects() {
 }
 const ago = t => { const m = Math.round((Date.now() / 1000 - t) / 60);
   return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
-function renderProjects(active) {
-  const box = $("projects"); box.replaceChildren(); $("tProjects").textContent = projectsList.length;
-  if (!projectsList.length) { box.append(el("div", "empty", "<div class='big'>No projects yet</div>Press + New project, or just Run.")); return; }
-  for (const p of projectsList) {
-    const L = p.latest, card = el("div", "pcard" + (p.name === projectName() ? " current" : ""));
-    const h = el("div", "h"); h.append(el("b", "", esc(p.name || "(no project folder)")));
-    h.append(L ? chip({ s: L.status, label: STATUS_LABELS[L.status] || L.status }) : chip({ s: "queued", label: "not started" }));
-    card.append(h, el("div", "idea", esc(p.topic || "")));
-    if (L && L.total) {
-      const bar = el("div", "pbar"), pct = n => `${(100 * n / L.total).toFixed(1)}%`;
-      [["ok", L.done], ["bad", L.failed], ["wk", L.working]].forEach(([c, n]) => { const i = el("i", c); i.style.width = pct(n); bar.append(i); });
-      card.append(bar, el("div", "meta", esc(`${L.done}/${L.total} tasks done` + (L.failed ? ` · ${L.failed} failed` : "") + (L.working ? ` · ${L.working} working` : "") + (L.stopped ? ` · ${L.stopped} stopped` : ""))));
-    }
-    card.append(el("div", "meta", esc(`${p.runs} run${p.runs === 1 ? "" : "s"} · ${p.files} files · ${ago(p.updated)}`)));
-    const acts = el("div", "acts"), open = el("button", "ghost", "Open");
-    open.onclick = () => openProject(p); acts.append(open);
-    if (L && ["stopped", "failed", "interrupted"].includes(L.status)) {
-      const res = el("button", "run-btn", "Resume"); res.disabled = !!active;
-      res.title = active ? "Another run is active" : "Continue from the last checkpoint";
-      res.onclick = async () => { $("project").value = p.name; await resume(L.id); refreshProjects(); }; acts.append(res);
-    }
-    if (L && L.id === active) { const st = el("button", "ghost stop-btn", "Stop"); st.onclick = () => stopRun(L.id); acts.append(st); }
-    card.append(acts); box.append(card);
-  }
+// ---------- Projects: portfolio ----------
+let pjView = localStorage.getItem("pjView") || "grid", pjActive = null;
+function pjInfo(p) {
+  const L = p.latest || {}, total = L.total || 0, done = L.done || 0, failed = L.failed || 0, fin = done + failed;
+  const st = !p.latest ? "new" : ["running", "awaiting_approval"].includes(L.status) ? "active" : L.status === "approved" ? "approved" : L.status === "failed" ? "failed" : "interrupted";
+  const succ = fin ? done / fin : 1, stale = (Date.now() / 1000 - p.updated) / 86400;
+  // health: how its tasks went, less for a failed or cut-short latest run and for a long quiet spell (shown in the card's tooltip)
+  const health = !p.latest ? null : Math.max(0, Math.round(100 * succ - (st === "failed" ? 25 : st === "interrupted" ? 10 : 0) - (st !== "approved" && stale > 7 ? 10 : 0)));
+  const risk = health == null ? "–" : st === "failed" || health < 70 ? "High" : health < 90 || st === "interrupted" ? "Medium" : "Low";
+  return { L, total, done, failed, st, health, risk, pct: total ? done / total : 0, working: L.working || 0 };
 }
+const PJ_ST = { new: ["Not started", "queued"], active: ["Active", "working"], approved: ["Completed", "done"], failed: ["Failed", "failed"], interrupted: ["Interrupted", "stopped"] };
+function renderProjects(active) {
+  pjActive = active; const box = $("projects"); $("tProjects").textContent = projectsList.length;
+  const all = projectsList.map(p => ({ p, ...pjInfo(p) }));
+  const tot = all.reduce((a, x) => a + x.total, 0), dn = all.reduce((a, x) => a + x.done, 0);
+  const cards = [["", "Total projects", all.length, "var(--primary)", '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'], ["active", "Active", all.filter(x => x.st === "active").length, "var(--accent2)", '<path d="M7 4l12 8-12 8z"/>'],
+    ["approved", "Completed", all.filter(x => x.st === "approved").length, "var(--ok)", '<path d="M5 12l5 5 9-10"/>'], ["interrupted", "Interrupted", all.filter(x => x.st === "interrupted").length, "var(--warn)", '<path d="M8 5v14M16 5v14"/>'],
+    ["failed", "Failed", all.filter(x => x.st === "failed").length, "var(--bad)", '<path d="M6 6l12 12M18 6L6 18"/>'], ["risk", "At risk", all.filter(x => x.risk === "High").length, "var(--bad)", '<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17h.01"/>'],
+    ["", "Total tasks", tot, "var(--accent)", '<path d="M10 6h10M10 12h10M10 18h10M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17"/>'], ["", "Completion", tot ? Math.round(100 * dn / tot) : 0, "var(--ok)", '<path d="M4 18l5-6 4 3 7-9"/>', v => tot ? v + "%" : "–"]];
+  const kb = $("pjKpis");
+  if (kb.dataset.built !== "1") { kb.replaceChildren(...cards.map(([f, l, , c, ic], i) => { const d = el(f ? "button" : "div", "kpi"); d.style.setProperty("--c", c); d.style.setProperty("--i", i); d.innerHTML = `<div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></div><div><div class="v">0</div><div class="l">${l}</div><div class="s"></div></div>`; if (f) d.onclick = () => { $("pjStatus").value = $("pjStatus").value === f ? "" : f; renderProjects(pjActive); }; return d; })); kb.dataset.built = "1"; }
+  cards.forEach(([f, , v, , , fmt], i) => { const d = kb.children[i]; countTo(d.querySelector(".v"), "pj" + i, v, fmt || String); d.classList.toggle("sel", !!f && $("pjStatus").value === f); });
+  document.querySelectorAll("[data-pv]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.pv === pjView)));
+  const qq = $("pjQ").value.trim().toLowerCase(), fs = $("pjStatus").value, since = +$("pjSince").value, fd = $("pjDone").value, so = $("pjSort").value, now = Date.now() / 1000;
+  const list = all.filter(x => (!qq || (x.p.name + " " + (x.p.topic || "")).toLowerCase().includes(qq)) && (!fs || (fs === "risk" ? x.risk === "High" : x.st === fs)) && (!since || now - x.p.updated <= since) &&
+    (!fd || (fd === "lt50" ? x.pct < .5 : fd === "50" ? x.pct >= .5 && x.pct <= .9 : x.pct > .9)));
+  list.sort((a, b) => so === "name" ? a.p.name.localeCompare(b.p.name) : so === "health" ? (b.health ?? -1) - (a.health ?? -1) : so === "tasks" ? b.total - a.total : so === "created" ? (b.p.created || 0) - (a.p.created || 0) : b.p.updated - a.p.updated);
+  box.className = pjView === "grid" ? "pgrid" : ""; box.replaceChildren();
+  if (!all.length) { box.append(el("div", "ops-state", "<b>No projects yet</b>Press + New project, or just Run.")); return; }
+  if (!list.length) { box.append(el("div", "ops-state", "<b>No projects match</b>")); return; }
+  if (pjView === "table") {
+    const w = el("div", "awrap ops-wrap"), t = el("table", "otable"); t.innerHTML = `<thead><tr><th>Project</th><th>Status</th><th>Progress</th><th class="num">Tasks</th><th class="num">Failed</th><th class="num">Runs</th><th class="num">Files</th><th class="num">Health</th><th>Risk</th><th class="num">Last activity</th></tr></thead>`;
+    const tb = el("tbody"); list.forEach(x => { const tr = el("tr", x.p.name === projectName() ? "cur" : ""); tr.tabIndex = 0;
+      tr.innerHTML = `<td class="pr"><b>${esc(x.p.name)}</b><div class="sub">${esc((x.p.topic || "").slice(0, 90))}</div></td><td></td><td><div class="pbar"><i style="width:${Math.round(x.pct * 100)}%"></i></div><div class="ptxt">${Math.round(x.pct * 100)}%</div></td>
+        <td class="num">${x.done}/${x.total}</td><td class="num">${x.failed}</td><td class="num">${x.p.runs}</td><td class="num">${x.p.files}</td><td class="num">${x.health ?? "–"}</td><td>${esc(x.risk)}</td><td class="num">${esc(ago(x.p.updated))}</td>`;
+      tr.children[1].append(chip({ s: PJ_ST[x.st][1], label: PJ_ST[x.st][0].toLowerCase(), n: 0 })); tr.onclick = () => openProjDrawer(x.p.name); tb.append(tr); });
+    t.append(tb); w.append(t); box.append(w); return;
+  }
+  if (pjView === "timeline") {
+    const t0 = Math.min(...list.map(x => x.p.created || x.p.updated)), t1 = Math.max(...list.map(x => x.p.updated), now), span = Math.max(1, t1 - t0), X = v => `${(100 * (v - t0) / span).toFixed(2)}%`;
+    const w = el("div", "pj-tl"), ax = el("div", "tl-axis"); ax.style.paddingLeft = "210px"; [0, .5, 1].forEach(f => ax.append(el("span", "", esc(new Date((t0 + span * f) * 1000).toLocaleDateString([], { month: "short", day: "numeric" }))))); w.append(ax);
+    list.forEach((x, k) => { const r = el("div", "tl-row"); r.innerHTML = `<div class="tl-lbl"><b>${esc(x.p.name)}</b> <small>${esc(PJ_ST[x.st][0])}</small></div><div class="tl-track"></div>`;
+      const bar = el("div", `tl-bar ${x.st === "active" ? "run" : x.st === "approved" ? "done" : x.st === "failed" ? "failed" : ""}`); bar.style.cssText = `left:${X(x.p.created || x.p.updated)};width:calc(${X(x.p.updated)} - ${X(x.p.created || x.p.updated)});--c:${{ active: "var(--accent2)", approved: "var(--ok)", failed: "var(--bad)", interrupted: "var(--warn)", new: "var(--faint)" }[x.st]};--k:${k};animation:growX .6s var(--ease) both`;
+      bar.title = `${new Date((x.p.created || x.p.updated) * 1000).toLocaleString()} → ${new Date(x.p.updated * 1000).toLocaleString()}`; r.lastChild.append(bar); r.onclick = () => openProjDrawer(x.p.name); w.append(r); });
+    box.append(w); return;
+  }
+  list.forEach((x, k) => {
+    const card = el("div", "pcard" + (x.p.name === projectName() ? " current" : "") + (x.st === "active" ? " live" : "")); card.style.setProperty("--k", Math.min(k, 20)); card.tabIndex = 0;
+    const C = 2 * Math.PI * 18, hc = x.health == null ? "var(--faint)" : x.health >= 90 ? "var(--ok)" : x.health >= 70 ? "var(--warn)" : "var(--bad)";
+    card.innerHTML = `<div class="health" style="--c:${hc}" title="Health ${x.health ?? "–"}: success rate of finished tasks, less 25 for a failed latest run or 10 for a cut-short one, less 10 after a week without activity"><svg viewBox="0 0 44 44"><circle class="bg" cx="22" cy="22" r="18"/><circle class="fg" cx="22" cy="22" r="18" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - (x.health ?? 0) / 100)).toFixed(1)}"/></svg><b>${x.health ?? "–"}</b></div>
+      <div class="h"><b>${esc(x.p.name || "(no project folder)")}</b></div><div class="idea">${esc(x.p.topic || "")}</div>
+      <div class="pbar2"><i class="ok" style="width:${x.total ? 100 * x.done / x.total : 0}%"></i><i class="bad" style="width:${x.total ? 100 * x.failed / x.total : 0}%"></i><i class="wk" style="width:${x.total ? 100 * x.working / x.total : 0}%"></i></div>
+      <div class="pstats"><div><b>${Math.round(x.pct * 100)}%</b>complete</div><div><b>${x.done}/${x.total}</b>tasks</div><div><b>${x.failed}</b>failed</div><div><b>${x.working}</b>agents active</div><div><b>${x.p.runs}</b>runs</div><div><b>${x.p.files}</b>files</div><div><b class="risk" style="color:${x.risk === "High" ? "var(--bad)" : x.risk === "Medium" ? "var(--warn)" : "var(--ok)"}">${esc(x.risk)}</b>risk</div><div><b>you</b>owner</div></div>
+      <div class="meta">Last activity ${esc(ago(x.p.updated))}</div>`;
+    card.querySelector(".h").append(chip({ s: PJ_ST[x.st][1], label: PJ_ST[x.st][0].toLowerCase(), n: 0 }));
+    const acts = el("div", "acts"), open = el("button", "ghost", "Open"); open.onclick = e => { e.stopPropagation(); openProject(x.p); }; acts.append(open);
+    if (x.p.latest && ["stopped", "failed", "interrupted"].includes(x.L.status)) { const res = el("button", "run-btn", "Resume"); res.disabled = !!active; res.title = active ? "Another run is active" : "Continue from the last checkpoint"; res.onclick = async e => { e.stopPropagation(); $("project").value = x.p.name; await resume(x.L.id); refreshProjects(); }; acts.append(res); }
+    card.append(acts); card.onclick = () => openProjDrawer(x.p.name); card.onkeydown = e => { if (e.key === "Enter") openProjDrawer(x.p.name); }; box.append(card);
+  });
+}
+const PROJ_TABS = [["overview", "Overview"], ["runs", "Runs"], ["agents", "Agents"], ["files", "Files"]];
+async function openProjDrawer(name) {
+  openDrawerShell("project", name, PROJ_TABS); renderProjDrawer();
+  const p = projectsList.find(x => x.name === name);
+  if (p && p.latest && !rnStats[p.latest.id]) { try { rnStats[p.latest.id] = await (await fetch(`/runstats?run=${encodeURIComponent(p.latest.id)}`)).json(); } catch {} }
+  if (!pjRuns[name]) { try { pjRuns[name] = (await (await fetch(`/runs?project=${encodeURIComponent(name)}`)).json()).runs; } catch { pjRuns[name] = []; } }
+  if (rdId === name) renderProjDrawer();
+}
+let pjRuns = {};
+function renderProjDrawer() {
+  const p = projectsList.find(x => x.name === rdId); if (!p) return;
+  const x = pjInfo(p), st = p.latest ? rnStats[p.latest.id] : null;
+  document.querySelectorAll("#rdTabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.t === rdTab)));
+  $("rdAv").style.setProperty("--c", "var(--accent)"); $("rdAv").textContent = initials(p.name.replace(/-/g, " ")); $("rdTitle").textContent = p.name; $("rdSub").textContent = (p.topic || "").slice(0, 90);
+  $("rdChip").replaceChildren(chip({ s: PJ_ST[x.st][1], label: PJ_ST[x.st][0].toLowerCase(), n: 0 }));
+  const out = el("div");
+  if (rdTab === "overview") {
+    out.innerHTML = `<dl class="ad-kv"><dt>Status</dt><dd>${esc(PJ_ST[x.st][0])}</dd><dt>Health</dt><dd>${x.health ?? "–"} · ${esc(x.risk)} delivery risk</dd><dt>Progress</dt><dd>${x.done} of ${x.total} tasks done (${Math.round(x.pct * 100)}%), ${x.failed} failed</dd>
+      <dt>Runs</dt><dd>${p.runs}</dd><dt>Files</dt><dd>${p.files}</dd><dt>Created</dt><dd>${p.created ? esc(new Date(p.created * 1000).toLocaleString()) : "–"}</dd><dt>Last activity</dt><dd>${esc(new Date(p.updated * 1000).toLocaleString())}</dd>
+      <dt>Tokens (latest run)</dt><dd>${st ? fmtTok(st.tokens) : "…"}</dd><dt>Owner</dt><dd>You</dd></dl>`;
+    const id = el("div", "ad-sec"); id.append(el("h4", "", "Idea")); const t = el("div", "ad-cur"); t.style.whiteSpace = "pre-wrap"; t.textContent = p.topic || "(none)"; id.append(t); out.append(id);
+    if (st) { const days = Object.entries(st.days).sort(), mx = Math.max(1, ...days.map(([, v]) => v.done + v.failed)); const bars = el("div", "rd-bars"); days.forEach(([d, v], k) => { const b = el("div", v.failed > v.done ? "f" : ""); b.style.height = `${Math.max(4, 100 * (v.done + v.failed) / mx)}%`; b.style.setProperty("--k", k); b.title = `${d}: ${v.done} done, ${v.failed} failed`; bars.append(b); }); out.append(el("div", "ad-sec", "<h4>Tasks finished per day (latest run)</h4>"), bars); }
+    out.append(el("div", "hint", "Budgets and milestones aren't part of a project's data, so they aren't shown."));
+  } else if (rdTab === "runs") {
+    const l = el("div", "ad-list"); (pjRuns[p.name] || []).forEach(r => { const it = el("div", "ad-li click"); it.style.setProperty("--c", "var(--primary)"); it.innerHTML = `<i></i><div class="tx"><div>${esc((r.options?.topic || "").slice(0, 80))}</div><small>${esc(r.id)} · ${esc((RN_STATUS[r.status] || [r.status])[0])} · ${esc(new Date(r.created * 1000).toLocaleString())} · ${r.tasks} tasks</small></div>`; it.onclick = () => openRun(r.id); l.append(it); });
+    if (!pjRuns[p.name]) l.append(el("div", "hint", "Loading…")); else if (!pjRuns[p.name].length) l.append(el("div", "hint", "No runs yet.")); out.append(l);
+  } else if (rdTab === "agents") {
+    if (!st) out.append(el("div", "hint", p.latest ? "Counting…" : "No runs yet."));
+    else { const t = el("table", "cmp"); t.innerHTML = `<tr><th>Agent</th><th class="num">Tasks</th><th class="num">Done</th><th class="num">Failed</th><th class="num">Busy</th></tr>` + Object.entries(st.agents).sort((a, b) => b[1].tasks - a[1].tasks).slice(0, 40).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${v.tasks}</td><td class="num">${v.done}</td><td class="num">${v.failed}</td><td class="num">${dur(v.busy * 1000)}</td></tr>`).join(""); out.append(el("div", "hint", "Workload in the latest run."), t); }
+  } else {
+    out.append(el("div", "ad-sec", `<h4>Files</h4><div>${p.files} files in the project folder</div>`));
+    const l = el("div", "rd-links"); const a1 = el("button", "ghost", "Open in the File System"); a1.onclick = async () => { closeRd(); await openProject(p); showTab("filesView", true); }; const a2 = el("button", "ghost", "⇩ Export project (ZIP)"); a2.onclick = () => location.href = `/zip?project=${encodeURIComponent(p.name)}`; l.append(a1, a2); out.append(l);
+  }
+  $("rdBody").replaceChildren(out);
+  const fb = [], mk = (t, cls, f, title) => { const b = el("button", cls, t); b.onclick = f; if (title) b.title = title; fb.push(b); };
+  mk("Open project", "run-btn", () => { closeRd(); openProject(p); });
+  if (p.latest && ["stopped", "failed", "interrupted"].includes(p.latest.status)) mk("▶ Resume", "ghost", async () => { closeRd(); $("project").value = p.name; await resume(p.latest.id); refreshProjects(); }, pjActive ? "Another run is active" : "Continue from the last checkpoint");
+  if (p.latest) mk("Run again", "ghost", () => { const r = (pjRuns[p.name] || []).find(z => z.id === p.latest.id) || { options: { topic: p.topic, project: p.name } }; closeRd(); rerun(r); });
+  mk("⇩ Export", "ghost", () => location.href = `/zip?project=${encodeURIComponent(p.name)}`);
+  $("rdFoot").replaceChildren(...fb);
+}
+document.querySelectorAll("[data-pv]").forEach(b => b.onclick = () => { pjView = b.dataset.pv; localStorage.setItem("pjView", pjView); renderProjects(pjActive); });
+["pjQ", "pjStatus", "pjSince", "pjDone", "pjSort"].forEach(i => $(i).addEventListener(i === "pjQ" ? "input" : "change", () => renderProjects(pjActive)));
+$("pjReset").onclick = () => { ["pjQ", "pjStatus", "pjSince", "pjDone"].forEach(i => $(i).value = ""); $("pjSort").value = "recent"; renderProjects(pjActive); };
 async function openProject(p) {
   $("project").value = p.name; if (p.topic) $("topic").value = p.topic;
   await refreshRuns(); loadFiles();
@@ -4058,64 +4186,157 @@ $("pform").onsubmit = async e => {
   $("pform").hidden = true; $("pName").value = ""; $("pIdea").value = "";
   await refreshProjects(); openProject(projectsList.find(p => p.name === name));
 };
-function renderRuns(active) {
-  const box = $("runs"), fe = document.activeElement, keep = fe && fe.classList.contains("pedit") ? { id: fe.closest(".rrow")?.dataset.run, a: fe.selectionStart, b: fe.selectionEnd } : null;
-  box.replaceChildren(); $("tRuns").textContent = runsList.length;
-  if (!runsList.length) { box.append(el("div", "empty", "<div class='big'>No runs yet</div>Press Run to start one.")); return; }
-  const labels = STATUS_LABELS;
-  for (const run of runsList) {
-    const row = el("div", "rrow" + (run.id === currentRun ? " current" : "") + (runOpen.has(run.id) ? " open" : "")); row.dataset.run = run.id;
-    const o = run.options || {};
-    const scope = [o.lite ? "Lite" : "Full", o.only_departments ? `${o.only_departments.length} depts` : "", o.model_mode || "",
-                   o.attachments?.length ? `${o.attachments.length} file${o.attachments.length > 1 ? "s" : ""} attached` : ""].filter(Boolean).join(" · ");
-    row.innerHTML = `<span class="car" aria-hidden="true">▶</span><div class="when">${esc(new Date(run.created * 1000).toLocaleString())}</div>
-      <div class="what"><div class="n">${esc(o.topic || CFG.topic || "(topic from YAML)")}</div>
-      <div class="r">${esc(o.project || "")}${scope ? " · " + esc(scope) : ""} · ${run.tasks} tasks${run.error ? " · " + esc(run.error.slice(0, 80)) : ""}</div></div>`;
-    row.append(chip({ s: run.status, label: labels[run.status] || run.status }));
-    row.tabIndex = 0; row.setAttribute("aria-expanded", String(runOpen.has(run.id))); row.title = "Show the prompt and settings";
-    row.onclick = e => { if (e.target.closest("button, .rdet")) return; runOpen.has(run.id) ? runOpen.delete(run.id) : runOpen.add(run.id); renderRuns(active); };
-    row.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target === row) { e.preventDefault(); row.click(); } };
-    const acts = el("div", "acts");
-    const view = el("button", "ghost", run.id === currentRun ? "Viewing" : "View");
-    view.onclick = () => attach(run.id);
-    acts.append(view);
-    if (["stopped", "failed", "interrupted"].includes(run.status)) {
-      const res = el("button", "run-btn", "Resume"); res.style.padding = "6px 14px";
-      res.disabled = !!active; res.title = active ? "Another run is active" : "Continue from the last checkpoint";
-      res.onclick = () => resume(run.id); acts.append(res);
-    }
-    if (run.id === active) { const st = el("button", "ghost stop-btn", "Stop"); st.onclick = () => stopRun(run.id); acts.append(st); }
-    const again = el("button", "ghost", "Run again"); again.title = "Load this run's prompt and settings into Create AI Workforce, to check and run";
-    again.onclick = () => rerun(run); acts.append(again);
-    row.append(acts);
-    if (runOpen.has(run.id)) {
-      const det = el("div", "rdet"), files = (o.attachments || []).map(f => String(f).split("/").pop());
-      det.innerHTML = `<div><h4>Prompt <span class="hint" style="text-transform:none;letter-spacing:0;font-weight:400">· edit it here to run it again changed; this run keeps its own</span></h4><textarea class="prompt pedit" aria-label="Prompt for a new run" spellcheck="true"></textarea></div>
-        <div><h4>Settings</h4><dl><dt>Project</dt><dd>${esc(o.project || "–")}</dd><dt>Team size</dt><dd>${o.lite ? "Lite · heads only" : "Full team"}</dd>
-          <dt>Departments</dt><dd>${esc(o.only_departments ? o.only_departments.join(", ") : "all")}</dd><dt>Models</dt><dd>${esc(o.model_mode || "team default")}</dd>
-          <dt>Files</dt><dd>${files.length ? esc(files.join(", ")) : "none"}</dd><dt>Run id</dt><dd>${esc(run.id)}</dd>
-          <dt>Started</dt><dd>${esc(new Date(run.created * 1000).toLocaleString())}</dd><dt>Last change</dt><dd>${esc(new Date(run.updated * 1000).toLocaleString())}</dd>
-          ${run.error ? `<dt>Error</dt><dd style="color:var(--bad)">${esc(run.error)}</dd>` : ""}</dl></div>`;
-      const ta = det.querySelector(".pedit"), orig = o.topic || CFG.topic || ""; ta.value = runDraft.get(run.id) ?? orig;
-      const fit = () => { ta.style.height = "auto"; ta.style.height = Math.min(360, ta.scrollHeight + 4) + "px"; };
-      const acts2 = el("div", "pacts"), cp = el("button", "ghost copy", "Copy"), rs = el("button", "ghost copy", "Reset"), ld = el("button", "ghost copy", "Load into Create AI Workforce"), go = el("button", "run-btn copy", "Start run with this prompt");
-      const sync = () => { const changed = ta.value !== orig; rs.hidden = !changed; ta.classList.toggle("changed", changed); go.disabled = runActive || !ta.value.trim(); go.title = runActive ? "Another run is active: stop it first" : "Starts a new run now with this prompt and this run's settings"; };
-      ta.oninput = () => { runDraft.set(run.id, ta.value); sync(); fit(); };
-      cp.onclick = async () => { try { await navigator.clipboard.writeText(ta.value); cp.textContent = "Copied ✓"; } catch { cp.textContent = "Couldn't copy"; } setTimeout(() => cp.textContent = "Copy", 1600); };
-      rs.onclick = () => { ta.value = orig; runDraft.delete(run.id); sync(); fit(); };
-      ld.onclick = () => rerun(run, ta.value);
-      go.onclick = () => { if (go.disabled) return; rerun(run, ta.value, true); };
-      acts2.append(cp, rs, ld, go); det.firstElementChild.append(acts2); sync(); requestAnimationFrame(fit);
-      const crs = run.id === currentRun ? decisions.filter(d => !d.approved && d.feedback) : [];  // your later prompts: change requests, known for the open run
-      if (crs.length) { const h = el("h4", "", `Your change requests (${crs.length})`); h.style.marginTop = "14px"; det.firstElementChild.append(h);
-        crs.forEach((d, i) => { const c = el("div", "prompt"); c.style.marginBottom = "8px"; c.style.maxHeight = "180px";
-          c.textContent = `#${i + 1} · ${new Date(d.t).toLocaleString()}\n\n${d.feedback}`; det.firstElementChild.append(c); }); }
-      else if (run.id !== currentRun) det.firstElementChild.append(el("div", "hint", "View this run to also see the change requests you sent it."));
-      row.append(det);
-    }
-    box.append(row);
+// ---------- Runs: execution and recovery ----------
+let rnScope = "project", rnSort = { key: "created", dir: -1 }, rnPage = 0, rnSel = new Set(), rnStats = {}, rnActive = null, rnAll = null;
+let rnHide = new Set(JSON.parse(localStorage.getItem("rnHide") || "null") || ["end"]);
+const RN_STATUS = { running: ["Running", "working"], awaiting_approval: ["Waiting for approval", "approval"], approved: ["Completed", "done"], failed: ["Failed", "failed"], interrupted: ["Interrupted", "stopped"], stopped: ["Cancelled", "stopped"] };
+const rnChip = st => chip({ s: (RN_STATUS[st] || [st, "queued"])[1], label: (RN_STATUS[st] || [st])[0].toLowerCase(), n: 0 });
+const RN_COLS = [["id", "Run"], ["project", "Project"], ["prompt", "Prompt"], ["created", "Started", 1], ["end", "Last change", 1], ["dur", "Duration", 1], ["agents", "Agents", 1], ["tasks", "Tasks", 1], ["model", "Models"], ["tokens", "Tokens", 1], ["status", "Status"]];
+const rnList = () => rnScope === "all" && rnAll ? rnAll : runsList;
+async function rnFetchStats(list) {  // per-run totals, a few at a time; the server caches them
+  const need = list.filter(r => !rnStats[r.id] || (["running", "awaiting_approval"].includes(r.status) && Date.now() - rnStats[r.id]._at > 15000)).slice(0, 60);
+  for (let i = 0; i < need.length; i += 4) {
+    await Promise.all(need.slice(i, i + 4).map(async r => { try { const x = await (await fetch(`/runstats?run=${encodeURIComponent(r.id)}`)).json(); x._at = Date.now(); rnStats[r.id] = x; } catch {} }));
+    if (!$("runsView").hidden) renderRunsTable();
   }
-  if (keep) { const t = box.querySelector(`.rrow[data-run="${CSS.escape(keep.id || "")}"] .pedit`); if (t) { t.focus(); t.setSelectionRange(keep.a, keep.b); } }  // a redraw mid-edit keeps your cursor
+}
+function renderRuns(active) {
+  rnActive = active; $("tRuns").textContent = runsList.length;
+  if ($("runsView").hidden) return;
+  renderRunsTable(); rnFetchStats(rnList());
+}
+function rnRows() {
+  return rnList().map(r => { const st = rnStats[r.id], o = r.options || {};
+    return { r, id: r.id, project: o.project || "—", prompt: o.topic || CFG.topic || "", created: r.created, end: r.updated, dur: (r.updated - r.created), agents: st ? Object.keys(st.agents).length : null,
+      tasks: st ? st.tasks : r.tasks, model: st ? Object.keys(st.models).map(short).join(", ") : (o.model_mode || ""), tokens: st ? st.tokens : null, status: r.status }; });
+}
+function renderRunsTable() {
+  document.querySelectorAll("[data-rs]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.rs === rnScope)));
+  const all = rnRows(), fin = all.filter(x => ["approved", "failed"].includes(x.status)), ok = all.filter(x => x.status === "approved").length;
+  const known = all.filter(x => x.tokens != null), avgDur = fin.length ? fin.reduce((a, x) => a + x.dur, 0) / fin.length : 0;
+  const cards = [["", "Total runs", all.length, "var(--primary)", '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', ""], ["approved", "Completed", ok, "var(--ok)", '<path d="M5 12l5 5 9-10"/>', "approved by you"],
+    ["failed", "Failed", all.filter(x => x.status === "failed").length, "var(--bad)", '<path d="M6 6l12 12M18 6L6 18"/>', ""], ["interrupted", "Interrupted", all.filter(x => x.status === "interrupted" || x.status === "stopped").length, "var(--warn)", '<path d="M8 5v14M16 5v14"/>', "resumable"],
+    ["running", "Executing now", all.filter(x => x.status === "running" || x.status === "awaiting_approval").length, "var(--accent2)", '<path d="M7 4l12 8-12 8z"/>', ""], ["", "Success rate", fin.length ? Math.round(100 * ok / fin.length) : 0, "var(--ok)", '<path d="M4 18l5-6 4 3 7-9"/>', fin.length ? `of ${fin.length} finished` : "none finished", v => fin.length ? v + "%" : "–"],
+    ["", "Avg duration", Math.round(avgDur), "var(--accent)", '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>', "finished runs", v => v ? fmtDHMS(v) : "–"], ["", "Tasks executed", all.reduce((a, x) => a + (x.tasks || 0), 0), "var(--primary)", '<path d="M10 6h10M10 12h10M10 18h10M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17"/>', ""],
+    ["", "Tokens", known.reduce((a, x) => a + x.tokens, 0), "var(--warn)", '<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9 10h6M9 14h6"/>', known.length < all.length ? `${known.length} of ${all.length} runs counted…` : "all runs", fmtTok]];
+  const kb = $("rnKpis");
+  if (kb.dataset.built !== "1") { kb.replaceChildren(...cards.map(([f, l, , c, ic], i) => { const d = el(f ? "button" : "div", "kpi"); d.style.setProperty("--c", c); d.style.setProperty("--i", i); d.innerHTML = `<div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></div><div><div class="v">0</div><div class="l">${l}</div><div class="s"></div></div>`; if (f) d.onclick = () => { $("rnStatus").value = $("rnStatus").value === f ? "" : f; rnPage = 0; renderRunsTable(); }; return d; })); kb.dataset.built = "1"; }
+  cards.forEach(([f, , v, , , sub, fmt], i) => { const d = kb.children[i]; countTo(d.querySelector(".v"), "rn" + i, v, fmt || String); d.querySelector(".s").textContent = sub; d.classList.toggle("sel", !!f && $("rnStatus").value === f); d.classList.toggle("hot", i === 4 && v > 0); });
+  $("runsFor").textContent = rnScope === "project" && CFG.has_workspace ? `Runs of ${projectName()}. Every run is checkpointed to agentic-os.db: stopped, failed or interrupted runs resume from their last checkpoint.` : "All runs. Every run is checkpointed to agentic-os.db.";
+  const qq = $("rnQ").value.trim().toLowerCase(), fs = $("rnStatus").value;
+  const rows = all.filter(x => (!fs || x.status === fs || (fs === "running" && x.status === "awaiting_approval" && false)) && (!qq || (x.prompt + " " + x.id + " " + x.project).toLowerCase().includes(qq)));
+  const k = rnSort.key, val = x => k === "status" ? x.status : (x[k] ?? -1);
+  rows.sort((a, b) => { const p = val(a), q2 = val(b); return (p > q2 ? 1 : p < q2 ? -1 : 0) * rnSort.dir; });
+  const PER = 25, pages = Math.max(1, Math.ceil(rows.length / PER)); rnPage = Math.min(rnPage, pages - 1);
+  const cols = RN_COLS.filter(c => !rnHide.has(c[0])), tb = $("rnTable");
+  const hr = el("tr"); hr.append(el("th", "chk")); cols.forEach(([kk, l, num]) => { const th = el("th", num ? "num" : "", esc(l) + (k === kk ? (rnSort.dir < 0 ? " ↓" : " ↑") : "")); th.onclick = () => { rnSort = { key: kk, dir: rnSort.key === kk ? -rnSort.dir : (num ? -1 : 1) }; renderRunsTable(); }; hr.append(th); });
+  tb.tHead.replaceChildren(hr);
+  tb.tBodies[0].replaceChildren(...rows.slice(rnPage * PER, (rnPage + 1) * PER).map(x => { const tr = el("tr", (x.id === currentRun ? "cur " : "") + (x.status === "running" ? "running" : "")); tr.tabIndex = 0;
+    const td0 = el("td", "chk"), c = el("input"); c.type = "checkbox"; c.checked = rnSel.has(x.id); c.setAttribute("aria-label", `Select run ${x.id}`);
+    c.onclick = e => { e.stopPropagation(); c.checked ? rnSel.add(x.id) : rnSel.delete(x.id); if (rnSel.size > 2) rnSel.delete([...rnSel][0]); renderRunsTable(); }; td0.append(c); tr.append(td0);
+    const cell = { id: `<code>${esc(x.id)}</code>${x.id === currentRun ? '<div class="sub">open now</div>' : ""}`, project: esc(x.project), prompt: `<b title="${esc(x.prompt)}">${esc(x.prompt || "(the team file's topic)")}</b>`,
+      created: `${clock(x.created * 1000)}<div class="sub">${new Date(x.created * 1000).toLocaleDateString([], { month: "short", day: "numeric" })}</div>`, end: esc(ago(x.end)), dur: fmtDHMS(x.dur),
+      agents: x.agents ?? "…", tasks: x.tasks ?? "–", model: `<span class="sub">${esc(x.model || "–")}</span>`, tokens: x.tokens == null ? "…" : fmtTok(x.tokens), status: "" };
+    cols.forEach(([kk, , num]) => { const td = el("td", (num ? "num" : "") + (kk === "prompt" ? " pr" : ""), cell[kk]); if (kk === "status") td.append(rnChip(x.status)); tr.append(td); });
+    tr.onclick = () => openRun(x.id); tr.onkeydown = e => { if (e.key === "Enter") openRun(x.id); }; return tr; }));
+  $("rnEmpty").replaceChildren(...(rows.length ? [] : [el("div", "ops-state", all.length ? "<b>No runs match</b>" : "<b>No runs yet</b>Create an AI workforce and press Run.")]));
+  const pg = $("rnPager"); pg.replaceChildren(); if (rows.length > PER) { pg.append(el("span", "", `${rnPage * PER + 1}–${Math.min(rows.length, (rnPage + 1) * PER)} of ${rows.length}`)); const pv = el("button", "ghost", "‹ Prev"), nx = el("button", "ghost", "Next ›"); pv.disabled = !rnPage; nx.disabled = rnPage >= pages - 1; pv.onclick = () => { rnPage--; renderRunsTable(); }; nx.onclick = () => { rnPage++; renderRunsTable(); }; pg.append(pv, nx); }
+  $("rnCompare").disabled = rnSel.size !== 2; $("rnCompare").textContent = rnSel.size === 2 ? "⇄ Compare 2 runs" : `⇄ Compare (${rnSel.size}/2 selected)`;
+}
+document.querySelectorAll("[data-rs]").forEach(b => b.onclick = async () => { rnScope = b.dataset.rs; rnPage = 0; if (rnScope === "all" && !rnAll) { try { rnAll = (await (await fetch("/runs")).json()).runs; } catch { rnAll = []; } } renderRunsTable(); rnFetchStats(rnList()); });
+$("rnQ").addEventListener("input", () => { rnPage = 0; renderRunsTable(); }); $("rnStatus").onchange = () => { rnPage = 0; renderRunsTable(); };
+$("rnReset").onclick = () => { $("rnQ").value = ""; $("rnStatus").value = ""; rnPage = 0; renderRunsTable(); };
+menu("rnColsBtn", "rnCols", () => { $("rnCols").replaceChildren(...RN_COLS.filter(c => c[0] !== "prompt").map(([kk, l]) => { const lab = el("label"), c = el("input"); c.type = "checkbox"; c.checked = !rnHide.has(kk);
+  c.onchange = () => { c.checked ? rnHide.delete(kk) : rnHide.add(kk); localStorage.setItem("rnHide", JSON.stringify([...rnHide])); renderRunsTable(); }; lab.append(c, l); lab.onclick = e => e.stopPropagation(); return lab; })); });
+$("rnCsv").onclick = () => { const rows = rnRows(); download(`runs-${new Date().toISOString().slice(0, 10)}.csv`, csv([["run", "project", "prompt", "started", "last_change", "duration_seconds", "agents", "tasks", "models", "tokens", "status"],
+  ...rows.map(x => [x.id, x.project, x.prompt, iso(x.created * 1000), iso(x.end * 1000), Math.round(x.dur), x.agents ?? "", x.tasks ?? "", x.model, x.tokens ?? "", x.status])]), "text/csv"); };
+$("rnCompare").onclick = () => compareRuns(...[...rnSel]);
+// the run workspace drawer
+let rdKind = null, rdId = null, rdTab = "overview";
+function openDrawerShell(kind, id, tabs) {
+  rdKind = kind; rdId = id; if (!tabs.some(t => t[0] === rdTab)) rdTab = tabs[0][0];
+  $("rdTabs").replaceChildren(...tabs.map(([k, l]) => { const b = el("button", "", l); b.setAttribute("role", "tab"); b.dataset.t = k; b.setAttribute("aria-selected", String(k === rdTab)); b.onclick = () => { rdTab = k; rdKind === "run" ? renderRunDrawer() : renderProjDrawer(); }; return b; }));
+  const d = $("rdrawer"); d.hidden = false; requestAnimationFrame(() => d.classList.add("open"));
+}
+function closeRd() { const d = $("rdrawer"); d.classList.remove("open"); rdId = null; setTimeout(() => { if (!rdId) d.hidden = true; }, reduced() ? 0 : 270); }
+$("rdClose").onclick = closeRd; document.addEventListener("keydown", e => { if (e.key === "Escape" && rdId) closeRd(); });
+const RUN_TABS = [["overview", "Overview"], ["timeline", "Timeline"], ["deleg", "Delegation"], ["tasks", "Tasks"], ["models", "Models"], ["tools", "Tools & logs"], ["files", "Deliverables"], ["errors", "Errors"], ["checkpoints", "Checkpoints"]];
+async function openRun(id) {
+  openDrawerShell("run", id, RUN_TABS); renderRunDrawer();
+  if (!rnStats[id]) { try { const x = await (await fetch(`/runstats?run=${encodeURIComponent(id)}`)).json(); x._at = Date.now(); rnStats[id] = x; } catch {} if (rdId === id) renderRunDrawer(); }
+}
+async function viewRunThen(id, tab, extra) {  // the deep views work on the open run: open this one first if needed
+  closeRd(); if (currentRun !== id) { attach(id); await new Promise(ok => { const t = setInterval(() => { if (!replaying) { clearInterval(t); ok(); } }, 150); }); }
+  if (extra) extra(); showTab(tab, true);
+}
+function renderRunDrawer() {
+  const r = rnList().find(x => x.id === rdId) || runsList.find(x => x.id === rdId) || (rnAll || []).find(x => x.id === rdId); if (!r) return;
+  const st = rnStats[r.id], o = r.options || {}, open = r.id === currentRun;
+  document.querySelectorAll("#rdTabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.t === rdTab)));
+  $("rdAv").style.setProperty("--c", "var(--primary)"); $("rdAv").textContent = "▶"; $("rdTitle").textContent = (o.topic || "Run").split("\n")[0].slice(0, 80); $("rdSub").textContent = `${r.id} · ${o.project || "no project"}`; $("rdChip").replaceChildren(rnChip(r.status));
+  const out = el("div"), kv = rows2 => `<dl class="ad-kv">${rows2.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
+  const links = (...b) => { const d = el("div", "rd-links"); b.forEach(([t, f]) => { const x = el("button", "ghost", t); x.onclick = f; d.append(x); }); return d; };
+  const need = st ? null : el("div", "hint", "Counting this run's events…");
+  if (rdTab === "overview") {
+    out.innerHTML = kv([["Status", esc((RN_STATUS[r.status] || [r.status])[0])], ["Started", esc(new Date(r.created * 1000).toLocaleString())], ["Last change", esc(new Date(r.updated * 1000).toLocaleString())], ["Duration", fmtDHMS(r.updated - r.created)],
+      ["Tasks", st ? `${st.tasks} · ${st.done} done · ${st.failed} failed · ${st.stopped} cancelled${st.working ? ` · ${st.working} open` : ""}` : String(r.tasks)], ["Agents", st ? Object.keys(st.agents).length : "…"], ["Tokens", st ? fmtTok(st.tokens) : "…"],
+      ["Team size", o.lite ? "Lite · heads only" : "Full team"], ["Departments", esc(o.only_departments ? o.only_departments.join(", ") : "all")], ["Models", esc(o.model_mode || "team default")], ["Files attached", esc((o.attachments || []).map(f => String(f).split("/").pop()).join(", ") || "none")], ...(r.error ? [["Error", `<span style="color:var(--bad)">${esc(r.error)}</span>`]] : [])]);
+    const pr = el("div", "ad-sec"); pr.append(el("h4", "", "Prompt · edit it to run it again changed; this run keeps its own")); const ta = el("textarea", "prompt pedit"); ta.value = runDraft.get(r.id) ?? (o.topic || ""); ta.style.width = "100%"; ta.style.minHeight = "110px";
+    ta.oninput = () => runDraft.set(r.id, ta.value); pr.append(ta); out.append(pr);
+    out.append(links(["Open this run", () => viewRunThen(r.id, "overview")], ["Execution map", () => viewRunThen(r.id, "workflowView")], ["Activity feed", () => viewRunThen(r.id, "activity", () => acView = "feed")], ["Tasks", () => viewRunThen(r.id, "tasksView")], ["Memory", () => viewRunThen(r.id, "memoryView")]));
+  } else if (!st) out.append(need);
+  else if (rdTab === "timeline") {
+    const days = Object.entries(st.days).sort(), mx = Math.max(1, ...days.map(([, v]) => v.started));
+    out.append(el("div", "hint", `${new Date((st.first || r.created) * 1000).toLocaleString()} → ${new Date((st.last || r.updated) * 1000).toLocaleString()}`));
+    const bars = el("div", "rd-bars"); days.forEach(([d, v], k) => { const b = el("div", v.failed > v.done ? "f" : ""); b.style.height = `${Math.max(4, 100 * v.started / mx)}%`; b.style.setProperty("--k", k); b.title = `${d}: ${v.started} started, ${v.done} done, ${v.failed} failed, ${fmtTok(v.tokens)} tokens`; bars.append(b); });
+    out.append(el("div", "ad-sec", "<h4>Tasks started per day</h4>"), bars);
+    const l = el("div", "ad-list"); st.checkpoints.forEach(c => { const x = el("div", "ad-li"); x.style.setProperty("--c", { approval: "var(--warn)", decision: c.approved ? "var(--ok)" : "var(--accent)", interrupted: "var(--bad)", stopped: "var(--warn)", resumed: "var(--accent2)", error: "var(--bad)", final: "var(--ok)" }[c.type] || "var(--faint)");
+      x.innerHTML = `<i></i><div class="tx"><div>${esc({ approval: `Round ${c.round} sent for approval`, decision: c.approved ? "Approved" : "Changes requested", interrupted: "Interrupted", stopped: "Stopped", resumed: "Resumed", error: "Failed", final: "Delivered" }[c.type] || c.type)}</div><small>${esc(c.ts ? new Date(c.ts * 1000).toLocaleString() : "")}${c.text ? " · " + esc(c.text.slice(0, 120)) : ""}</small></div>`; l.append(x); });
+    const sec = el("div", "ad-sec"); sec.append(el("h4", "", "Stages"), l); out.append(sec, links(["Open the execution map", () => viewRunThen(r.id, "workflowView")]));
+  } else if (rdTab === "deleg" || rdTab === "tasks") {
+    const book = rdTab === "deleg" ? st.agents : st.departments, rows2 = Object.entries(book).sort((a, b) => b[1].tasks - a[1].tasks);
+    const t = el("table", "cmp"); t.innerHTML = `<tr><th>${rdTab === "deleg" ? "Agent" : "Department"}</th><th class="num">Tasks</th><th class="num">Done</th><th class="num">Failed</th><th class="num">Cancelled</th><th class="num">Busy</th></tr>` +
+      rows2.slice(0, 60).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${v.tasks}</td><td class="num">${v.done}</td><td class="num">${v.failed ? `<span style="color:var(--bad)">${v.failed}</span>` : 0}</td><td class="num">${v.stopped}</td><td class="num">${dur(v.busy * 1000)}</td></tr>`).join("");
+    out.append(t, links(rdTab === "deleg" ? ["Open the delegation tree", () => viewRunThen(r.id, "activity", () => acView = "deleg")] : ["Open Tasks", () => viewRunThen(r.id, "tasksView")]));
+  } else if (rdTab === "models") {
+    const t = el("table", "cmp"); t.innerHTML = `<tr><th>Model</th><th>Provider</th><th class="num">Calls</th><th class="num">Input</th><th class="num">Output</th></tr>` +
+      Object.entries(st.models).sort((a, b) => (b[1].input + b[1].output) - (a[1].input + a[1].output)).map(([m, v]) => `<tr><td>${esc(short(m))}</td><td class="sub">${esc(provOfModel(m))}</td><td class="num">${v.calls}</td><td class="num">${fmtTok(v.input)}</td><td class="num">${fmtTok(v.output)}</td></tr>`).join("");
+    out.append(t, el("div", "hint", "Per-call latency isn't recorded; prices aren't reported by the providers."), links(["Open Model usage", () => viewRunThen(r.id, "activity", () => acView = "model")]));
+  } else if (rdTab === "tools") {
+    out.append(el("div", "hint", open ? `${skillUse.length} skill openings and ${mcpCalls.size} MCP calls recorded in this run.` : "Tool calls, logs and traces are in the Activity feed and each task's panel."),
+      links(["Open the Activity feed", () => viewRunThen(r.id, "activity", () => acView = "feed")], ["Workflow: skills and MCP", () => viewRunThen(r.id, "workflowView")]));
+  } else if (rdTab === "files") {
+    out.append(el("div", "ad-sec", `<h4>Deliverables</h4><div>${st.files} file${st.files === 1 ? "" : "s"} saved by this run</div>`), links(["Open Deliverables", () => viewRunThen(r.id, "activity", () => acView = "files")], ["Open the File System", () => viewRunThen(r.id, "filesView")], ["⇩ Project ZIP", () => location.href = `/zip?project=${encodeURIComponent(o.project || projectName())}`]));
+  } else if (rdTab === "errors") {
+    const errs = st.checkpoints.filter(c => c.type === "error");
+    out.append(el("div", "ad-sec", `<h4>Failures</h4><div>${st.failed} failed task${st.failed === 1 ? "" : "s"} · ${errs.length} run error${errs.length === 1 ? "" : "s"}</div>`));
+    errs.slice(-6).reverse().forEach(c => { const x = el("div", "err-item"); x.innerHTML = `<div class="ei">!</div><div class="tx"><b>Run failed</b><small class="hint"> · ${esc(new Date(c.ts * 1000).toLocaleString())}</small><pre>${esc(c.text)}</pre></div>`; out.append(x); });
+    out.append(links(["Open Errors", () => viewRunThen(r.id, "activity", () => acView = "errors")]));
+  } else if (rdTab === "checkpoints") {
+    out.append(el("div", "hint", "The run saves its state as it goes (events, each agent's memory, finished work). Resume always continues from the latest checkpoint; going back to an earlier one isn't supported."));
+    const l = el("div", "ad-list"); [...st.checkpoints].reverse().forEach(c => { const x = el("div", "ad-li"); x.style.setProperty("--c", "var(--primary)"); x.innerHTML = `<i></i><div class="tx"><div>${esc(c.type)}${c.round ? " · round " + c.round : ""} · event ${c.seq}</div><small>${esc(c.ts ? new Date(c.ts * 1000).toLocaleString() : "")}</small></div>`; l.append(x); });
+    out.append(l);
+  }
+  $("rdBody").replaceChildren(out);
+  const fb = [], mk = (t, cls, f, title) => { const b = el("button", cls, t); b.onclick = f; if (title) b.title = title; fb.push(b); };
+  if (!open) mk("View", "ghost", () => viewRunThen(r.id, "overview"));
+  if (["stopped", "failed", "interrupted"].includes(r.status)) mk("▶ Resume from last checkpoint", "run-btn", () => { closeRd(); resume(r.id); }, rnActive ? "Another run is active" : "");
+  if (r.id === rnActive) mk("■ Stop", "ghost stop-btn", () => stopRun(r.id));
+  mk("Run again", "ghost", () => { closeRd(); rerun(r, runDraft.get(r.id)); });
+  $("rdFoot").replaceChildren(...fb);
+}
+async function compareRuns(a, b) {
+  const get = async id => rnStats[id] || (rnStats[id] = await (await fetch(`/runstats?run=${encodeURIComponent(id)}`)).json());
+  const [A, B] = await Promise.all([get(a), get(b)]), ra = rnList().find(x => x.id === a), rb = rnList().find(x => x.id === b);
+  const row = (label, va, vb, fmt = String, better = 0) => { const ca = better && va !== vb ? ((better > 0 ? va > vb : va < vb) ? "better" : "") : "", cb = better && va !== vb ? ((better > 0 ? vb > va : vb < va) ? "better" : "") : "";
+    return `<tr><td>${label}</td><td class="num ${ca}">${fmt(va)}</td><td class="num ${cb}">${fmt(vb)}</td></tr>`; };
+  const succ = s2 => s2.done + s2.failed ? Math.round(100 * s2.done / (s2.done + s2.failed)) : 0, models = [...new Set([...Object.keys(A.models), ...Object.keys(B.models)])];
+  const t = el("table", "cmp"); t.innerHTML = `<tr><th></th><th class="num">${esc(a)}</th><th class="num">${esc(b)}</th></tr>` +
+    row("Duration", ra.updated - ra.created, rb.updated - rb.created, fmtDHMS, -1) + row("Agents", Object.keys(A.agents).length, Object.keys(B.agents).length) + row("Tasks", A.tasks, B.tasks) +
+    row("Done", A.done, B.done, String, 1) + row("Failed", A.failed, B.failed, String, -1) + row("Success rate", succ(A), succ(B), v => v + "%", 1) + row("Tokens", A.tokens, B.tokens, fmtTok, -1) + row("Files saved", A.files, B.files) +
+    row("Approval rounds", A.checkpoints.filter(c => c.type === "approval").length, B.checkpoints.filter(c => c.type === "approval").length) +
+    models.map(m => row(`Tokens · ${esc(short(m))}`, (A.models[m] ? A.models[m].input + A.models[m].output : 0), (B.models[m] ? B.models[m].input + B.models[m].output : 0), fmtTok)).join("");
+  fsAsk("Compare runs", "Side by side, from each run's recorded events. Green marks the better value where better is clear.", t, async () => true, "Close");
 }
 const runOpen = new Set(), runDraft = new Map();  // runs whose prompt is unfolded in the Runs tab; prompts being edited there
 function rerun(run, topic, start) {  // fill Create AI Workforce with a run's prompt (as edited) and settings; start only on your click of "Start run"

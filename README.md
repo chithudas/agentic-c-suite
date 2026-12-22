@@ -134,6 +134,16 @@ by model, input and output, calls, provider, a token trend, provider errors; no 
 and failed MCP calls with their text, an error trend, and Retry for a failed run). If the live stream drops while a run
 is active, the page reconnects from the last event it saw (each event counts once) and says when updates have stalled.
 
+**Projects** is the portfolio: cards for total, active, completed, interrupted, failed and at-risk projects, total tasks
+and completion; each project as a card with progress, tasks, failures, active agents, runs, files, last activity and a
+health score (the success rate of its finished tasks, less for a failed or cut-short latest run or a quiet week) with its
+delivery risk; grid, table and timeline views; filters; and a project panel (overview, runs, agents, files) with Open,
+Resume, Run again and Export. **Runs** is the execution and recovery center: run counts by outcome, success rate, average
+duration, tasks and tokens; a sortable, searchable table with column choice and CSV export, for this project or all runs;
+a run panel (overview with the editable prompt, timeline and stages, delegation, tasks, models, tools and logs,
+deliverables, errors, checkpoints) linking into the deep views; Resume from the last checkpoint, Run again, and
+**Compare** for any two runs side by side. Read-only API additions: `GET /runstats?run=…` and `GET /insights`.
+
 **Memory** shows what each agent remembers (the last 10 tasks and answers it carries into its next task), with a search
 across every agent's memory; **Handovers**, every hand-off from one agent to another with the brief and what came back,
 grouped by round; and **Iteration history**, each round as a timeline card (tasks, failures, agents, tokens, files, QA

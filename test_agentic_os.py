@@ -332,6 +332,7 @@ try:
     assert "orgRing" in _main and "--phase" in _main and "prefers-reduced-motion" in _main  # org chart motion, phase-locked
     assert 'id="orgFx"' in _main and "function fly(" in _main and "fxNode(" in _main  # handoff / done / hire effects
     assert "const fmtDHMS" in _main and 'fmtDHMS(((runActive' in _main  # run time as days, hours, minutes, seconds
+    assert "function openRun(" in _main and "function compareRuns(" in _main and "function openProjDrawer(" in _main and "function pjInfo(" in _main  # runs and projects centers
     assert 'id="memoryView"' in _main and "function renderIters(" in _main and "function handoverDoc(" in _main and "function renderHandovers(" in _main  # memory, handovers, iterations
     assert 'id="fsKpis"' in _main and "function uploadFiles(" in _main and "function renderFilePanel(" in _main and "xhr.upload.onprogress" in _main and "function openTrash(" in _main  # file system page
     assert "function renderFeed(" in _main and "function renderDeleg(" in _main and "function renderModelUse(" in _main and "function setConn(" in _main and "ev.seq <= lastSeq" in _main  # activity center, reconnect and de-dup
@@ -365,6 +366,11 @@ assert len(H.store.memory(run1)["CEAO"]) == 4  # two CEAO turns saved
 os.environ["AGENTIC_OS_READONLY"] = "1"  # a look-only server refuses anything that runs or saves
 assert http_error(lambda: urllib.request.urlopen(urllib.request.Request(base + "/resume", data=json.dumps({"run": run1}).encode(), method="POST"))) == 403
 del os.environ["AGENTIC_OS_READONLY"]
+_rs = get_json(f"/runstats?run={run1}")  # Runs, Projects and Summary pages: per-run totals, range insights, health
+assert _rs["tasks"] >= 1 and _rs["done"] >= 1 and "CEAO" in _rs["agents"] and any(c["type"] == "approval" for c in _rs["checkpoints"])
+_in = get_json("/insights?days=3650"); assert any(r["run"] == run1 for r in _in["runs"]) and _in["agents"]
+_hl = get_json("/health"); assert {c["name"] for c in _hl["checks"]} >= {"Backend", "Database", "Model gateway"} and "max_hires" in _hl["limits"]
+assert http_error(lambda: urllib.request.urlopen(base + "/runstats?run=nope")) == 404
 _mem = get_json(f"/memory?run={run1}&agent=CEAO")  # the Agents page's Memory tab: one agent, read-only
 assert _mem["total"] == 4 and _mem["messages"][0]["role"] and isinstance(_mem["messages"][0]["text"], str)
 _ms = get_json(f"/memories?run={run1}")  # the Memory page: every agent summarised, and a search across them

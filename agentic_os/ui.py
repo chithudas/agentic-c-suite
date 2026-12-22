@@ -220,6 +220,15 @@ def make_handler(yaml_path, store=None, gateway=None):
     store = store or Store(db)
     store.mark_interrupted()
     runner = Runner(yaml_path, store)
+    stats_cache = {}
+
+    def run_stats(rid):
+        """store.run_stats, cached until the run gets new events."""
+        seq = store._all("SELECT COALESCE(MAX(seq), 0) AS s FROM events WHERE run_id = ?", (rid,))[0]["s"]
+        hit = stats_cache.get(rid)
+        if not hit or hit[0] != seq:
+            stats_cache[rid] = hit = (seq, store.run_stats(rid))
+        return hit[1]
     designs = {}  # super-team design jobs: id -> {status, text, file, yaml, config, error}
 
     def design_job(job, idea, model_mode, files=()):
@@ -408,6 +417,71 @@ def make_handler(yaml_path, store=None, gateway=None):
                 msgs = [{"role": m.get("role", "?") if isinstance(m, dict) else "?",
                          "text": text(m.get("content", "") if isinstance(m, dict) else m)[:4000]} for m in hist]
                 return self._json({"agent": q.get("agent", ""), "total": len(msgs), "messages": msgs[-40:]})
+            if url.path == "/runstats":  # one run's totals (read-only; recomputed only when the run has new events)
+                rid = q.get("run", "")
+                if not store.get(rid):
+                    return self._send(404, "unknown run")
+                return self._json(run_stats(rid))
+            if url.path == "/insights":  # every run active in a date range, added up, for the Summary dashboard (read-only)
+                now = time.time()
+                lo = float(q.get("from") or now - 86400 * float(q.get("days") or 30))
+                hi = float(q.get("to") or now)
+                runs, out = store.runs(500), {"runs": [], "models": {}, "agents": {}, "departments": {}, "days": {}}
+                for r in runs:
+                    if r["updated"] < lo or r["created"] > hi:
+                        continue
+                    st = run_stats(r["id"])
+                    out["runs"].append({k: st[k] for k in ("run", "first", "last", "tasks", "done", "failed", "stopped", "working", "files", "tokens")} |
+                                       {"status": r["status"], "project": (r["options"] or {}).get("project", ""), "created": r["created"],
+                                        "updated": r["updated"], "approvals": sum(1 for c in st["checkpoints"] if c["type"] == "approval")})
+                    for book in ("models", "agents", "departments"):
+                        for k, v in st[book].items():
+                            tgt = out[book].setdefault(k, {kk: 0 for kk in v})
+                            for kk, vv in v.items():
+                                tgt[kk] = tgt.get(kk, 0) + vv
+                    for d, v in st["days"].items():
+                        dts = time.mktime(time.strptime(d, "%Y-%m-%d"))
+                        if lo - 86400 <= dts <= hi:
+                            tgt = out["days"].setdefault(d, {"done": 0, "failed": 0, "tokens": 0, "started": 0})
+                            for kk, vv in v.items():
+                                tgt[kk] += vv
+                out["projects"] = len({x["project"] for x in out["runs"]})
+                out["range"] = [lo, hi]
+                return self._json(out)
+            if url.path == "/health":  # live checks for Settings: nothing secret, only whether things work
+                checks = []
+                def check(name, ok, detail):
+                    checks.append({"name": name, "ok": ok, "detail": detail})
+                check("Backend", True, "this server answered")
+                try:
+                    n = store._all("SELECT COUNT(*) AS n FROM runs")[0]["n"]
+                    dbf = yaml_path.parent / "agentic-os.db"
+                    check("Database", True, f"{n} runs · {dbf.stat().st_size >> 20} MB" if dbf.exists() else f"{n} runs")
+                except Exception as e:
+                    check("Database", False, str(e)[:120])
+                gw = gateway.status if gateway else ("external" if os.environ.get("AGENTIC_OS_GATEWAY_URL") else "off")
+                check("Model gateway", gw in ("ready", "external", "off"), gw)
+                keys = gateway.state()["keys"] if gateway else {}
+                check("Provider keys", any(keys.values()), ", ".join(f"{k.split('_')[0].title()} {'set' if v else 'missing'}" for k, v in keys.items()) or "managed outside the app")
+                base = workspace("health-check-probe")
+                root = base.parent if base else None
+                if root:
+                    try:
+                        free = shutil.disk_usage(root if root.exists() else yaml_path.parent).free
+                        check("File storage", os.access(root if root.exists() else yaml_path.parent, os.W_OK), f"{free >> 30} GB free")
+                    except OSError as e:
+                        check("File storage", False, str(e)[:120])
+                else:
+                    check("File storage", True, "this team has no project folder")
+                from agentic_os import mcp_servers
+                ms = mcp_servers.status()
+                check("MCP servers", all(m["running"] or not m["error"] for m in ms), f"{sum(m['running'] for m in ms)} running, {sum(bool(m['error']) for m in ms)} with errors" if ms else "none started yet (they start with a run)")
+                active = runner.run_id
+                check("Agent runtime", True, f"running {active}" if active else "idle")
+                limits = {"max_calls": agentic_os.MAX_CALLS, "gateway_retries": agentic_os.GATEWAY_RETRIES, "model_down_s": agentic_os.MODEL_DOWN_S,
+                          "max_hires": agentic_os.MAX_HIRES, "memory_turns": agentic_os.MEMORY_TURNS, "context_budget": agentic_os.CONTEXT_BUDGET,
+                          "mcp": os.environ.get("AGENTIC_OS_MCP", "1") not in ("0", "false", "no"), "readonly": readonly()}
+                return self._json({"checks": checks, "limits": limits, "time": time.time()})
             if url.path == "/mcp":
                 from agentic_os import mcp_servers
                 return self._json(mcp_servers.status())

@@ -63,6 +63,54 @@ class Store:
                                   "updated": max([p["updated"]] + [r["updated"] for r in runs])})
         return sorted(out, key=lambda p: -p["updated"])
 
+    def run_stats(self, rid):
+        """One pass over a run's events: tokens and model calls by model, agents, task outcomes by agent and
+        department, files, approval rounds and decisions, stops and resumes (the run's checkpoints), and per-day
+        series, for the Runs, Projects and Summary pages."""
+        models, agents, depts, days, files, marks = {}, {}, {}, {}, set(), []
+        started, outcome, first, last, seq = {}, {}, None, None, 0
+        day = lambda ts: time.strftime("%Y-%m-%d", time.localtime(ts))
+        for s, ev in self.events(rid):
+            seq, ts, kind = s, ev.get("ts"), ev.get("type")
+            if ts:  # the span runs from the first task (one event with a wrong clock can't stretch it back)
+                if kind == "start":
+                    first = ts if first is None else min(first, ts)
+                last = ts if last is None else max(last, ts)
+            if kind == "tokens":
+                m = models.setdefault(ev.get("model") or "unknown", {"calls": 0, "input": 0, "output": 0})
+                m["calls"] += 1; m["input"] += ev.get("input") or 0; m["output"] += ev.get("output") or 0
+                if ts:
+                    d = days.setdefault(day(ts), {"done": 0, "failed": 0, "tokens": 0, "started": 0})
+                    d["tokens"] += (ev.get("input") or 0) + (ev.get("output") or 0)
+            elif kind == "start":
+                started[ev["id"]] = (ev.get("agent") or "?", ev.get("department") or "Leadership", ts)
+                if ts:
+                    days.setdefault(day(ts), {"done": 0, "failed": 0, "tokens": 0, "started": 0})["started"] += 1
+            elif kind == "done" and ev.get("id") in started:
+                res = "done" if not ev.get("error") else "stopped" if (ev.get("text") or "").startswith("Stopped") else "failed"
+                outcome[ev["id"]] = (res, ts)
+            elif kind == "file":
+                files.add(ev.get("path"))
+            elif kind in ("approval", "decision", "interrupted", "resumed", "stopped", "error", "final"):
+                marks.append({"seq": s, "ts": ts, "type": kind, "round": ev.get("round"), "approved": ev.get("approved"),
+                              "text": (ev.get("feedback") or ev.get("text") or "")[:300]})
+        for tid, (agent, dept, ts0) in started.items():
+            res, ts1 = outcome.get(tid, ("working", None))
+            for book, key in ((agents, agent), (depts, dept)):
+                b = book.setdefault(key, {"tasks": 0, "done": 0, "failed": 0, "stopped": 0, "busy": 0.0})
+                b["tasks"] += 1
+                if res in b:
+                    b[res] += 1
+                if ts0 and ts1:
+                    b["busy"] += max(0.0, ts1 - ts0)
+            if res in ("done", "failed") and ts1:
+                days.setdefault(day(ts1), {"done": 0, "failed": 0, "tokens": 0, "started": 0})[res] += 1
+        n = {r: sum(1 for x, _ in outcome.values() if x == r) for r in ("done", "failed", "stopped")}
+        return {"run": rid, "seq": seq, "first": first, "last": last, "tasks": len(started), **n,
+                "working": len(started) - sum(n.values()), "models": models, "agents": agents, "departments": depts,
+                "days": days, "files": len(files), "checkpoints": marks,
+                "tokens": sum(m["input"] + m["output"] for m in models.values())}
+
     def task_counts(self, rid):
         """How the run's tasks (one per agent hand-off) stand: done, failed, working, and stopped (halted by Stop;
         a resume starts them again as new tasks, so they're left out of the total)."""
