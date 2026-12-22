@@ -1,0 +1,1 @@
+Copied from https://github.com/google-labs-code/stitch-skills (commit a8e401c), path plugins/stitch-design/skills/extract-static-html. Changed: the name field in SKILL.md set to "extract-static-html"; nothing else.

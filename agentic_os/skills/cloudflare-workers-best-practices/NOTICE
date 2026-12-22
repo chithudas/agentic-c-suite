@@ -1,0 +1,1 @@
+Copied from https://github.com/cloudflare/skills (commit 632f781), path skills/workers-best-practices. Changed: the name field in SKILL.md set to "cloudflare-workers-best-practices"; nothing else.

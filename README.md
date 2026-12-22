@@ -7,13 +7,13 @@
 **Your AI mini-factory. Put an idea in, get finished, checked work out.**
 
 A whole AI company runs from one idea. A CEAO agent plans the work, department heads hand it to specialists,
-everyone works in parallel with 150 built-in skills, QA runs the real checks, and you approve the result.
+everyone works in parallel with 275 built-in skills, QA runs the real checks, and you approve the result.
 Works with NVIDIA (free tier), Claude, OpenAI or any model you plug in.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Providers](https://img.shields.io/badge/models-NVIDIA%20%7C%20Claude%20%7C%20OpenAI-76b900)
-![Skills](https://img.shields.io/badge/skills-150-8a63d2)
+![Skills](https://img.shields.io/badge/skills-275-8a63d2)
 [![Watch for new company models](https://img.shields.io/github/watchers/chithudas/agentic-c-suite?style=social&label=Watch%20for%20new%20models)](https://github.com/chithudas/agentic-c-suite/subscription)
 
 ![UI tour: a software company builds TeamTodo. The org chart fills in as work is handed down, the CEAO runs parallel CTAO copies with their own developers, a specialist is hired, QA runs every check, the Workflow tab shows the skills and MCP servers in use, and the result waits for approval with QA's verdict](docs/ui-tour-v3.gif)
@@ -27,7 +27,7 @@ Works with NVIDIA (free tier), Claude, OpenAI or any model you plug in.
 - **Work that's checked, not just claimed.** Developers run their own tests in a sandbox, and before anything
   reaches you QA runs every check in the project. A check that passed in an earlier round and fails now counts as
   a regression. You see QA's verdict next to the result.
-- **150 skills, built in.** Proven methods for debugging, TDD, planning, code review, design systems, Word, Excel
+- **275 skills, built in.** Proven methods for debugging, TDD, planning, code review, design systems, Word, Excel
   and PowerPoint, security audits, marketing and more. Each role gets the skills its job needs and opens them only
   when a task calls for one.
 - **Parallel by default.** Independent work goes out at once, under a per-provider request cap that keeps you
@@ -154,7 +154,7 @@ live approval opens. **Settings** has nine sections: General (landing page, time
 Model routing (the tiers per provider, fallback, and a routing log with each model choice and its reason),
 Integrations (MCP servers and their status), Security, Notifications (which live toasts you get), Storage and backup,
 Advanced (runtime limits and the variables that set them) and System health (live checks from `GET /health`).
-Settings also lists the whole catalog, each with search, a filter and details: **Skills** (all 150, which roles use
+Settings also lists the whole catalog, each with search, a filter and details: **Skills** (all 275, which roles use
 each, and the skill's text), **MCP servers** (built in or added, which are on in this team, and the snippet to turn one
 on) and **Agents** (this team's roles and the profiles HR hires from). The catalog lives in the
 database (a `catalog` table in `agentic-os.db`): on start the server copies in the bundled skills and agent profiles,
@@ -270,7 +270,7 @@ flowchart TB
         hr -->|new specialist joins the team| specs
     end
     specs -->|write_file · run_command| ws[("Project folder<br/>bubblewrap sandbox")]
-    specs <-->|read_talent| skills[["150 skills"]]
+    specs <-->|read_talent| skills[["275 skills"]]
     specs <-->|tools| mcp[["MCP servers<br/>Context7 · Fetch · Playwright · DevTools"]]
     mcp -.-|run inside| ws
     ceo -->|result| qa["QA runs every check"]
@@ -323,7 +323,7 @@ sequenceDiagram
     rect rgb(255, 227, 236)
     Note over You,QA: Hiring, when nobody on the team fits
     CTAO->>HR: request_hire: accessibility audit
-    HR->>Kit: find_talent / read_talent (79 profiles, 150 skills)
+    HR->>Kit: find_talent / read_talent (79 profiles, 275 skills)
     HR-->>Hire: designs the role, with skills and MCP servers to match
     Hire-->>CTAO: joins the CTAO's team for the rest of the run
     CTAO->>Hire: audit the frontend (WCAG 2.2 AA)
@@ -368,7 +368,7 @@ Agents are good at saying work is done. Agentic C-Suite makes them prove it.
 
 Set `qa: false` in a team YAML to turn the QA step off, or `qa: <role>` to make another role do it.
 
-## 150 skills, all in the box
+## 275 skills, all in the box
 
 Skills are step-by-step methods with checklists, and often scripts and data. They live in
 [`agentic_os/skills/`](agentic_os/skills), one folder each:
@@ -378,6 +378,11 @@ Skills are step-by-step methods with checklists, and often scripts and data. The
 | Engineering practice | systematic debugging, test-driven development, verification before completion, writing and reviewing plans, code review (giving and receiving), minimal code, specs, incremental delivery, change impact |
 | Stacks | FastAPI, Python, React, TypeScript, Rust, Postgres and migrations, Docker, deployment, CI/CD, E2E testing, Vite, Next.js |
 | Quality and security | API contract testing, security audit and hardening, performance, observability, accessibility audit |
+| Interface craft | Jakub Krehel's better-UI set (layout, typography, colour, motion, accessibility, interface review), Emil Kowalski's design engineering and animation skills, Apple-style design, Google Stitch design-to-code and shadcn/ui |
+| Mobile | Expo (UI, router, design system, upgrades, app stores, updates), React Native (best practices, testing, upgrades, brownfield), SwiftUI, iOS simulator |
+| Platforms and data | Supabase and Postgres best practices, Neon, ClickHouse, Sanity, Cloudflare (Wrangler, Workers, Durable Objects, web performance), deploys to Vercel, Netlify, Render and Cloudflare, Azure (deploy, diagnostics, compliance, cost), .NET and C# |
+| Delivery workflow | brainstorming, executing plans, parallel and subagent-driven work, git worktrees, finishing a branch, finding bugs, code review, fixing CI, addressing PR comments, PR writing, Playwright browser testing |
+| Writing and comms | humanizer, better writing, Resend email (React Email, deliverability), Notion knowledge capture, Linear, Jupyter, Hugging Face CLI and datasets |
 | Design | DESIGN.md design systems (134 to start from), art direction, searchable UI/UX data (styles, palettes, fonts), design polish, diagrams, themes |
 | Documents | Word, Excel, PowerPoint, PDF, interface copywriting, ADRs |
 | Media | animated films drawn in code, Remotion launch films, music made in code |

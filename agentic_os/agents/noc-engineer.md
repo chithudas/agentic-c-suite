@@ -3,7 +3,7 @@ name: NOC Engineer
 role: Network Operations Center Engineer
 department: Network
 description: 'Produces network/operations-runbook.md: monitoring and alarms, outage detection, how customers are told about outages in the app, escalation levels, and planned maintenance notices.'
-skills: [systematic-debugging, reliability-engineering]
+skills: [systematic-debugging, reliability-engineering, find-bugs]
 from: telecom company model
 author: chithudas
 ---

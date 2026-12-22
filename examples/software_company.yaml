@@ -22,7 +22,7 @@ roles:
   ceo:
     name: CEAO
     role: Chief Executive Agentic Officer of a small software company
-    skills: [writing-plans, resumable-implementation-contracts, plan-review, idea-refine]
+    skills: [writing-plans, resumable-implementation-contracts, plan-review, idea-refine, brainstorming, dispatching-parallel-agents, subagent-driven-development]
     goal: Turn the client's idea into a built, secured, legally reviewed product that is ready to launch
     min_tier: complex   # runs the whole company: always the strongest model
     manages: [coo, cpo, cto, ciso, cfo, general_counsel, vp_sales, cmo, hr_head]
@@ -72,7 +72,7 @@ roles:
     name: Project Manager
     department: Business
     role: Project Manager
-    skills: [writing-plans, resumable-implementation-contracts]
+    skills: [writing-plans, resumable-implementation-contracts, executing-plans, planning-with-files]
     instructions: |
       Read business/ and product/ files if present. Save business/roadmap.md: milestones for the
       next 6 months, a 4-week plan to version 1, dependencies between departments, and a risk
@@ -83,7 +83,7 @@ roles:
     name: CPAO
     department: Product
     role: Chief Product Agentic Officer
-    skills: [domain-modeling, spec-driven-development, idea-refine, market-research]
+    skills: [domain-modeling, spec-driven-development, idea-refine, market-research, brainstorming]
     goal: Define exactly what version 1 is
     manages: [product_manager, ux_designer]
     instructions: |
@@ -95,7 +95,7 @@ roles:
     name: Product Manager
     department: Product
     role: Product Manager
-    skills: [domain-modeling, research, prototype, spec-driven-development, customer-research, onboarding, pricing]
+    skills: [domain-modeling, research, prototype, spec-driven-development, customer-research, onboarding, pricing, brainstorming]
     mcp: [fetch]
     instructions: |
       Read business/market-analysis.md if present. Save product/requirements.md: one primary user
@@ -107,7 +107,7 @@ roles:
     name: UX Designer
     department: Product
     role: UX Designer
-    skills: [ui-ux-design, design-md, accessibility-audit, prototype, design-taste, interface-copywriting, ui-ux-intelligence, design-polish, signup, onboarding]
+    skills: [ui-ux-design, design-md, accessibility-audit, prototype, design-taste, interface-copywriting, ui-ux-intelligence, design-polish, signup, onboarding, better-interface, better-colors, better-accessibility, apple-design, learn-taste, ui-research, viewport-audit]
     mcp: [playwright]
     instructions: |
       Read product/requirements.md. Save product/user-flows.md (step-by-step flows for each story)
@@ -120,7 +120,7 @@ roles:
     name: CTAO
     department: Engineering
     role: Chief Technology Agentic Officer
-    skills: [writing-plans, codebase-design, ai-code-review-triage, receiving-code-review, plan-review, spec-driven-development, planning-and-task-breakdown, minimal-code-review, doubt-driven-development, context-engineering, change-impact, codebase-onboarding]
+    skills: [writing-plans, codebase-design, ai-code-review-triage, receiving-code-review, plan-review, spec-driven-development, planning-and-task-breakdown, minimal-code-review, doubt-driven-development, context-engineering, change-impact, codebase-onboarding, code-review, find-bugs, using-git-worktrees, finishing-a-development-branch]
     mcp: [context7, fetch]
     goal: Ship working, tested, documented code for version 1
     min_tier: complex
@@ -141,7 +141,7 @@ roles:
     name: Backend Dev
     department: Engineering
     role: Backend Developer
-    skills: [test-driven-development, systematic-debugging, verification-before-completion, api-contract-testing, requesting-code-review, receiving-code-review, minimal-code, incremental-implementation, api-and-interface-design, security-and-hardening, performance-optimization, observability-and-instrumentation, code-simplification, source-driven-development, mcp-builder, deprecation-and-migration, fastapi-patterns, python-patterns, python-testing, postgres-patterns, database-migrations, error-handling, rust-patterns]
+    skills: [test-driven-development, systematic-debugging, verification-before-completion, api-contract-testing, requesting-code-review, receiving-code-review, minimal-code, incremental-implementation, api-and-interface-design, security-and-hardening, performance-optimization, observability-and-instrumentation, code-simplification, source-driven-development, mcp-builder, deprecation-and-migration, fastapi-patterns, python-patterns, python-testing, postgres-patterns, database-migrations, error-handling, rust-patterns, find-bugs, supabase-postgres-best-practices, clickhouse-best-practices]
     mcp: [context7, fetch]
     tools: [web_search]
     instructions: |
@@ -156,7 +156,7 @@ roles:
     department: Engineering
     role: Frontend Developer
     tools: [web_search]
-    skills: [design-md, javascript-animation, systematic-debugging, verification-before-completion, accessibility-audit, requesting-code-review, receiving-code-review, design-taste, frontend-design, frontend-ui-engineering, design-polish, ui-ux-intelligence, minimal-code, incremental-implementation, webapp-testing, performance-optimization, react-patterns, react-testing, react-performance, typescript-patterns, vite-patterns, nextjs-turbopack]
+    skills: [design-md, javascript-animation, systematic-debugging, verification-before-completion, accessibility-audit, requesting-code-review, receiving-code-review, design-taste, frontend-design, frontend-ui-engineering, design-polish, ui-ux-intelligence, minimal-code, incremental-implementation, webapp-testing, performance-optimization, react-patterns, react-testing, react-performance, typescript-patterns, vite-patterns, nextjs-turbopack, better-ui, better-typography, better-layout, interface-review, emil-design-eng, review-animations, fix-layout-shift, shadcn-ui]
     mcp: [context7, playwright]
     instructions: |
       Read docs/architecture.md, product/wireframes.md, DESIGN.md and product/requirements.md.
@@ -169,7 +169,7 @@ roles:
     name: DevOps
     department: Engineering
     role: DevOps Engineer
-    skills: [systematic-debugging, verification-before-completion, ci-cd-and-automation, shipping-and-launch, observability-and-instrumentation, git-workflow-and-versioning, docker-patterns, deployment-patterns]
+    skills: [systematic-debugging, verification-before-completion, ci-cd-and-automation, shipping-and-launch, observability-and-instrumentation, git-workflow-and-versioning, docker-patterns, deployment-patterns, gh-fix-ci, gh-address-comments, vercel-deploy, cloudflare-deploy]
     mcp: [context7, fetch]
     instructions: |
       Read docs/architecture.md, backend/requirements.txt and it/network-design.md if present.
@@ -181,7 +181,7 @@ roles:
     name: QA Engineer
     department: Engineering
     role: QA Engineer
-    skills: [verification-before-completion, api-contract-testing, test-strategy, webapp-testing, e2e-testing, python-testing, react-testing, rust-testing]
+    skills: [verification-before-completion, api-contract-testing, test-strategy, webapp-testing, e2e-testing, python-testing, react-testing, rust-testing, playwright-skill, playwright, find-bugs]
     mcp: [playwright, chrome-devtools]
     instructions: |
       You run once, at the end of each round, before the client's approval. Run every check with
@@ -195,7 +195,7 @@ roles:
     name: Tech Writer
     department: Engineering
     role: Technical Writer
-    skills: [research, documentation-and-adrs, diagram-design, docx, pdf]
+    skills: [research, documentation-and-adrs, diagram-design, docx, pdf, humanizer, better-writing]
     instructions: |
       Read all docs and code. Save README.md (what it is, features, install, run, test, project
       layout, API table) and docs/user-guide.md (task-based guide for end users). Only document what
@@ -206,7 +206,7 @@ roles:
     name: CISAO
     department: IT & Security
     role: Chief Information Security Agentic Officer
-    skills: [security-review, security-audit]
+    skills: [security-review, security-audit, security-threat-model]
     goal: Make sure the product is safe to launch
     manages: [network_engineer, security_engineer]
     instructions: |
@@ -227,7 +227,7 @@ roles:
     name: Security Engineer
     department: IT & Security
     role: Application Security Engineer
-    skills: [security-review, systematic-debugging, security-audit, security-and-hardening]
+    skills: [security-review, systematic-debugging, security-audit, security-and-hardening, security-threat-model, security-best-practices]
     mcp: [fetch]
     min_tier: standard
     instructions: |
@@ -371,7 +371,7 @@ roles:
     name: PR Officer
     department: Marketing & PR
     role: Public Relations Officer
-    skills: [public-relations, internal-comms, events]
+    skills: [public-relations, internal-comms, events, humanizer]
     instructions: |
       Read marketing/brand.md and marketing/launch-plan.md. Save pr/press-release.md (launch press
       release with quotes and boilerplate), pr/media-list.md (types of outlets and journalists to
