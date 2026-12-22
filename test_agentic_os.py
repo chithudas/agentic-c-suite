@@ -331,6 +331,7 @@ try:
     _main = urllib.request.urlopen(base + "/").read().decode()
     assert "orgRing" in _main and "--phase" in _main and "prefers-reduced-motion" in _main  # org chart motion, phase-locked
     assert 'id="orgFx"' in _main and "function fly(" in _main and "fxNode(" in _main  # handoff / done / hire effects
+    assert 'id="financeView"' in _main and "function renderFinance(" in _main and 'class="wf-actions"' in _main and "pedit" in _main  # finance, pinned run actions, editable prompts
     assert "function rerun(" in _main and "const runOpen" in _main  # runs unfold to their prompt; Run again fills the form
     assert 'id="wfg"' in _main and "function renderWfMap(" in _main and "function qaVerdict(" in _main and 'id="wdTable"' in _main  # workflow command center
     assert 'id="agTable"' in _main and "function exportTasks(" in _main and 'data-t="memory"' in _main and 'id="cwCollapse"' in _main  # agent operations center, create AI workforce
@@ -356,6 +357,9 @@ assert get_json(f"/setup?run={run1}")["roles"] and http_error(lambda: urllib.req
 runs = get_json("/runs")
 assert runs["active"] is None and runs["runs"][0]["id"] == run1 and runs["runs"][0]["status"] == "approved"
 assert len(H.store.memory(run1)["CEAO"]) == 4  # two CEAO turns saved
+os.environ["AGENTIC_OS_READONLY"] = "1"  # a look-only server refuses anything that runs or saves
+assert http_error(lambda: urllib.request.urlopen(urllib.request.Request(base + "/resume", data=json.dumps({"run": run1}).encode(), method="POST"))) == 403
+del os.environ["AGENTIC_OS_READONLY"]
 _mem = get_json(f"/memory?run={run1}&agent=CEAO")  # the Agents page's Memory tab: one agent, read-only
 assert _mem["total"] == 4 and _mem["messages"][0]["role"] and isinstance(_mem["messages"][0]["text"], str)
 assert get_json(f"/memory?run={run1}&agent=nobody")["total"] == 0 and http_error(lambda: urllib.request.urlopen(base + "/memory?run=nope")) == 404

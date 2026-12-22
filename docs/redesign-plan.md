@@ -35,7 +35,9 @@ Branch `ui/platinum-redesign`. The goal is to turn the run page into an AI workf
 4. **Agent drawer** (done): click an agent to see its overview (success ring, current task), tasks, activity, tools and model, from the stream.
 5. **Agent Operations Center** (done): nine real metrics, a sortable, filterable, paged table with column choice, row selection and CSV/JSON export, run-level pause/resume, the Create AI Workforce panel, and Memory, Traces, Performance and History in the agent panel. API addition: `GET /memory?run=&agent=` (read-only, one agent's saved conversation, trimmed).
 6. **Workflow Command Center** (done): stage timeline, ten cards, an execution map from the real structure with live comets, Run intelligence, delegation table, QA verdicts and approval history, run actions. Model costs show as not reported (no prices in the data).
-7. **Motion pass** to the spec's timings (180–280 ms, a pulse only while running), with reduced motion respected.
+7. **Motion pass** (done across every page): entrances, count-ups, pulses only while running, comets, drawer slides; reduced motion switches it off.
+8. **Remaining pages and Finance** (done): page headers everywhere, the Runs prompt view (editable, Run again), Token Finance, and `AGENTIC_OS_READONLY` for previews.
+9. **Responsive and accessibility audit** (done): every page at 1440, 1024 and 390 px, checked for errors, sideways overflow and controls without a name; the tablet header overflow and phone card overflow fixed.
 7. **Approvals history and token finance view**.
 8. **Responsive and accessibility check** with Playwright screenshots at desktop, tablet and phone sizes, and the tests.
 

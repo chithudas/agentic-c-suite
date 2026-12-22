@@ -110,7 +110,15 @@ traces. The full skills and MCP tables are one click below.
 
 In **Runs**, click a run to unfold its prompt (with Copy prompt), its settings and attached files, and for the open run
 every change request you sent it. **Run again** loads that prompt and settings into Create AI Workforce so you can check
-them and press Run; nothing starts by itself. The menu on the left folds to icons with **Collapse**, and **☰ Setup** hides the
+them and press Run; nothing starts by itself. The prompt is editable right there: change it and press **Start run with
+this prompt** (or load it into Create AI Workforce first). The original run keeps its own prompt.
+
+**Finance** shows where the tokens went: this run by department, model and agent, tokens over time, and each saved
+API key's calls and tokens today and in all (key names only). The providers don't report prices, so it counts tokens.
+
+To show the app without letting anyone run anything (a demo, or a preview of a branch), start it with
+`AGENTIC_OS_READONLY=1`: every page works, but running, resuming, stopping, approving and saving answer 403 and the page
+says it's a read-only preview. The menu on the left folds to icons with **Collapse**, and **☰ Setup** hides the
 run setup column when you want the whole width; both are remembered. Motion is switched off if your system asks for
 reduced motion.
 

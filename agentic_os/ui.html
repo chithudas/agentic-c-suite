@@ -350,12 +350,16 @@ body.rail-min #railToggle svg { transform: scaleX(-1) }
 .rdet h4 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--faint) }
 .rdet .prompt { white-space: pre-wrap; word-break: break-word; font-size: 13px; line-height: 1.55; max-height: 320px; overflow: auto; padding: 10px 12px; border-radius: 10px; background: var(--bg2); border: 1px solid var(--line) }
 .rdet dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; font-size: 12.5px } .rdet dt { color: var(--mute) } .rdet dd { margin: 0; min-width: 0; word-break: break-word }
-.rdet .copy { margin-top: 8px; font-size: 12px; padding: 5px 10px }
+.rdet .copy { font-size: 12px; padding: 6px 11px; border-radius: 9px }
+.rdet .pacts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px } .rdet .pacts .run-btn { margin-left: auto }
+.rdet textarea.pedit { width: 100%; min-height: 90px; resize: vertical; font: inherit; font-size: 13px; color: var(--ink); outline: none; transition: border-color .16s, box-shadow .16s }
+.rdet textarea.pedit:focus { border-color: color-mix(in srgb, var(--primary) 60%, var(--line)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent) }
+.rdet textarea.pedit.changed { border-color: color-mix(in srgb, var(--warn) 55%, var(--line)) }
 .ptools { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 20px 0 }
 .pform { display: flex; flex-direction: column; gap: 8px; margin: 12px 20px 0; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); max-width: 560px }
 .pform[hidden] { display: none }
 .pform .row { display: flex; gap: 8px; justify-content: flex-end }
-.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; padding: 16px 20px 24px }
+.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 14px; padding: 16px 0 24px }
 .pcard { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 14px; display: flex; flex-direction: column; gap: 10px }
 .pcard.current { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)) }
 .pcard .h { display: flex; justify-content: space-between; align-items: center; gap: 8px }
@@ -904,7 +908,8 @@ aside .field:nth-of-type(2) { animation-delay: 40ms } aside .field:nth-of-type(3
 .ap-now { margin: 6px 0 10px; padding: 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--warn) 55%, var(--line)); background: color-mix(in srgb, var(--warn) 8%, var(--panel)); animation: rise .25s var(--ease) both }
 .ap-now .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px }
 .wf-more { margin-top: 14px } .wf-more summary { cursor: pointer; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap } .wf-more[open] summary { margin-bottom: 10px }
-.wf-actions { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 16px -4px 0; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 92%, transparent); backdrop-filter: blur(10px); box-shadow: 0 -10px 30px rgba(0,0,0,.25) }
+.wf-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: -4px 0 14px; padding: 8px 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel) }
+.wf-actions button { padding: 7px 12px; font-size: 13px; border-radius: 10px } .wf-actions #wfApprove { margin-left: auto }
 .wf-actions .spacer { flex: 1 } .wf-actions .run-btn { padding: 10px 16px } .wf-actions .run-btn:not(:disabled) { background: linear-gradient(135deg, #f59e0b, #ea580c); box-shadow: 0 6px 20px color-mix(in srgb, #f59e0b 35%, transparent) }
 .wf-actions button:disabled { opacity: .45; cursor: not-allowed }
 .wfc.intro .wf-tl li { animation: rise .25s var(--ease) both; animation-delay: calc(var(--t0, 0ms) + var(--i) * 70ms) }
@@ -937,6 +942,34 @@ aside .field:nth-of-type(2) { animation-delay: 40ms } aside .field:nth-of-type(3
 .wf-actions .run-btn:not(:disabled) { animation: apGlow 2s ease-in-out infinite; animation-delay: var(--wfp) }
 @media (max-width: 1150px) { .wf-main, .wf-qa { grid-template-columns: minmax(0, 1fr) } }
 @media (max-width: 700px) { .wf-tl { grid-template-columns: repeat(5, minmax(56px, 1fr)); padding: 10px 6px } .wf-tl .lbl { font-size: 11px } .wf-tl small { display: none } }
+
+/* ---------- page headers and the remaining pages ---------- */
+.pg-head { animation: rise .22s var(--ease) both }
+.view > .tasks, .view > .files, .view > .settings, .view > #tree, .view > #summaryBody, .view > .pgrid { animation: rise .26s .06s var(--ease) both }
+.settings { max-width: 760px; display: flex; flex-direction: column; gap: 12px }
+.settings > .field, #keyRows > * { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px }
+.pgrid .pcard { transition: transform .18s, border-color .18s, box-shadow .18s } .pgrid .pcard:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--primary) 45%, var(--line)); box-shadow: 0 10px 26px color-mix(in srgb, var(--primary) 14%, transparent) }
+.files { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); overflow: hidden }
+.rrow { animation: rise .22s var(--ease) both }
+/* ---------- token finance ---------- */
+.fin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px } .fin-keys { grid-column: 1 / -1 }
+.fbar { display: grid; grid-template-columns: minmax(110px, 180px) 1fr 70px; gap: 10px; align-items: center; padding: 5px 2px; font-size: 13px; border-radius: 8px }
+.fbar.click { cursor: pointer } .fbar.click:hover { background: var(--panel2) }
+.fbar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .fbar b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600 }
+.fbar .tr { height: 10px; border-radius: 6px; background: var(--panel2); overflow: hidden } .fbar .tr i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 60%, var(--accent))); transform-origin: left; animation: growX .6s var(--ease) both; animation-delay: calc(var(--k) * 40ms) }
+.fkey { display: grid; grid-template-columns: minmax(140px, 1fr) repeat(3, minmax(90px, auto)); gap: 14px; padding: 9px 4px; border-top: 1px solid var(--line); font-size: 13px; align-items: center } .fkey:first-child { border-top: 0 } .fkey small { color: var(--faint); display: block }
+@media (max-width: 1000px) { .fin-grid { grid-template-columns: minmax(0, 1fr) } .fkey { grid-template-columns: 1fr 1fr } }
+
+/* ---------- responsive fixes from the audit ---------- */
+header { min-width: 0 } header .pill { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+@media (max-width: 1280px) and (min-width: 901px) {
+  header { gap: 10px; padding: 0 14px } .search { flex-basis: 220px; min-width: 120px } .search kbd { display: none }
+  .sys span { display: none } header .pill { max-width: 150px } .mb-l { font-size: 0 } .mb-l::after { content: "Create"; font-size: 14px } .team-pick { max-width: 170px }
+}
+.mt-node { min-width: min(230px, 100%); max-width: 100% } .mt-node small { max-width: 100% } .hz-owner, .onode.hz-ceao { max-width: 100% }
+.pcard .h { flex-wrap: wrap; gap: 6px } .filechips { flex-wrap: wrap } .card .why, .card .sub, .card .prompt { overflow-wrap: anywhere; min-width: 0 }
+.fside { min-width: 0 } .fside .zip { max-width: 100%; overflow: hidden; text-overflow: ellipsis }
+.ro-banner { position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%); z-index: 96; padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #1a1300; background: var(--warn); box-shadow: 0 10px 30px rgba(0,0,0,.4) }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important } aside, .app, .tab, .boot-bar i, .donut circle, .adrawer, .ad-ring .fg { transition: none !important } .org-loader .neon { stroke-dashoffset: 0 }
   .chart .line { stroke-dashoffset: 0 } .wf-check circle, .wf-check path { stroke-dashoffset: 0 } .wf-tl::after, .wi-ring .fg, .wi-bar i { transition: none !important } .chart .area { opacity: 1 } .cel-check circle, .cel-check path { stroke-dashoffset: 0 } .toast::after { display: none } }
 </style>
@@ -978,6 +1011,7 @@ aside .field:nth-of-type(2) { animation-delay: 40ms } aside .field:nth-of-type(3
       <button class="tab" role="tab" aria-selected="false" data-view="filesView" title="Files"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><span class="tl">Files</span><span class="n" id="tFiles">0</span></button>
       <button class="tab" role="tab" aria-selected="false" data-view="summary" title="Summary"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span class="tl">Summary</span></button>
       <button class="tab" role="tab" aria-selected="false" data-view="runsView" title="Runs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="tl">Runs</span><span class="n" id="tRuns">0</span></button>
+      <button class="tab" role="tab" aria-selected="false" data-view="financeView" title="Finance"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v10M9.5 9.5c0-1 1-1.5 2.5-1.5s2.5.7 2.5 1.7c0 2.4-5 1.3-5 3.8 0 1 1 1.7 2.5 1.7s2.5-.5 2.5-1.5"/></svg><span class="tl">Finance</span></button>
       <button class="tab" role="tab" aria-selected="false" data-view="settingsView" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span class="tl">Settings</span></button>
     </div>
     <a class="rail-card" href="/super" title="Design a company of agents for one idea, review it, then run it"><span class="gem" aria-hidden="true">◆</span><span class="tl"><b>Platinum Edition</b><small>Design a super team</small></span></a>
@@ -1084,10 +1118,7 @@ aside .field:nth-of-type(2) { animation-delay: 40ms } aside .field:nth-of-type(3
       </div>
     </section>
     <section class="view" id="projectsView" role="tabpanel" hidden>
-      <div class="ptools">
-        <div class="hint">Each project has its own folder, runs and progress. Open one to follow it, or resume where it stopped.</div>
-        <button class="run-btn" id="newProject" style="padding:8px 16px">+ New project</button>
-      </div>
+      <div class="ops-head pg-head"><div><h2>Projects</h2><div class="hint">Each project has its own folder, runs and progress. Open one to follow it, or resume where it stopped.</div></div><span class="spacer"></span><button class="run-btn sm" id="newProject">+ New project</button></div>
       <form class="pform" id="pform" hidden>
         <label class="label" for="pName">Project name</label>
         <input type="text" id="pName" placeholder="e.g. invoice-app" maxlength="80" required>
@@ -1128,6 +1159,7 @@ aside .field:nth-of-type(2) { animation-delay: 40ms } aside .field:nth-of-type(3
       <div id="orgFx" aria-hidden="true"></div>
     </section>
     <section class="view" id="tasksView" role="tabpanel" hidden>
+      <div class="ops-head pg-head"><div><h2>Tasks</h2><div class="hint">Every task in the open run: who gave it, who has it, and where it stands.</div></div><span class="spacer"></span></div>
       <div class="tasks" id="tasks"></div>
     </section>
     <section class="view" id="agentsView" role="tabpanel" hidden>
@@ -1153,6 +1185,14 @@ aside .field:nth-of-type(2) { animation-delay: 40ms } aside .field:nth-of-type(3
     <section class="view wfc" id="workflowView" role="tabpanel" hidden>
       <div class="ops-head"><div><h2>Workflow Command Center</h2><div class="hint">Orchestrate teams, inspect runs, approve work</div></div><span class="spacer"></span>
         <button class="run-btn sm" id="wfCreate" title="Opens Create AI Workforce: describe an idea and run a team">+ Create Workflow</button></div>
+      <div class="wf-actions" role="toolbar" aria-label="Run actions">
+        <button class="ghost" id="wfPause" title="Stops every agent after its current model call; Resume continues from the checkpoint">⏸ Pause</button>
+        <button class="ghost" id="wfResume" title="Continue the run from its last checkpoint">▶ Resume</button>
+        <button class="ghost" id="wfRetry" title="A failed run continues from its last checkpoint, retrying the step that failed">↻ Retry failed</button>
+        <button class="ghost" id="wfTraces" title="Every task, step by step">⌁ View traces</button>
+        <button class="run-btn" id="wfApprove">Review and approve →</button>
+      </div>
+
       <div class="wf-done" id="wfDone" hidden><div class="wf-check"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23"/><path d="M15 27l7 7 15-16"/></svg></div><div><b>Run completed successfully</b><div class="hint">Every task finished and you approved the result.</div></div><span class="spacer"></span><button class="ghost sm" data-go="summary">Final result</button><button class="ghost sm" data-go="filesView">Deliverables</button></div>
       <ol class="wf-tl" id="wfTl" aria-label="Run stages"></ol>
       <div class="kpis wfk" id="wfKpis"></div>
@@ -1175,16 +1215,9 @@ aside .field:nth-of-type(2) { animation-delay: 40ms } aside .field:nth-of-type(3
         <div class="panel" id="wfAppr"></div>
       </div>
       <details class="panel wf-more"><summary><b>Skills and MCP servers in detail</b><span class="hint">every skill and server, what it's for, who has it and what was used</span></summary><div class="tasks" id="workflow"></div></details>
-      <div class="wf-actions" role="toolbar" aria-label="Run actions">
-        <button class="ghost" id="wfPause" title="Stops every agent after its current model call; Resume continues from the checkpoint">⏸ Pause</button>
-        <button class="ghost" id="wfResume" title="Continue the run from its last checkpoint">▶ Resume</button>
-        <button class="ghost" id="wfRetry" title="A failed run continues from its last checkpoint, retrying the step that failed">↻ Retry failed</button>
-        <button class="ghost" id="wfTraces" title="Every task, step by step">⌁ View traces</button>
-        <span class="spacer"></span>
-        <button class="run-btn" id="wfApprove">Review and approve →</button>
-      </div>
     </section>
     <section class="view" id="activity" role="tabpanel" hidden>
+      <div class="ops-head pg-head"><div><h2>Activity</h2><div class="hint">The run as it happens: each agent's task, model, files and answer, nested under whoever handed it the work.</div></div><span class="spacer"></span></div>
       <div class="empty" id="emptyState">
         <div class="big">Your team is ready</div>
         Describe an idea, pick a team size and press Run. Each agent appears here as it starts, nested under whoever handed it the work.
@@ -1192,6 +1225,7 @@ aside .field:nth-of-type(2) { animation-delay: 40ms } aside .field:nth-of-type(3
       <div id="tree"></div>
     </section>
     <section class="view" id="filesView" role="tabpanel" hidden>
+      <div class="ops-head pg-head"><div><h2>Files</h2><div class="hint">Everything the team saved in the project folder. View, edit or download it all as a zip.</div></div><span class="spacer"></span></div>
       <div class="files">
         <div class="fside">
           <a class="ghost zip" id="zipLink" href="#" download>Download all (.zip)</a>
@@ -1201,12 +1235,25 @@ aside .field:nth-of-type(2) { animation-delay: 40ms } aside .field:nth-of-type(3
       </div>
     </section>
     <section class="view" id="runsView" role="tabpanel" hidden>
+      <div class="ops-head pg-head"><div><h2>Runs</h2><div class="hint">Every run, checkpointed. Click one for its prompt and settings; resume, view or run it again.</div></div><span class="spacer"></span></div>
       <div class="tasks">
         <div class="hint"><b id="runsFor"></b> Every run is checkpointed to <code>agentic-os.db</code> beside the YAML: events, each agent's memory and finished work. Stopped, failed or interrupted runs can be resumed from their last checkpoint.</div>
         <div id="runs"></div>
       </div>
     </section>
+    <section class="view" id="financeView" role="tabpanel" hidden>
+      <div class="ops-head pg-head"><div><h2>Token Finance</h2><div class="hint">Where the tokens went. The providers don't report prices, so this counts tokens, not money.</div></div><span class="spacer"></span></div>
+      <div class="kpis opsm" id="finKpis"></div>
+      <div class="fin-grid">
+        <div class="panel"><div class="ph"><b>By department</b><span class="spacer"></span><span class="hint">this run</span></div><div id="finDept"></div></div>
+        <div class="panel"><div class="ph"><b>By model</b><span class="spacer"></span><span class="hint">this run</span></div><div id="finModel"></div></div>
+        <div class="panel"><div class="ph"><b>Top agents</b><span class="spacer"></span><span class="hint">click for details</span></div><div id="finAgents"></div></div>
+        <div class="panel"><div class="ph"><b>Tokens over time</b><span class="spacer"></span><span class="hint" id="finTimeHint"></span></div><div id="finTime"></div></div>
+        <div class="panel fin-keys"><div class="ph"><b>API keys</b><span class="spacer"></span><span class="hint">across every run · key names only</span></div><div id="finKeys"></div></div>
+      </div>
+    </section>
     <section class="view" id="settingsView" role="tabpanel" hidden>
+      <div class="ops-head pg-head"><div><h2>Settings</h2><div class="hint">Providers and API keys. Keys stay on this computer and are never shown again after saving.</div></div><span class="spacer"></span></div>
       <div class="settings">
         <div class="field">
           <label class="label" for="defProvider">Default provider</label>
@@ -1222,12 +1269,14 @@ aside .field:nth-of-type(2) { animation-delay: 40ms } aside .field:nth-of-type(3
       </div>
     </section>
     <section class="view" id="summary" role="tabpanel" hidden>
+      <div class="ops-head pg-head"><div><h2>Summary</h2><div class="hint">The result the team hands you: the draft while it waits for your approval, the final once you approve.</div></div><span class="spacer"></span></div>
       <div class="empty" id="summaryEmpty">The final result appears here when the run finishes.</div>
       <div id="summaryBody"></div>
     </section>
   </main>
 </div>
 <div class="scrim" id="scrim"></div>
+<div class="ro-banner" id="roBanner" hidden role="note">Read-only preview: you can look at everything, but nothing runs, stops, gets approved or saved here.</div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div class="atip" id="atip" role="tooltip" hidden></div>
 <div class="adrawer" id="adrawer" role="complementary" aria-label="Agent details" hidden>
@@ -1338,6 +1387,7 @@ function showTab(id, force) {
   if (id === "workflowView") { wfIntro = true; $("wfKpis").dataset.built = ""; renderWorkflow(); refreshMcpStatus(); requestAnimationFrame(() => $("wzFit").click()); }  // the whole map in view
   if (id === "settingsView") loadSettings();
   if (id === "projectsView") refreshProjects();
+  if (id === "financeView") { $("finKpis").dataset.built = ""; renderFinance(); }
   if (id === "overview") { $("kpis").dataset.built = $("orgKpis").dataset.built = ""; ovOrgSig = actSig = deptSig = ""; renderOverview(); }  // the entrance each time you open it
 }
 function applyConfig(c) {
@@ -2061,6 +2111,57 @@ $("wfgWrap").addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventD
   v.addEventListener("pointerdown", e => { if (e.button || e.target.closest("button, .wfx-row, .wfx-sub div")) return; d = { x: e.clientX, y: e.clientY, l: v.scrollLeft, t: v.scrollTop }; });
   addEventListener("pointermove", e => { if (!d) return; v.classList.add("panning"); v.scrollLeft = d.l - (e.clientX - d.x); v.scrollTop = d.t - (e.clientY - d.y); });
   addEventListener("pointerup", () => { d = null; v.classList.remove("panning"); }); })();
+
+// ---------- Token Finance: tokens by department, model, agent and time; key usage across runs ----------
+function finBars(box, rows, total, onClick) {
+  if (!rows.length) { box.replaceChildren(el("div", "ov-empty", "No tokens recorded in this run yet.")); return; }
+  const max = Math.max(...rows.map(r => r[1]), 1);
+  box.replaceChildren(...rows.map(([label, v, c, name], k) => { const r = el("div", "fbar" + (onClick ? " click" : "")); r.style.setProperty("--c", c); r.style.setProperty("--k", k);
+    r.innerHTML = `<span title="${esc(label)}">${esc(label)}</span><div class="tr"><i style="width:${(100 * v / max).toFixed(1)}%"></i></div><b title="${total ? Math.round(100 * v / total) + "% of the run" : ""}">${fmtTok(v)}</b>`;
+    if (onClick) r.onclick = () => onClick(name || label); return r; }));
+}
+async function renderFinance() {
+  const spent = Object.values(pay).reduce((a, b) => a + b, 0), withTok = tasks.filter(t => t.tok);
+  const box = $("finKpis");
+  let keys = null; try { const st = await (await fetch("/settings")).json(); keys = Object.entries(st.providers).flatMap(([n, p]) => (p.saved || []).map(k => ({ prov: p.label || n, ...k }))); } catch { keys = null; }
+  const today = keys ? keys.reduce((a, k) => a + (k.usage?.today || 0), 0) : 0, all = keys ? keys.reduce((a, k) => a + (k.usage?.total || 0), 0) : 0;
+  const cards = [["Tokens this run", spent, "var(--warn)"], ["Per task", withTok.length ? Math.round(spent / Math.max(1, tasks.length)) : 0, "var(--accent)"],
+    ["Today, all keys", today, "var(--primary)"], ["All time, all keys", all, "var(--ok)"]];
+  if (box.dataset.built !== "1") { box.replaceChildren(...cards.map(([l, , c], i) => { const d = el("div", "kpi"); d.style.setProperty("--c", c); d.style.setProperty("--i", i);
+    d.innerHTML = `<div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9 10h6M9 14h6"/></svg></div><div><div class="v">0</div><div class="l">${l}</div><div class="s"></div></div>`; return d; })); box.dataset.built = "1"; }
+  cards.forEach(([, v], i) => countTo(box.children[i].querySelector(".v"), "fin" + i, v, fmtTok));
+  box.children[1].querySelector(".s").textContent = tasks.length ? `${tasks.length} tasks` : "no tasks yet";
+  box.children[2].querySelector(".s").textContent = keys ? `${keys.reduce((a, k) => a + (k.usage?.today_calls || 0), 0)} calls` : "couldn't read keys";
+  // by department, model, agent
+  const by = (f) => { const m = new Map(); for (const [a, v] of Object.entries(pay)) { const k = f(a); m.set(k, (m.get(k) || 0) + v); } return [...m].sort((x, y) => y[1] - x[1]); };
+  const deptOf = a => personNode(a).department || (nodeByName(a)?.key === org.top ? "Leadership" : "Other");
+  finBars($("finDept"), by(deptOf).slice(0, 12).map(([d, v]) => [d, v, d === "Leadership" ? "var(--primary)" : color(d)]), spent);
+  const mm = new Map(); withTok.forEach(t => { const k = t.model ? short(t.model) : "unknown"; mm.set(k, (mm.get(k) || 0) + t.tok); });
+  const modelRows = [...mm].sort((a, b) => b[1] - a[1]).map(([m, v], i) => [m, v, ["var(--accent2)", "var(--primary)", "var(--accent)", "var(--warn)"][i % 4]]);
+  if (modelRows.length) finBars($("finModel"), modelRows, spent); else $("finModel").replaceChildren(el("div", "ov-empty", spent ? "Tokens per model need the per-task counts, which start with this version: they fill in as the run goes on." : "No tokens recorded in this run yet."));
+  finBars($("finAgents"), Object.entries(pay).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([a, v]) => [a, v, color(personNode(a).department), a]), spent, openAgent);
+  // over time: tokens of the tasks that started in each slice of the run
+  const tb = $("finTime");
+  if (!withTok.length) { tb.replaceChildren(el("div", "ov-empty", "Tokens over time appear as tasks report their counts.")); $("finTimeHint").textContent = ""; }
+  else {
+    const t0 = Math.min(...withTok.map(t => t.t)), t1 = Math.max(...withTok.map(t => t.end || t.t)), N = 12, span = Math.max(1, t1 - t0), b = Array(N).fill(0);
+    withTok.forEach(t => b[Math.min(N - 1, Math.floor((t.t - t0) / span * N))] += t.tok);
+    const W = 600, Hh = 170, pad = 22, max = Math.max(...b, 1), X = i => pad + i * (W - pad * 2) / (N - 1), Y = v => Hh - pad - v / max * (Hh - pad * 2);
+    const pts = b.map((v, i) => [X(i), Y(v)]), d = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+    let len = 0; for (let i = 1; i < N; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    tb.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Tokens over the run"><defs><linearGradient id="lg2" x1="0" x2="1"><stop offset="0" stop-color="var(--warn)"/><stop offset="1" stop-color="var(--accent)"/></linearGradient>
+      <linearGradient id="ag2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--warn)" stop-opacity=".3"/><stop offset="1" stop-color="var(--warn)" stop-opacity="0"/></linearGradient></defs>
+      <path class="area" style="fill:url(#ag2)" d="${d} L${X(N - 1)} ${Hh - pad} L${X(0)} ${Hh - pad} Z"/><path class="line" style="stroke:url(#lg2);--len:${len.toFixed(0)}" d="${d}"/>
+      ${pts.map((p, i) => `<circle class="pt" cx="${p[0]}" cy="${p[1]}" r="3.5" style="--k:${i}"/>`).join("")}</svg>`;
+    $("finTimeHint").textContent = `peak ${fmtTok(max)} in one slice`;
+  }
+  // keys: names and usage only
+  const kb = $("finKeys");
+  if (!keys) kb.replaceChildren(el("div", "ops-state err", "<b>Couldn't read key usage</b>The service didn't answer."));
+  else if (!keys.length) kb.replaceChildren(el("div", "ov-empty", "No API keys saved on this server. Add one in Settings."));
+  else kb.replaceChildren(...keys.map(k => { const r = el("div", "fkey"); r.innerHTML = `<div><b>${esc(k.label || k.slot)}</b><small>${esc(k.prov)} · ${esc(k.slot)}</small></div>
+    <div><b>${fmtTok(k.usage?.today || 0)}</b><small>tokens today</small></div><div><b>${k.usage?.today_calls || 0}</b><small>calls today</small></div><div><b>${fmtTok(k.usage?.total || 0)}</b><small>all time</small></div>`; return r; }));
+}
 // view modes, zoom, fit, full screen, drag to pan
 document.querySelectorAll("#orgView .modes button").forEach(b => b.onclick = () => { orgMode = b.dataset.mode; localStorage.setItem("orgMode", orgMode); orgIntro = true; renderOrg(); });
 let orgZoom = +localStorage.getItem("orgZoom") || 1;
@@ -2809,11 +2910,12 @@ $("pform").onsubmit = async e => {
   await refreshProjects(); openProject(projectsList.find(p => p.name === name));
 };
 function renderRuns(active) {
-  const box = $("runs"); box.replaceChildren(); $("tRuns").textContent = runsList.length;
+  const box = $("runs"), fe = document.activeElement, keep = fe && fe.classList.contains("pedit") ? { id: fe.closest(".rrow")?.dataset.run, a: fe.selectionStart, b: fe.selectionEnd } : null;
+  box.replaceChildren(); $("tRuns").textContent = runsList.length;
   if (!runsList.length) { box.append(el("div", "empty", "<div class='big'>No runs yet</div>Press Run to start one.")); return; }
   const labels = STATUS_LABELS;
   for (const run of runsList) {
-    const row = el("div", "rrow" + (run.id === currentRun ? " current" : "") + (runOpen.has(run.id) ? " open" : ""));
+    const row = el("div", "rrow" + (run.id === currentRun ? " current" : "") + (runOpen.has(run.id) ? " open" : "")); row.dataset.run = run.id;
     const o = run.options || {};
     const scope = [o.lite ? "Lite" : "Full", o.only_departments ? `${o.only_departments.length} depts` : "", o.model_mode || "",
                    o.attachments?.length ? `${o.attachments.length} file${o.attachments.length > 1 ? "s" : ""} attached` : ""].filter(Boolean).join(" · ");
@@ -2839,14 +2941,22 @@ function renderRuns(active) {
     row.append(acts);
     if (runOpen.has(run.id)) {
       const det = el("div", "rdet"), files = (o.attachments || []).map(f => String(f).split("/").pop());
-      det.innerHTML = `<div><h4>Prompt</h4><div class="prompt">${esc(o.topic || CFG.topic || "(the topic in the team file)")}</div></div>
+      det.innerHTML = `<div><h4>Prompt <span class="hint" style="text-transform:none;letter-spacing:0;font-weight:400">· edit it here to run it again changed; this run keeps its own</span></h4><textarea class="prompt pedit" aria-label="Prompt for a new run" spellcheck="true"></textarea></div>
         <div><h4>Settings</h4><dl><dt>Project</dt><dd>${esc(o.project || "–")}</dd><dt>Team size</dt><dd>${o.lite ? "Lite · heads only" : "Full team"}</dd>
           <dt>Departments</dt><dd>${esc(o.only_departments ? o.only_departments.join(", ") : "all")}</dd><dt>Models</dt><dd>${esc(o.model_mode || "team default")}</dd>
           <dt>Files</dt><dd>${files.length ? esc(files.join(", ")) : "none"}</dd><dt>Run id</dt><dd>${esc(run.id)}</dd>
           <dt>Started</dt><dd>${esc(new Date(run.created * 1000).toLocaleString())}</dd><dt>Last change</dt><dd>${esc(new Date(run.updated * 1000).toLocaleString())}</dd>
           ${run.error ? `<dt>Error</dt><dd style="color:var(--bad)">${esc(run.error)}</dd>` : ""}</dl></div>`;
-      const cp = el("button", "ghost copy", "Copy prompt"); cp.onclick = async () => { try { await navigator.clipboard.writeText(o.topic || ""); cp.textContent = "Copied ✓"; } catch { cp.textContent = "Couldn't copy"; } setTimeout(() => cp.textContent = "Copy prompt", 1600); };
-      det.firstElementChild.append(cp);
+      const ta = det.querySelector(".pedit"), orig = o.topic || CFG.topic || ""; ta.value = runDraft.get(run.id) ?? orig;
+      const fit = () => { ta.style.height = "auto"; ta.style.height = Math.min(360, ta.scrollHeight + 4) + "px"; };
+      const acts2 = el("div", "pacts"), cp = el("button", "ghost copy", "Copy"), rs = el("button", "ghost copy", "Reset"), ld = el("button", "ghost copy", "Load into Create AI Workforce"), go = el("button", "run-btn copy", "Start run with this prompt");
+      const sync = () => { const changed = ta.value !== orig; rs.hidden = !changed; ta.classList.toggle("changed", changed); go.disabled = runActive || !ta.value.trim(); go.title = runActive ? "Another run is active: stop it first" : "Starts a new run now with this prompt and this run's settings"; };
+      ta.oninput = () => { runDraft.set(run.id, ta.value); sync(); fit(); };
+      cp.onclick = async () => { try { await navigator.clipboard.writeText(ta.value); cp.textContent = "Copied ✓"; } catch { cp.textContent = "Couldn't copy"; } setTimeout(() => cp.textContent = "Copy", 1600); };
+      rs.onclick = () => { ta.value = orig; runDraft.delete(run.id); sync(); fit(); };
+      ld.onclick = () => rerun(run, ta.value);
+      go.onclick = () => { if (go.disabled) return; rerun(run, ta.value, true); };
+      acts2.append(cp, rs, ld, go); det.firstElementChild.append(acts2); sync(); requestAnimationFrame(fit);
       const crs = run.id === currentRun ? decisions.filter(d => !d.approved && d.feedback) : [];  // your later prompts: change requests, known for the open run
       if (crs.length) { const h = el("h4", "", `Your change requests (${crs.length})`); h.style.marginTop = "14px"; det.firstElementChild.append(h);
         crs.forEach((d, i) => { const c = el("div", "prompt"); c.style.marginBottom = "8px"; c.style.maxHeight = "180px";
@@ -2856,13 +2966,15 @@ function renderRuns(active) {
     }
     box.append(row);
   }
+  if (keep) { const t = box.querySelector(`.rrow[data-run="${CSS.escape(keep.id || "")}"] .pedit`); if (t) { t.focus(); t.setSelectionRange(keep.a, keep.b); } }  // a redraw mid-edit keeps your cursor
 }
-const runOpen = new Set();  // runs whose prompt is unfolded in the Runs tab
-function rerun(run) {  // fill Create AI Workforce with a run's prompt and settings; you check them and press Run (nothing starts here)
+const runOpen = new Set(), runDraft = new Map();  // runs whose prompt is unfolded in the Runs tab; prompts being edited there
+function rerun(run, topic, start) {  // fill Create AI Workforce with a run's prompt (as edited) and settings; start only on your click of "Start run"
   const o = run.options || {};
-  $("topic").value = o.topic || ""; if (o.project && CFG.has_workspace) $("project").value = o.project;
+  $("topic").value = topic ?? o.topic ?? ""; if (o.project && CFG.has_workspace) $("project").value = o.project;
   setMode(!!o.lite); selected = new Set(o.only_departments && o.only_departments.length ? o.only_departments.filter(d => depts.includes(d)) : depts); renderDepts();
   if (o.model_mode) { const v = o.model_mode, pvv = provOf(v); if (PROV[pvv]) { pv.value = pvv; fillModes(v); modelHint(); } }
+  if (start) { runDraft.delete(run.id); $("run").click(); toast("var(--primary)", "▶", "Starting a new run", "With the edited prompt and this run's settings. Follow it on the Overview or Organization."); return; }
   narrow.matches ? drawer(true) : setupShown(true); $("topic").focus();
   toast("var(--primary)", "↻", "Loaded into Create AI Workforce", (o.attachments || []).length ? "Attach that run's files again if you still need them, then press Run." : "Check the prompt and settings, then press Run.");
 }
@@ -3123,6 +3235,7 @@ $("fileName").textContent = $("dlgFile").textContent = CFG.file;
 $("favicon").href = $("logo").src;
 // ---------- platinum: overview, search, notifications, toasts, celebration ----------
 $("railLogo").src = $("heroLogo").src = $("logo").src;
+$("roBanner").hidden = !CFG.readonly;
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 let feed = [], feedSeen = new Set(), notes = [], unread = 0;
 const FEEDC = { start: "var(--primary)", done: "var(--ok)", failed: "var(--bad)", hired: "var(--warn)", approval: "var(--warn)", decision: "var(--accent)", final: "var(--ok)", error: "var(--bad)", resumed: "var(--accent2)" };

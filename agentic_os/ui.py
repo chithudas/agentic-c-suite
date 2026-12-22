@@ -54,7 +54,12 @@ def config(yaml_path, text):
                           for k, v in agentic_os.load_providers(yaml_path.parent).items()},
             "default_provider": agentic_os.tier_set("auto"),
             "topic": cfg.get("topic", ""), "project": cfg.get("project", ""), "title": cfg.get("title", ""),
-            "setup": setup(cfg)}
+            "setup": setup(cfg), "readonly": readonly()}
+
+
+def readonly():
+    """AGENTIC_OS_READONLY=1: a look-only server (a preview or a demo): nothing can run, stop, approve or be saved."""
+    return os.environ.get("AGENTIC_OS_READONLY", "") not in ("", "0", "false", "no")
 
 
 def setup(cfg):
@@ -456,6 +461,8 @@ def make_handler(yaml_path, store=None, gateway=None):
             if not self._local():
                 return
             d = self._body()
+            if readonly() and self.path in ("/run", "/resume", "/stop", "/approve", "/save", "/file", "/settings", "/design", "/projects"):
+                return self._send(403, "This is a read-only preview: nothing runs, stops, gets approved or saved here.")
             if self.path == "/settings":
                 if not gateway:
                     return self._send(409, "Keys are managed outside the app (AGENTIC_OS_GATEWAY_URL is set).")
