@@ -1,0 +1,41 @@
+# Platinum redesign: audit and plan
+
+Branch `ui/platinum-redesign`. The goal is to turn the run page into an AI workforce command center without losing what works today. Each step is one small commit on this branch. `main` and the live service stay untouched until the branch is reviewed.
+
+## What the app is today (audit)
+
+| Piece | Where | Notes |
+|---|---|---|
+| Stack | Python `ThreadingHTTPServer` (`agentic_os/ui.py`), with one self-contained page each for `ui.html` and `super.html` | No framework, no build step and no npm. Each page is plain HTML, CSS and JS, read from disk on every request. The redesign keeps this. |
+| Routes | `/` the run page, `/super` the Super team page, plus the JSON endpoints `/runs`, `/projects`, `/setup`, `/team`, `/supers`, `/files`, `/file`, `/zip`, `/settings`, `/mcp`, `/design`, `/run`, `/resume`, `/stop`, `/approve`, `/save` | No route or API contract changes are planned. |
+| Live data | `/stream?run=` NDJSON: the saved history, then `caught_up`, then live events, with `ping` every 15 s | Event types: start, done, model, tokens, file, hired, skill, mcp, approval, decision, final, status, error, stopped, interrupted, resumed |
+| Organisation | The page config's `org` (top plus nodes) is built from the team YAML; `departments` and `team` too | It is the real hierarchy: CEAO, then department heads, then specialists. Hired agents arrive as `hired` events. |
+| Storage | SQLite `agentic-os.db`, with the tables runs, events, memory, task_outputs and projects | No migrations are planned. |
+| Auth | The service listens on localhost only. Remote access goes through a basic-auth proxy and a Cloudflare tunnel. | There are no users, roles or permissions inside the app, so there is nothing to gate in the UI beyond what the server already refuses. |
+| Tests | `python test_agentic_os.py` | It covers the server, the stream and the page markers. There is no linter or typechecker. |
+
+## Real data available for each proposed workspace
+
+| Workspace | Real source | Plan |
+|---|---|---|
+| Overview | Counts from the stream (working, queued, done, hand-offs, tokens, files and time), `awaiting` approval, `/runs`, `/projects` and the org size | Build it from these. Add no trend percentages, because there is no history of them. |
+| Organisation | `org` config plus events | Keep the current chart and add pan, zoom, fit, search, filters and an agent drawer |
+| Agents | `org` nodes and per-agent tasks, tokens, models, skills and MCP calls from the stream | Drawer tabs: Overview, Tasks, Activity, Tools and Model. Memory gets its own read-only endpoint (an addition) or is left out. |
+| Projects, Tasks, Workflow, Activity, Files, Summary, Runs and Settings | They exist today | Restyle them only |
+| Traces | `model`, `tokens` and `mcp` events (model, tier and tokens; MCP start and end) | Show them per agent in the drawer. There is no latency data beyond the MCP start and end times. |
+| Approvals | `approval` and `decision` events | Add a history of rounds and keep the approval bar |
+| Finance | Tokens for each agent and each run | Show tokens only, because there are no prices or budgets |
+| Evaluations, users, roles, budgets, notifications service | **None** | Leave them out. They would be dead links or fake data. |
+
+## Steps
+
+1. **Design tokens and navigation shell**: navy surfaces, a blue primary, violet for orchestration, and a collapsible left navigation that replaces the tab row. Every view and id is unchanged.
+2. **Overview**: KPI cards from real counts, with number interpolation, approvals waiting and recent activity.
+3. **Org canvas controls**: pan and zoom, fit to screen, full screen, search and a status filter.
+4. **Agent drawer**: click an agent to see its overview, tasks, activity, tools and model, from the stream.
+5. **Department headers**: the head, counts (active, idle, failed) and workload, with each department expandable on its own.
+6. **Motion pass** to the spec's timings (180–280 ms, a pulse only while running), with reduced motion respected.
+7. **Approvals history and token finance view**.
+8. **Responsive and accessibility check** with Playwright screenshots at desktop, tablet and phone sizes, and the tests.
+
+The illustrative figures in the design PDF (48 agents, +12 %, and so on) are never shown. Every number on screen comes from the server.
