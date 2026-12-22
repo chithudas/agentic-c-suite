@@ -303,12 +303,31 @@ scripts:
 ## Super team: a company designed for your idea
 
 Don't see a company model that fits? Open **✨ Super team** at the top of the app: a page of its own for designing a
-company for one idea. Type the idea and press **Design the team**. A designer agent on your provider's strongest model
+company for one idea, in four steps (Idea, Options, Design, Review and run). Type the idea (or start from one of the
+examples), pick your options and press **Design the team**. A designer agent on your provider's strongest model
 writes a team YAML for it in steps, so no answer is too long to come back whole: first the structure (departments,
 heads, specialists and the CEAO's phases), then each department's briefs, three departments at a time. The result: the departments it needs (5 to 9), a head for each, 20 to 40 specialists with concrete
 instructions and the files they save, skills from the catalog, MCP servers where they help, QA and HR. The app checks
 the design (one top role, every team member exists, no loops, everyone reachable, a department and instructions for
 each role) and sends any problems back to be fixed. Skills or servers that don't exist are dropped.
+
+**Options shape the design.** Every choice goes to the designer as a rule, and the page remembers them in your browser:
+
+| Option | What it does |
+|---|---|
+| **Team size** | Compact (3 to 5 departments, 10 to 20 roles), Balanced (5 to 9, 20 to 40) or Large (7 to 10, 35 to 55) |
+| **Departments** | Click a department to require it, again to leave it out, again to let the designer decide |
+| **Deliverables** | Web app, mobile app, API, admin dashboard, marketing site, docs, pitch deck, launch plan, financial model, legal documents: someone owns each |
+| **Tech stack** | Typed or picked from suggestions; the team is staffed for it |
+| **Compliance** | GDPR, HIPAA, SOC 2, PCI DSS, ISO 27001, WCAG, FERPA, COPPA, CCPA: each gets an owner and a checklist |
+| **QA and hiring** | QA before approval on or off, with up to 5 fix rounds; hiring during the run on or off, with the most hires allowed. Written into the team file |
+| **Workflow** | Plan the CEAO's phases along a workflow recipe, with its skills and servers; the run follows it too |
+| **MCP servers** | Which servers the designer may hand out (all, only those needing no key, or your pick); keys you haven't set are marked |
+| **Anything else** | Free-form notes for the designer |
+
+The side panel sums up your choices with the expected team size, then shows the design's progress: a ring, and the
+steps (reading the requirements, structure, each department's briefs, checking) with the time taken. The options are
+also noted at the top of the team file. API: `POST /design` takes them as `options`.
 
 **Have a requirements document?** Press **Attach requirements** (or drop files on the idea box, or paste a screenshot):
 PDF, Word, PowerPoint, text, CSV, JSON, YAML, HTML or pictures, up to 20 MB a file and 40 MB in all. The idea becomes
@@ -318,11 +337,13 @@ everything they ask for. When you press **Run this team** the same files go to t
 
 ![Super team page: type an idea, the designer works (and fixes a problem it finds), then the team appears as cards for review, with the CEAO's phases and one card per department, before Run this team](docs/super-team.gif)
 
-**You review it before anything runs.** The page shows the structure as cards: the company and its counts, the CEAO with
-the phases of the work, and one card per department with its head and specialists, their skills and MCP servers. Click
-anyone to read their full instructions. Then **Run this team**, **Redesign**, or **Open in main page** to adjust it with
-**Edit team YAML**. The team is saved as `examples/<project>_team.yaml`, joins the company switcher, and is listed under
-*Your super teams* to review again.
+**You review it before anything runs.** The review opens with the team's counts (roles, departments, specialists,
+skills, MCP servers, QA, hiring) and three tabs: **Organization** (the CEAO with the phases of the work, and one card per
+department with its head and specialists, their skills and MCP servers; find a role, skill or server, click anyone to
+read their full instructions, or expand all), **Roles table** (sortable) and **Team file (YAML)** (copy or download).
+Then **Run this team**, **Redesign**, **⇩ YAML**, or **Open in main page** to adjust it with **Edit team YAML**. The team
+is kept in the app's database, joins the company switcher, and is listed under *Your super teams* (searchable, newest
+first) to review again.
 
 For "a mobile and web app for independent dog groomers: booking, SMS reminders, payments, pet history" it designed
 *GroomerFlow*: 28 roles across product, engineering (backend, mobile, web, QA), DevOps, security, legal and privacy,

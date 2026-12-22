@@ -6,105 +6,225 @@
 <title>Super team · Agentic C-Suite</title>
 <style>
 :root {
-  --bg: #0b0d12; --bg2: #11141b; --panel: #161a23; --panel2: #1c2130; --line: #262c3b;
-  --ink: #e8eaf0; --mute: #8b93a7; --faint: #5b6378;
-  --accent: #7c5cff; --accent2: #22d3ee; --ok: #34d399; --warn: #fbbf24; --bad: #f87171;
-  --radius: 14px; --shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px rgba(0,0,0,.35);
+  --bg: #070b16; --bg2: #0a1020; --panel: #0f1729; --panel2: #141e35; --line: #1d2842;
+  --ink: #e6ebf5; --mute: #8e9ab4; --faint: #5f6c88;
+  --primary: #3b82f6; --accent: #8b5cf6; --accent2: #22d3ee; --ok: #2dd4bf; --warn: #f59e0b; --bad: #f87171;
+  --radius: 14px; --ease: cubic-bezier(.2,.7,.2,1); --shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px rgba(0,0,0,.35);
 }
 @media (prefers-color-scheme: light) {
   :root { --bg:#f4f5f9; --bg2:#eceef4; --panel:#ffffff; --panel2:#f7f8fb; --line:#e3e6ee;
           --ink:#151821; --mute:#5d6578; --faint:#9aa1b2; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 4px 16px rgba(16,24,40,.06); }
 }
 * { box-sizing: border-box }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.55 "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif }
+[hidden] { display: none !important }
+body { margin: 0; background: radial-gradient(1200px 500px at 10% -10%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%),
+       radial-gradient(900px 420px at 100% 0, color-mix(in srgb, var(--primary) 12%, transparent), transparent 60%), var(--bg);
+       color: var(--ink); font: 14px/1.55 "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; min-height: 100vh }
 button, input, textarea, select { font: inherit; color: inherit }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px }
-header { display: flex; align-items: center; gap: 14px; padding: 12px 24px; border-bottom: 1px solid var(--line); position: sticky; top: 0;
-         background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(12px); z-index: 2 }
-header a { color: var(--mute); text-decoration: none; font-size: 13px } header a:hover { color: var(--ink) }
-.brand { font-weight: 700 } .spacer { flex: 1 }
-main { max-width: 1180px; margin: 0 auto; padding: 24px }
-h1 { font-size: 22px; margin: 0 0 4px } .lead { color: var(--mute); margin: 0 0 18px }
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow) }
-textarea { width: 100%; min-height: 96px; resize: vertical; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px }
-select { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px }
-.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px }
-.btn { border: 0; border-radius: 10px; padding: 10px 16px; font-weight: 700; cursor: pointer; color: #fff; background: linear-gradient(135deg, var(--accent), #5b8cff) }
-.btn:disabled { opacity: .6; cursor: progress }
-.ghost { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 9px 14px; cursor: pointer; font-weight: 600; text-decoration: none; color: var(--ink) }
-.hint { font-size: 12px; color: var(--faint) } .status { font-size: 13px; color: var(--mute) } .status.bad { color: var(--bad) } .status.ok { color: var(--ok) }
-.spin { width: 12px; height: 12px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; display: inline-block; animation: s 1s linear infinite; vertical-align: -2px; margin-right: 6px }
-@keyframes s { to { transform: rotate(360deg) } }
-.sec { margin: 26px 0 10px; display: flex; align-items: baseline; gap: 10px } .sec h2 { font-size: 16px; margin: 0 }
-.summary { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px }
-.pill { font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel2); color: var(--mute) }
-.pill b { color: var(--ink) }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px }
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow);
-        border-top: 3px solid var(--c, var(--accent)) }
-.card .hd { padding: 12px 14px; background: color-mix(in srgb, var(--c, var(--accent)) 9%, var(--panel)) }
-.dept { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--c, var(--accent)) }
-.who { display: flex; gap: 10px; align-items: center }
-.av { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: 12px; color: #fff; flex: none;
-      background: var(--c, var(--accent)) }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 8px }
+@keyframes rise { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
+@keyframes popIn { from { opacity: 0; transform: scale(.85) } to { opacity: 1; transform: none } }
+@keyframes shine { to { background-position: -200% 0 } }
+@keyframes spin { to { transform: rotate(360deg) } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 60%, transparent) } 100% { box-shadow: 0 0 0 10px transparent } }
+@keyframes float { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-5px) } }
+@keyframes chipPop { 0% { transform: scale(1) } 40% { transform: scale(1.12) } 100% { transform: scale(1) } }
+@keyframes shake { 0%, 100% { transform: translateX(0) } 25% { transform: translateX(-5px) } 75% { transform: translateX(5px) } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
+
+header { display: flex; align-items: center; gap: 16px; padding: 12px 24px; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5;
+         background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(14px) }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800 } .brand i { font-style: normal; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--accent), var(--primary)); box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 40%, transparent); animation: float 4s ease-in-out infinite }
+.steps { display: flex; gap: 6px; margin: 0 auto } .steps span { display: flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; color: var(--faint); border: 1px solid transparent; transition: all .25s }
+.steps b { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; background: var(--panel2); color: var(--mute); transition: all .25s }
+.steps span.on { color: var(--ink); border-color: color-mix(in srgb, var(--primary) 45%, var(--line)); background: color-mix(in srgb, var(--primary) 12%, transparent) }
+.steps span.on b { background: var(--primary); color: #fff; animation: pulse 1.8s ease-out infinite } .steps span.done b { background: var(--ok); color: #04241f } .steps span.done { color: var(--mute) }
+header a { color: var(--mute); text-decoration: none; font-size: 13px; white-space: nowrap } header a:hover { color: var(--ink) }
+main { max-width: 1320px; margin: 0 auto; padding: 26px 24px 60px }
+.hero h1 { font-size: 30px; line-height: 1.15; margin: 0 0 6px; background: linear-gradient(90deg, #fff, #93c5fd 40%, #c4b5fd 70%, #fff); background-size: 200% 100%;
+           -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 8s linear infinite }
+@media (prefers-color-scheme: light) { .hero h1 { background-image: linear-gradient(90deg, #0f1729, #2563eb 45%, #7c3aed 70%, #0f1729) } }
+.hero p { color: var(--mute); margin: 0 0 20px; max-width: 760px }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; align-items: start }
+.card { background: linear-gradient(160deg, var(--panel2), var(--panel)); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); margin-bottom: 16px; animation: rise .35s var(--ease) both }
+.card h2 { font-size: 15px; margin: 0 0 4px; display: flex; align-items: center; gap: 8px } .card h2 .n { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; font-size: 11.5px; color: #fff; background: linear-gradient(135deg, var(--primary), var(--accent)) }
+.hint { font-size: 12px; color: var(--faint) } .sub { font-size: 12.5px; color: var(--mute) }
+textarea, input[type=text], select { width: 100%; background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; transition: border-color .15s, box-shadow .15s }
+textarea:focus, input[type=text]:focus, select:focus { border-color: color-mix(in srgb, var(--primary) 60%, var(--line)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent); outline: none }
+textarea { min-height: 110px; resize: vertical } textarea.dragover { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--bg2)) }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px } .spacer { flex: 1 }
+.btn { border: 0; border-radius: 11px; padding: 11px 18px; font-weight: 700; cursor: pointer; color: #fff; background: linear-gradient(135deg, var(--primary), var(--accent));
+       box-shadow: 0 8px 22px color-mix(in srgb, var(--primary) 35%, transparent); transition: transform .15s, box-shadow .15s, opacity .15s }
+.btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 12px 28px color-mix(in srgb, var(--primary) 45%, transparent) } .btn:disabled { opacity: .55; cursor: progress }
+.btn.wide { width: 100%; padding: 13px; font-size: 15px }
+.ghost { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 8px 13px; cursor: pointer; font-weight: 600; text-decoration: none; color: var(--ink); transition: border-color .15s, background .15s; display: inline-flex; align-items: center; gap: 6px }
+.ghost:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--line)); background: var(--panel2) } .ghost.sm { padding: 5px 10px; font-size: 12.5px }
+.opt { padding: 14px 0; border-top: 1px solid var(--line) } .opt:first-of-type { border-top: 0; padding-top: 6px }
+.opt > label, .opt .lab { display: flex; align-items: baseline; gap: 8px; font-weight: 650; font-size: 13.5px; margin-bottom: 8px } .opt .lab .hint { font-weight: 400 }
+.seg3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
+.seg3 button { text-align: left; padding: 10px 12px; border-radius: 11px; border: 1px solid var(--line); background: var(--bg2); cursor: pointer; transition: all .18s }
+.seg3 button b { display: block; font-size: 13.5px } .seg3 button span { font-size: 12px; color: var(--mute) }
+.seg3 button[aria-pressed=true] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, var(--bg2)); box-shadow: 0 0 0 1px var(--primary), 0 8px 20px color-mix(in srgb, var(--primary) 20%, transparent) }
+.chips { display: flex; flex-wrap: wrap; gap: 6px }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg2); color: var(--mute); cursor: pointer; font-size: 12.5px; transition: all .15s; user-select: none }
+.chip:hover { color: var(--ink); border-color: color-mix(in srgb, var(--primary) 45%, var(--line)); transform: translateY(-1px) }
+.chip.on { color: #fff; border-color: var(--primary); background: color-mix(in srgb, var(--primary) 70%, transparent); box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 28%, transparent) }
+.chip.skip { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 55%, var(--line)); background: color-mix(in srgb, var(--bad) 10%, var(--bg2)); text-decoration: line-through }
+.chip.pop { animation: chipPop .3s var(--ease) } .chip small { font-size: 10.5px; opacity: .8 } .chip .k { color: var(--warn); font-size: 10.5px }
+.chip.sugg { height: 26px; font-size: 12px; border-style: dashed }
+.legend { display: flex; gap: 12px; font-size: 11.5px; color: var(--faint); margin-top: 6px } .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: 0 }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+.tog { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 11px; border: 1px solid var(--line); background: var(--bg2) }
+.tog b { font-size: 13px } .tog .sub { font-size: 11.5px }
+.sw { position: relative; width: 40px; height: 22px; flex: none } .sw input { opacity: 0; width: 0; height: 0 }
+.sw span { position: absolute; inset: 0; border-radius: 999px; background: var(--line); cursor: pointer; transition: background .2s }
+.sw span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--mute); transition: transform .2s var(--ease), background .2s }
+.sw input:checked + span { background: color-mix(in srgb, var(--primary) 75%, transparent) } .sw input:checked + span::after { transform: translateX(18px); background: #fff }
+.step { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--panel) }
+.step button { border: 0; background: none; width: 28px; height: 28px; cursor: pointer; color: var(--mute) } .step button:hover { color: var(--ink); background: var(--panel2) }
+.step output { min-width: 26px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums }
+.tog.off .step { opacity: .4; pointer-events: none }
+.fchip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 3px 4px 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel2); animation: popIn .2s both }
+.fchip span { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .fchip button { border: 0; background: none; cursor: pointer; color: var(--mute); padding: 0 6px; font-size: 14px }
+/* side: summary and progress */
+.side { position: sticky; top: 76px }
+.sum-list { display: grid; gap: 6px; margin: 10px 0 14px } .sum-list div { display: flex; gap: 8px; font-size: 12.5px } .sum-list dt { color: var(--faint); min-width: 92px } .sum-list dd { margin: 0; color: var(--ink); overflow-wrap: anywhere }
+.est { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; background: color-mix(in srgb, var(--primary) 9%, var(--bg2)); border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--line)); margin-bottom: 12px }
+.est b { font-size: 20px; font-variant-numeric: tabular-nums } .est span { font-size: 12px; color: var(--mute) }
+.prog { text-align: center } .ring { width: 120px; height: 120px; margin: 6px auto 10px; position: relative }
+.ring svg { transform: rotate(-90deg) } .ring circle { fill: none; stroke-width: 9 } .ring .bg { stroke: var(--line) } .ring .fg { stroke: url(#rg); stroke-linecap: round; transition: stroke-dashoffset .8s var(--ease) }
+.ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 24px; font-variant-numeric: tabular-nums }
+.plist { list-style: none; padding: 0; margin: 10px 0; text-align: left; display: grid; gap: 6px } .plist li { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--faint) }
+.plist li i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); flex: none; display: grid; place-items: center; font-style: normal; font-size: 10px }
+.plist li.on { color: var(--ink) } .plist li.on i { border-color: var(--primary); border-top-color: transparent; animation: spin 1s linear infinite }
+.plist li.done { color: var(--mute) } .plist li.done i { border-color: var(--ok); background: var(--ok); color: #04241f }
+.status { font-size: 12.5px; color: var(--mute); min-height: 18px } .status.bad { color: var(--bad) } .status.ok { color: var(--ok) } .shake { animation: shake .35s }
+/* review */
+.rv-head { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap } .rv-head h1 { margin: 2px 0 4px; font-size: 24px } .rv-head .sub { max-width: 720px }
+.rv-act { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-left: auto }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 14px 0 4px }
+.kpi { padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg2); animation: rise .3s var(--ease) both; animation-delay: calc(var(--k) * 50ms) }
+.kpi b { display: block; font-size: 20px; font-variant-numeric: tabular-nums } .kpi span { font-size: 12px; color: var(--mute) }
+.tabs { display: flex; gap: 4px; margin: 16px 0 12px; border-bottom: 1px solid var(--line) } .tabs button { border: 0; background: none; padding: 9px 14px; cursor: pointer; color: var(--mute); font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px }
+.tabs button[aria-selected=true] { color: var(--ink); border-bottom-color: var(--primary) }
+.tools { display: flex; gap: 8px; align-items: center; margin-bottom: 12px } .tools input { max-width: 320px }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px }
+.dc { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; border-top: 3px solid var(--c); animation: rise .35s var(--ease) both; animation-delay: calc(var(--k) * 45ms); transition: transform .16s, box-shadow .16s }
+.dc:hover { transform: translateY(-2px); box-shadow: 0 12px 28px color-mix(in srgb, var(--c) 16%, transparent) }
+.dc .hd { padding: 12px 14px; background: color-mix(in srgb, var(--c) 9%, var(--panel)) } .dept { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--c) }
+.who { display: flex; gap: 10px; align-items: center } .av { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: 12px; color: #fff; flex: none; background: var(--c) }
 .nm { font-weight: 700 } .rl { font-size: 12px; color: var(--mute) }
-.person { padding: 10px 14px; border-top: 1px solid var(--line); cursor: pointer }
-.person:hover { background: var(--panel2) }
+.person { padding: 10px 14px; border-top: 1px solid var(--line); cursor: pointer; transition: background .15s } .person:hover { background: var(--panel2) }
+.person.dim { opacity: .3 } .person.hit { background: color-mix(in srgb, var(--primary) 10%, transparent) }
 .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px }
 .tag { font-size: 11px; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel2); color: var(--mute) }
 .tag.mcp { border-color: color-mix(in srgb, var(--accent2) 55%, var(--line)); color: var(--ink); background: color-mix(in srgb, var(--accent2) 12%, var(--panel)) }
 .tag.qa { border-color: color-mix(in srgb, var(--ok) 55%, var(--line)); color: var(--ink); background: color-mix(in srgb, var(--ok) 12%, var(--panel)) }
-.instr { display: none; margin-top: 8px; font-size: 12.5px; color: var(--mute); white-space: pre-wrap; background: var(--panel2); border-radius: 8px; padding: 8px 10px }
-.person.open .instr { display: block }
-.more { font-size: 11px; color: var(--faint) }
-.ceo .instr { display: block }
-.actions { position: sticky; bottom: 0; margin-top: 22px; padding: 14px 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
-           background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); border-radius: var(--radius); backdrop-filter: blur(10px) }
-.list { display: flex; flex-direction: column; gap: 6px }
-.list a { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; text-decoration: none; color: var(--ink); background: var(--panel) }
-.list a:hover { background: var(--panel2) }
-.fchip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 3px 4px 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel2) }
-.fchip span { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.fchip button { border: 0; background: none; cursor: pointer; color: var(--mute); padding: 0 6px; font-size: 14px; line-height: 1 }
-textarea.dragover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--panel2)) }
+.instr { display: none; margin-top: 8px; font-size: 12.5px; color: var(--mute); white-space: pre-wrap; background: var(--bg2); border-radius: 8px; padding: 8px 10px }
+.person.open .instr, .ceo .instr { display: block } .more { font-size: 11px; color: var(--faint) }
+table { width: 100%; border-collapse: collapse; font-size: 13px } th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top }
+th { font-size: 11.5px; color: var(--faint); text-transform: uppercase; letter-spacing: .05em; cursor: pointer; user-select: none; white-space: nowrap } th:hover { color: var(--ink) }
+tbody tr { animation: rise .25s var(--ease) both } tbody tr:hover { background: var(--panel2) }
+pre.yaml { margin: 0; max-height: 60vh; overflow: auto; white-space: pre; font-size: 12px; background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 12px }
+/* past teams */
+.sec { margin: 30px 0 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap } .sec h2 { font-size: 17px; margin: 0 } .sec input { max-width: 280px; margin-left: auto }
+.past { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px }
+.pc { text-align: left; border: 1px solid var(--line); border-radius: 13px; background: linear-gradient(160deg, var(--panel2), var(--panel)); padding: 13px 14px; cursor: pointer; color: inherit; animation: rise .3s var(--ease) both; animation-delay: calc(var(--k) * 35ms); transition: transform .16s, border-color .16s, box-shadow .16s }
+.pc:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); box-shadow: 0 10px 26px color-mix(in srgb, var(--accent) 16%, transparent) }
+.pc b { display: block; font-size: 14px } .pc p { margin: 4px 0 8px; font-size: 12.5px; color: var(--mute); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.pc small { font-size: 11.5px; color: var(--faint) }
+.empty { padding: 26px; text-align: center; color: var(--faint); border: 1px dashed var(--line); border-radius: 12px }
+@media (max-width: 1040px) { .layout { grid-template-columns: minmax(0, 1fr) } .side { position: static } .steps { display: none } }
+@media (max-width: 640px) { .seg3, .two { grid-template-columns: 1fr } main { padding: 18px 14px 40px } .hero h1 { font-size: 24px } }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs></svg>
 <header>
-  <span class="brand">✨ Super team</span>
-  <span class="hint">Design a company of agents for one idea, review it, then run it</span>
-  <span class="spacer"></span>
+  <span class="brand"><i>✨</i> Super team</span>
+  <nav class="steps" aria-label="Steps"><span data-s="1" class="on"><b>1</b>Idea</span><span data-s="2"><b>2</b>Options</span><span data-s="3"><b>3</b>Design</span><span data-s="4"><b>4</b>Review &amp; run</span></nav>
   <a href="/">← Back to Agentic C-Suite</a>
 </header>
 <main>
-  <section id="designer">
-    <h1>Design a team for your idea</h1>
-    <p class="lead">A designer agent writes the departments, heads and specialists your idea needs, with their skills and MCP servers.
-      You review the structure below before anything runs.</p>
-    <div class="panel">
-      <textarea id="idea" placeholder="e.g. A mobile and web app for independent dog groomers: online booking, SMS reminders, payments and a client pet history. Or attach your requirements document."></textarea>
-      <div class="row" id="attach">
-        <button class="ghost" id="attachBtn" type="button">Attach requirements</button>
-        <input type="file" id="files" multiple hidden
-               accept=".pdf,.docx,.pptx,.txt,.md,.markdown,.csv,.tsv,.json,.yaml,.yml,.html,.htm,.xml,.png,.jpg,.jpeg,.gif,.webp">
-      </div>
-      <div class="hint">PDF, Word, PowerPoint, text or pictures (drop them on the box or paste a screenshot). The designer reads them, and the team gets them as its brief when you run.</div>
-      <div class="row">
-        <label class="hint" for="provider">Designer model</label>
-        <select id="provider"></select>
-        <span class="spacer"></span>
-        <button class="btn" id="design">Design the team</button>
-      </div>
-      <div class="row"><span class="status" id="status"></span></div>
-      <div class="hint">Designing takes a few minutes. You can leave this page open; nothing runs until you press Run this team.</div>
-    </div>
+  <section class="hero">
+    <h1>Design a company of agents for one idea</h1>
+    <p>A designer agent writes the departments, heads and specialists your idea needs, with their skills, MCP servers and instructions,
+      shaped by the options you pick. You review the whole team before anything runs.</p>
   </section>
+
+  <div class="layout" id="designer">
+    <div>
+      <div class="card" id="ideaCard">
+        <h2><span class="n">1</span>Your idea</h2>
+        <div class="hint" style="margin-bottom:8px">A sentence or two is enough. Attach a requirements document if you have one.</div>
+        <textarea id="idea" placeholder="e.g. A mobile and web app for independent dog groomers: online booking, SMS reminders, payments and a client pet history."></textarea>
+        <div class="row"><span class="hint">Start from:</span><div class="chips" id="starters"></div></div>
+        <div class="row" id="attach">
+          <button class="ghost sm" id="attachBtn" type="button">📎 Attach requirements</button>
+          <input type="file" id="files" multiple hidden accept=".pdf,.docx,.pptx,.txt,.md,.markdown,.csv,.tsv,.json,.yaml,.yml,.html,.htm,.xml,.png,.jpg,.jpeg,.gif,.webp">
+        </div>
+        <div class="hint" style="margin-top:6px">PDF, Word, PowerPoint, text or pictures (drop them on the box or paste a screenshot). The designer reads them, and the team gets them as its brief when you run.</div>
+      </div>
+
+      <div class="card" id="optCard">
+        <h2><span class="n">2</span>Options <span class="spacer"></span><button class="ghost sm" id="resetOpts" type="button">Reset</button></h2>
+        <div class="hint">Every option goes to the designer as a rule. Your choices are remembered in this browser.</div>
+        <div class="opt"><div class="lab">Team size</div>
+          <div class="seg3" id="size" role="group" aria-label="Team size">
+            <button type="button" data-v="compact"><b>Compact</b><span>3–5 departments · 10–20 roles</span></button>
+            <button type="button" data-v="balanced"><b>Balanced</b><span>5–9 departments · 20–40 roles</span></button>
+            <button type="button" data-v="large"><b>Large</b><span>7–10 departments · 35–55 roles</span></button>
+          </div></div>
+        <div class="opt"><div class="lab">Departments <span class="hint">click to require, again to leave out, again for the designer's choice</span></div>
+          <div class="chips" id="depts"></div>
+          <div class="legend"><span><i style="background:var(--primary)"></i>must have</span><span><i style="background:var(--bad)"></i>leave out</span><span><i style="background:var(--line)"></i>designer decides</span></div></div>
+        <div class="opt"><div class="lab">Deliverables <span class="hint">what the team should hand you</span></div><div class="chips" id="deliv"></div></div>
+        <div class="opt"><label for="stack">Tech stack <span class="hint">optional</span></label>
+          <input type="text" id="stack" maxlength="300" placeholder="e.g. Python FastAPI + SQLite, plain HTML/CSS/JS, pytest">
+          <div class="row" style="margin-top:6px"><div class="chips" id="stackSugg"></div></div></div>
+        <div class="opt"><div class="lab">Compliance <span class="hint">each gets an owner and a checklist</span></div><div class="chips" id="comp"></div></div>
+        <div class="opt"><div class="lab">Quality and hiring</div>
+          <div class="two">
+            <div class="tog" id="qaTog"><div><b>QA before approval</b><div class="sub">runs every check; failures go back</div></div>
+              <div class="row" style="margin:0"><span class="step" title="Fix rounds"><button type="button" data-d="-1" aria-label="Fewer fix rounds">−</button><output id="qaRounds">2</output><button type="button" data-d="1" aria-label="More fix rounds">+</button></span>
+              <label class="sw"><input type="checkbox" id="qa" checked aria-label="QA before approval"><span></span></label></div></div>
+            <div class="tog" id="hireTog"><div><b>Hiring during the run</b><div class="sub">heads can hire specialists</div></div>
+              <div class="row" style="margin:0"><span class="step" title="Most hires"><button type="button" data-d="-1" aria-label="Fewer hires">−</button><output id="maxHires">5</output><button type="button" data-d="1" aria-label="More hires">+</button></span>
+              <label class="sw"><input type="checkbox" id="hiring" checked aria-label="Hiring during the run"><span></span></label></div></div>
+          </div></div>
+        <div class="opt"><label for="wfSel">Workflow <span class="hint">plan the phases along a recipe of skills and MCP servers</span></label>
+          <select id="wfSel"><option value="">None: the designer plans the phases</option></select><div class="hint" id="wfHint" style="margin-top:6px"></div></div>
+        <div class="opt"><div class="lab">MCP servers the designer may give out <span class="spacer"></span><button class="ghost sm" type="button" id="mcpAll">All</button><button class="ghost sm" type="button" id="mcpNoKey">No key needed</button><button class="ghost sm" type="button" id="mcpNone">None</button></div>
+          <div class="chips" id="mcp"></div><div class="hint" style="margin-top:6px"><span class="k" style="color:var(--warn)">⚿</span> needs a key you haven't set yet (Settings → MCP servers)</div></div>
+        <div class="opt"><label for="notes">Anything else <span class="hint">optional</span></label>
+          <textarea id="notes" maxlength="300" style="min-height:64px" placeholder="e.g. Keep it lean for an MVP; we sell to clinics in the EU; the founders are non-technical."></textarea></div>
+        <div class="opt"><label for="provider">Designer model</label><select id="provider"></select></div>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="card" id="sumCard">
+        <h2><span class="n">3</span>Design</h2>
+        <div class="est"><div><b id="estRoles">20–40</b><span> roles</span></div><div class="spacer"></div><div style="text-align:right"><b id="estDepts">5–9</b><span> departments</span></div></div>
+        <dl class="sum-list" id="sumList"></dl>
+        <button class="btn wide" id="design">✨ Design the team</button>
+        <div class="status" id="status" style="margin-top:10px"></div>
+        <div class="hint">Designing takes a few minutes. Nothing runs until you press Run this team.</div>
+      </div>
+      <div class="card prog" id="progCard" hidden>
+        <div class="ring"><svg width="120" height="120" viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" id="ringFg" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16"/></svg><b id="ringPct">0%</b></div>
+        <ul class="plist"><li data-p="read"><i></i>Reading the requirements</li><li data-p="structure"><i></i>Company structure</li><li data-p="briefs"><i></i><span id="briefTxt">Briefs for each department</span></li><li data-p="check"><i></i>Checking the design</li></ul>
+        <div class="hint" id="elapsed"></div>
+      </div>
+    </aside>
+  </div>
 
   <section id="review" hidden></section>
 
-  <section id="past">
-    <div class="sec"><h2>Your super teams</h2><span class="hint">open one to review it again</span></div>
-    <div class="list" id="pastList"><span class="hint">None yet.</span></div>
+  <section>
+    <div class="sec"><h2>Your super teams</h2><span class="hint" id="pastCount"></span><input type="text" id="pastQ" placeholder="Search teams…" aria-label="Search super teams"></div>
+    <div class="past" id="pastList"><div class="empty">None yet.</div></div>
   </section>
 </main>
 <script>
@@ -113,26 +233,90 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const initials = n => String(n).split(/\s+/).map(w => w[0] || "").join("").slice(0, 3).toUpperCase();
-const PALETTE = ["#7c5cff", "#22d3ee", "#34d399", "#fbbf24", "#f87171", "#f472b6", "#60a5fa", "#a3e635", "#fb923c", "#c084fc"];
-let current = null;  // {file, yaml, config}
+const PALETTE = ["#8b5cf6", "#22d3ee", "#2dd4bf", "#f59e0b", "#f87171", "#f472b6", "#60a5fa", "#a3e635", "#fb923c", "#c084fc"];
+const ago = t => { const s = Date.now() / 1000 - t; return s < 60 ? "just now" : s < 3600 ? Math.round(s / 60) + " min ago" : s < 86400 ? Math.round(s / 3600) + " h ago" : Math.round(s / 86400) + " d ago"; };
+let current = null, catalog = null;
 
+// ---------- steps ----------
+function stepTo(n) { document.querySelectorAll(".steps span").forEach(s => { const k = +s.dataset.s; s.classList.toggle("on", k === n); s.classList.toggle("done", k < n); }); }
+$("idea").addEventListener("focus", () => stepTo(1)); $("optCard").addEventListener("focusin", () => stepTo(2)); $("optCard").addEventListener("click", () => stepTo(2));
+
+// ---------- options (remembered in this browser) ----------
+const DEPTS = ["Product", "Engineering", "Design", "Data & AI", "Security", "Legal & Compliance", "Finance", "Sales", "Marketing", "Customer Success", "Operations", "HR"];
+const DELIV = ["Web app", "Mobile app", "API", "Admin dashboard", "Marketing site", "Documentation", "Pitch deck", "Launch plan", "Financial model", "Legal documents"];
+const COMP = ["GDPR", "HIPAA", "SOC 2", "PCI DSS", "ISO 27001", "WCAG accessibility", "FERPA", "COPPA", "CCPA"];
+const STACKS = ["Python FastAPI + SQLite", "Next.js + Postgres", "React Native (Expo)", "Django + Postgres", "Node.js + Express", "Go + Postgres", "Plain HTML/CSS/JS"];
+const STARTERS = [["🐶 Dog groomers", "A mobile and web app for independent dog groomers: online booking, SMS reminders, payments and a client pet history."],
+  ["🏥 Clinic intake", "A patient intake and appointment app for small clinics, with insurance verification and HIPAA-ready records."],
+  ["🎓 Tutoring", "A marketplace where parents book vetted tutors, with lesson notes, progress reports and payouts."],
+  ["🛒 Shopify add-on", "A Shopify app that predicts stock-outs and drafts purchase orders for small retailers."],
+  ["📣 Launch campaign", "A product launch for a new note-taking app: positioning, landing page, emails, social posts and PR."]];
+const DEF = { size: "balanced", include: [], skip: [], deliverables: [], compliance: [], stack: "", notes: "", qa: true, qa_fix_rounds: 2, hiring: true, max_hires: 5, workflow: "", mcp: null };
+let O = Object.assign({}, DEF); try { O = Object.assign({}, DEF, JSON.parse(localStorage.getItem("superOpts") || "{}")); } catch {}
+const save = () => { localStorage.setItem("superOpts", JSON.stringify(O)); summary(); };
+function chipSet(box, items, key) {
+  box.replaceChildren(...items.map(v => { const c = el("button", "chip" + (O[key].includes(v) ? " on" : ""), esc(v)); c.type = "button"; c.setAttribute("aria-pressed", String(O[key].includes(v)));
+    c.onclick = () => { O[key] = O[key].includes(v) ? O[key].filter(x => x !== v) : [...O[key], v]; c.classList.toggle("on"); c.setAttribute("aria-pressed", String(O[key].includes(v))); c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop"); save(); }; return c; }));
+}
+function drawDepts() {
+  $("depts").replaceChildren(...DEPTS.map(v => { const st = O.include.includes(v) ? "on" : O.skip.includes(v) ? "skip" : "", c = el("button", "chip " + st, esc(v)); c.type = "button";
+    c.title = st === "on" ? "Must have (click to leave out)" : st === "skip" ? "Left out (click for the designer's choice)" : "The designer decides (click to require)";
+    c.onclick = () => { if (st === "") O.include = [...O.include, v]; else if (st === "on") { O.include = O.include.filter(x => x !== v); O.skip = [...O.skip, v]; } else O.skip = O.skip.filter(x => x !== v); save(); drawDepts(); const n = [...$("depts").children][DEPTS.indexOf(v)]; n.classList.add("pop"); };
+    return c; }));
+}
+function drawOpts() {
+  $("size").querySelectorAll("button").forEach(b => { b.setAttribute("aria-pressed", String(b.dataset.v === O.size)); b.onclick = () => { O.size = b.dataset.v; drawOpts(); save(); }; });
+  drawDepts(); chipSet($("deliv"), DELIV, "deliverables"); chipSet($("comp"), COMP, "compliance");
+  $("stack").value = O.stack; $("notes").value = O.notes;
+  $("stackSugg").replaceChildren(...STACKS.map(s => { const c = el("button", "chip sugg", esc(s)); c.type = "button"; c.onclick = () => { $("stack").value = O.stack = s; save(); }; return c; }));
+  $("qa").checked = O.qa; $("hiring").checked = O.hiring; $("qaRounds").textContent = O.qa_fix_rounds; $("maxHires").textContent = O.max_hires;
+  $("qaTog").classList.toggle("off", !O.qa); $("hireTog").classList.toggle("off", !O.hiring);
+  drawMcp(); drawWf();
+}
+$("stack").oninput = () => { O.stack = $("stack").value; save(); }; $("notes").oninput = () => { O.notes = $("notes").value; save(); };
+$("qa").onchange = () => { O.qa = $("qa").checked; $("qaTog").classList.toggle("off", !O.qa); save(); };
+$("hiring").onchange = () => { O.hiring = $("hiring").checked; $("hireTog").classList.toggle("off", !O.hiring); save(); };
+$("qaTog").querySelectorAll(".step button").forEach(b => b.onclick = () => { O.qa_fix_rounds = Math.max(1, Math.min(5, O.qa_fix_rounds + +b.dataset.d)); $("qaRounds").textContent = O.qa_fix_rounds; save(); });
+$("hireTog").querySelectorAll(".step button").forEach(b => b.onclick = () => { O.max_hires = Math.max(0, Math.min(20, O.max_hires + +b.dataset.d)); $("maxHires").textContent = O.max_hires; save(); });
+$("resetOpts").onclick = () => { O = Object.assign({}, DEF); drawOpts(); save(); };
+$("starters").replaceChildren(...STARTERS.map(([l, t]) => { const c = el("button", "chip sugg", esc(l)); c.type = "button"; c.title = t; c.onclick = () => { $("idea").value = t; $("idea").focus(); summary(); }; return c; }));
+$("idea").oninput = () => summary();
+
+function drawMcp() {
+  const box = $("mcp"); if (!catalog) { box.innerHTML = '<span class="hint">Loading…</span>'; return; }
+  const list = catalog.mcp.filter(m => !["github", "serena"].includes(m.name)), allowed = O.mcp || list.map(m => m.name);
+  box.replaceChildren(...list.map(m => { const miss = m.env.length && (m.env_set || []).length < m.env.length, on = allowed.includes(m.name);
+    const c = el("button", "chip" + (on ? " on" : ""), `${esc(m.name)}${miss ? ' <span class="k" title="needs a key">⚿</span>' : ""}`); c.type = "button"; c.title = m.about;
+    c.onclick = () => { const cur = O.mcp || list.map(x => x.name); O.mcp = cur.includes(m.name) ? cur.filter(x => x !== m.name) : [...cur, m.name]; drawMcp(); save(); }; return c; }));
+  $("mcpAll").onclick = () => { O.mcp = null; drawMcp(); save(); }; $("mcpNone").onclick = () => { O.mcp = []; drawMcp(); save(); };
+  $("mcpNoKey").onclick = () => { O.mcp = list.filter(m => !m.env.length || (m.env_set || []).length >= m.env.length).map(m => m.name); drawMcp(); save(); };
+}
+function drawWf() {
+  const sel = $("wfSel"); if (!catalog) return;
+  sel.replaceChildren(new Option("None: the designer plans the phases", ""), ...(catalog.workflows || []).map(w => new Option(`${w.name} · ${w.steps.length} steps`, w.name))); sel.value = O.workflow || "";
+  const hint = () => { const w = (catalog.workflows || []).find(x => x.name === sel.value); $("wfHint").textContent = w ? w.steps.map(s => s.what).join(" → ") : ""; };
+  sel.onchange = () => { O.workflow = sel.value; hint(); save(); }; hint();
+}
+function summary() {
+  const [r, d] = { compact: ["10–20", "3–5"], balanced: ["20–40", "5–9"], large: ["35–55", "7–10"] }[O.size]; $("estRoles").textContent = r; $("estDepts").textContent = d;
+  const mcpN = O.mcp ? O.mcp.length : catalog ? catalog.mcp.filter(m => !["github", "serena"].includes(m.name)).length : "all";
+  const rows = [["Idea", ($("idea").value.trim() || "—").slice(0, 90) + ($("idea").value.trim().length > 90 ? "…" : "")], ["Must have", O.include.join(", ") || "designer decides"], ["Leave out", O.skip.join(", ") || "—"],
+    ["Deliverables", O.deliverables.join(", ") || "—"], ["Stack", O.stack || "designer decides"], ["Compliance", O.compliance.join(", ") || "—"],
+    ["QA", O.qa ? `on, up to ${O.qa_fix_rounds} fix round${O.qa_fix_rounds === 1 ? "" : "s"}` : "off"], ["Hiring", O.hiring ? `on, at most ${O.max_hires}` : "off"], ["Workflow", O.workflow || "—"], ["MCP servers", String(mcpN)]];
+  $("sumList").innerHTML = rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("");
+}
 for (const [k, p] of Object.entries(CFG.providers || {})) $("provider").append(new Option(`${p.label}: strongest model`, `auto:${k}`, false, k === CFG.default_provider));
+fetch("/catalog").then(r => r.ok ? r.json() : null).then(d => { catalog = d; drawMcp(); drawWf(); summary(); }).catch(() => {});
+drawOpts(); summary();
 
-function setStatus(text, kind = "", busy = false) { $("status").className = "status " + kind; $("status").innerHTML = (busy ? '<span class="spin"></span>' : "") + esc(text); }
-
-// ---------- requirement documents attached to the idea (the same limits as the main page) ----------
+// ---------- requirement documents ----------
 const ACCEPT = $("files").accept.split(","), MAX_FILE = 20 << 20, MAX_TOTAL = 40 << 20;
-let attached = [];   // File objects; sent to the designer, then again with the run
-let designFiles = []; // the files the team on screen was designed from
+let attached = [], designFiles = [];
+function setStatus(text, kind = "") { const s = $("status"); s.className = "status " + kind; s.textContent = text; if (kind === "bad") { s.classList.add("shake"); setTimeout(() => s.classList.remove("shake"), 400); } }
 function renderAttached() {
   $("attach").querySelectorAll(".fchip").forEach(c => c.remove());
-  attached.forEach((f, i) => {
-    const c = el("span", "fchip"), n = el("span"), x = el("button", "", "×");
-    n.textContent = f.name; n.title = `${f.name} · ${(f.size / 1024).toFixed(0)} KB`;
-    x.type = "button"; x.title = `Remove ${f.name}`; x.setAttribute("aria-label", `Remove ${f.name}`);
-    x.onclick = () => { attached.splice(i, 1); renderAttached(); };
-    c.append(n, x); $("attach").insertBefore(c, $("attachBtn"));
-  });
+  attached.forEach((f, i) => { const c = el("span", "fchip"), n = el("span"), x = el("button", "", "×"); n.textContent = f.name; n.title = `${f.name} · ${(f.size / 1024).toFixed(0)} KB`;
+    x.type = "button"; x.setAttribute("aria-label", `Remove ${f.name}`); x.onclick = () => { attached.splice(i, 1); renderAttached(); }; c.append(n, x); $("attach").insertBefore(c, $("attachBtn")); });
 }
 function addFiles(list) {
   for (let f of list) {
@@ -145,27 +329,40 @@ function addFiles(list) {
   }
   renderAttached();
 }
-const asBase64 = f => new Promise((ok, fail) => {
-  const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => fail(r.error); r.readAsDataURL(f);
-});
+const asBase64 = f => new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => fail(r.error); r.readAsDataURL(f); });
 const encodeFiles = list => Promise.all(list.map(async f => ({ name: f.name, data: await asBase64(f) })));
-$("attachBtn").onclick = () => $("files").click();
-$("files").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
+$("attachBtn").onclick = () => $("files").click(); $("files").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
 const ideaBox = $("idea");
 ideaBox.addEventListener("dragover", e => { e.preventDefault(); ideaBox.classList.add("dragover"); });
 ideaBox.addEventListener("dragleave", () => ideaBox.classList.remove("dragover"));
 ideaBox.addEventListener("drop", e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); ideaBox.classList.remove("dragover"); addFiles(e.dataTransfer.files); });
-ideaBox.addEventListener("paste", e => {
-  const pics = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith("image/"));
-  if (pics.length) { e.preventDefault(); addFiles(pics); }
-});
+ideaBox.addEventListener("paste", e => { const pics = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith("image/")); if (pics.length) { e.preventDefault(); addFiles(pics); } });
 
+// ---------- design, with progress read from the designer's status ----------
+function progress(text, files) {
+  const t = text || "", li = k => document.querySelector(`.plist [data-p="${k}"]`), set = (k, st) => li(k).className = st;
+  let pct = 3, at = "read";
+  const m = t.match(/(\d+) of (\d+) departments/), n = t.match(/briefs for (\d+) departments/);
+  if (/structure|Structure/.test(t)) { pct = 15; at = "structure"; }
+  if (n) { pct = 30; at = "briefs"; $("briefTxt").textContent = `Briefs for ${n[1]} departments`; }
+  if (m) { pct = 30 + Math.round(60 * +m[1] / +m[2]); at = "briefs"; $("briefTxt").textContent = `Briefs: ${m[1]} of ${m[2]} departments`; }
+  if (/Checking/.test(t)) { pct = 95; at = "check"; }
+  if (/fixing/.test(t) && !m) at = /Structure/.test(t) ? "structure" : at;
+  const order = ["read", "structure", "briefs", "check"], i = order.indexOf(at);
+  order.forEach((k, j) => set(k, j < i ? "done" : j === i ? "on" : ""));
+  if (!files) li("read").hidden = true;
+  $("ringFg").style.strokeDashoffset = 314.16 * (1 - pct / 100); $("ringPct").textContent = pct + "%";
+}
+let t0 = 0, tick = null;
 $("design").onclick = async () => {
   const idea = $("idea").value.trim(), files = [...attached];
-  if (idea.length < 10 && !files.length) { setStatus("Describe the idea (a sentence or two is enough) or attach a requirements document.", "bad"); $("idea").focus(); return; }
-  $("design").disabled = true; setStatus(files.length ? `Sending ${files.length} document(s) to the designer…` : "Starting the team designer…", "", true);
+  if (idea.length < 10 && !files.length) { setStatus("Describe the idea (a sentence or two is enough) or attach a requirements document.", "bad"); $("idea").focus(); stepTo(1); return; }
+  stepTo(3); $("design").disabled = true; $("progCard").hidden = false; document.querySelector('.plist [data-p="read"]').hidden = !files.length;
+  progress(files.length ? "read" : "", files.length); setStatus(files.length ? `Sending ${files.length} document(s) to the designer…` : "Starting the team designer…");
+  t0 = Date.now(); clearInterval(tick); tick = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); $("elapsed").textContent = `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`; }, 1000);
   try {
-    const body = { idea, model_mode: $("provider").value };
+    const options = { ...O, mcp: O.mcp === null ? undefined : O.mcp };
+    const body = { idea, model_mode: $("provider").value, options };
     if (files.length) body.files = await encodeFiles(files);
     const r = await fetch("/design", { method: "POST", body: JSON.stringify(body) });
     if (!r.ok) throw new Error(await r.text());
@@ -174,95 +371,103 @@ $("design").onclick = async () => {
       await new Promise(ok => setTimeout(ok, 2500));
       const st = await (await fetch(`/design?job=${encodeURIComponent(job)}`)).json();
       if (st.status === "failed") throw new Error(st.error);
-      if (st.status === "done") { setStatus(`Designed ${st.file}. Review it below.`, "ok"); show(st, idea, files); loadPast(); break; }
-      setStatus(st.text || "Designing…", "", true);
+      if (st.status === "done") { progress("Checking", files.length); $("ringFg").style.strokeDashoffset = 0; $("ringPct").textContent = "100%";
+        document.querySelectorAll(".plist li").forEach(l => l.className = "done"); setStatus(`Designed ${st.file}. Review it below.`, "ok"); show(st, idea, files); loadPast(); break; }
+      setStatus(st.text || "Designing…"); progress(st.text, files.length);
     }
   } catch (e) { setStatus("Couldn't design a team: " + (e.message || e), "bad"); }
-  finally { $("design").disabled = false; }
+  finally { $("design").disabled = false; clearInterval(tick); }
 };
 
+// ---------- review ----------
 function person(r, color, open = false) {
-  const p = el("div", "person" + (open ? " open" : ""));
-  p.style.setProperty("--c", color);
+  const p = el("div", "person" + (open ? " open" : "")); p.style.setProperty("--c", color); p.dataset.text = [r.name, r.role, r.department, ...(r.skills || []), ...(r.mcp || [])].join(" ").toLowerCase();
   p.innerHTML = `<div class="who"><div class="av">${esc(initials(r.name))}</div><div><div class="nm">${esc(r.name)}</div><div class="rl">${esc(r.role || "")}</div></div></div>`;
   const tags = el("div", "tags");
   if (current && r.key === current.config.setup.qa_key) tags.append(el("span", "tag qa", "runs QA before approval"));
-  (r.mcp || []).forEach(m => tags.append(el("span", "tag mcp", esc(m))));
+  (r.mcp || []).forEach(m => tags.append(el("span", "tag mcp", "⌁ " + esc(m))));
   (r.skills || []).slice(0, 6).forEach(s => tags.append(el("span", "tag", esc(s))));
   if ((r.skills || []).length > 6) tags.append(el("span", "more", `+${r.skills.length - 6} skills`));
-  p.append(tags, el("div", "instr", esc(r.instructions || "")));
-  p.onclick = () => p.classList.toggle("open");
+  p.append(tags, el("div", "instr", esc(r.instructions || ""))); p.onclick = () => p.classList.toggle("open");
   return p;
 }
-
 function show(res, idea, files = []) {
-  current = res; designFiles = files;
+  current = res; designFiles = files; stepTo(4);
   const S = res.config.setup, roles = S.roles, byName = Object.fromEntries(roles.map(r => [r.name, r]));
-  const top = roles.find(r => !r.boss), heads = roles.filter(r => r.boss === top?.name);
+  const top = roles.find(r => !r.boss), heads = roles.filter(r => r.boss === top?.name), mcp = Object.keys(S.mcp || {});
+  const skills = new Set(roles.flatMap(r => r.skills || []));
   const box = $("review"); box.replaceChildren(); box.hidden = false;
-  const mcp = Object.keys(S.mcp || {});
-  const hd = el("div", "panel");
-  hd.innerHTML = `<div class="dept" style="--c:var(--accent)">Your super team</div><h1>${esc(res.config.title || res.file)}</h1>
-    <div class="lead">${esc(res.config.topic || idea || "")}</div>`;
-  const sum = el("div", "summary");
-  [[roles.length, "roles"], [heads.length, "departments"], [S.qa || "none", "QA"], [mcp.length ? mcp.join(", ") : "none", "MCP servers"],
-   [S.hiring === false ? "off" : "on", "hiring"], ...(files.length ? [[files.map(f => f.name).join(", "), "requirements"]] : []), [res.file, "saved as"]]
-    .forEach(([v, l]) => sum.append(el("span", "pill", `${esc(l)}: <b>${esc(v)}</b>`)));
-  hd.append(sum); box.append(hd);
-
-  if (top) {
-    box.append(Object.assign(el("div", "sec"), { innerHTML: "<h2>Leadership</h2><span class='hint'>the phases of the work</span>" }));
-    const c = el("div", "card ceo"); c.style.setProperty("--c", "var(--accent)");
-    c.append(person(top, "#7c5cff", true)); box.append(c);
-  }
-  box.append(Object.assign(el("div", "sec"), { innerHTML: `<h2>Departments</h2><span class='hint'>${heads.length} heads and their teams · click anyone to read their instructions</span>` }));
-  const grid = el("div", "grid");
-  heads.forEach((h, i) => {
-    const color = PALETTE[i % PALETTE.length], card = el("div", "card"); card.style.setProperty("--c", color);
-    const team = (h.manages || []).map(n => byName[n]).filter(Boolean);
-    const head = el("div", "hd", `<div class="dept">${esc(h.department || "")} · ${team.length} specialist${team.length === 1 ? "" : "s"}</div>`);
-    const hp = person(h, color); hp.style.borderTop = "0"; hp.style.padding = "8px 0 0"; head.append(hp);
-    card.append(head);
-    team.forEach(m => card.append(person(m, color)));
-    grid.append(card);
-  });
-  box.append(grid);
-
-  const act = el("div", "actions");
-  const run = el("button", "btn", "▶ Run this team"), again = el("button", "ghost", "Redesign"), open = el("a", "ghost", "Open in main page");
+  const card = el("div", "card");
+  const head = el("div", "rv-head"); head.innerHTML = `<div><div class="dept" style="--c:var(--accent)">Your super team · ${esc(res.file)}</div><h1>${esc(res.config.title || res.file)}</h1><div class="sub">${esc(res.config.topic || idea || "")}</div></div>`;
+  const act = el("div", "rv-act"), run = el("button", "btn", "▶ Run this team"), again = el("button", "ghost", "↻ Redesign"), open = el("a", "ghost", "Open in main page"), dl = el("button", "ghost", "⇩ YAML");
   open.href = "/?team=" + encodeURIComponent(res.file);
-  const note = el("span", "status");
+  dl.onclick = () => { const a = el("a"); a.href = URL.createObjectURL(new Blob([res.yaml], { type: "text/yaml" })); a.download = res.file; a.click(); URL.revokeObjectURL(a.href); };
+  const note = el("div", "status"); note.style.width = "100%";
   run.onclick = async () => {
-    run.disabled = true; note.className = "status"; note.innerHTML = '<span class="spin"></span>Starting the run…';
+    run.disabled = true; note.className = "status"; note.textContent = "Starting the run…";
     const runs = await (await fetch("/runs")).json();
     if (runs.active) { note.className = "status bad"; note.textContent = "Another run is going. Wait for it to finish (or stop it on the main page), then press Run again."; run.disabled = false; return; }
-    const body = { yaml: res.yaml, topic: res.config.topic || idea, project: res.config.project,
-                   model_mode: "auto:" + ($("provider").value.split(":")[1] || CFG.default_provider) };
-    if (designFiles.length) {  // the team gets the requirement documents too, in the project's brief/ folder
-      note.innerHTML = `<span class="spin"></span>Sending ${designFiles.length} requirement document(s) to the team…`;
-      try { body.files = await encodeFiles(designFiles); }
-      catch (e) { note.className = "status bad"; note.textContent = `Couldn't read an attached file: ${e}`; run.disabled = false; return; }
-    }
+    const body = { yaml: res.yaml, topic: res.config.topic || idea, project: res.config.project, model_mode: "auto:" + ($("provider").value.split(":")[1] || CFG.default_provider) };
+    if (O.workflow) body.workflow = O.workflow;
+    if (designFiles.length) { note.textContent = `Sending ${designFiles.length} requirement document(s) to the team…`;
+      try { body.files = await encodeFiles(designFiles); } catch (e) { note.className = "status bad"; note.textContent = `Couldn't read an attached file: ${e}`; run.disabled = false; return; } }
     const r = await fetch("/run", { method: "POST", body: JSON.stringify(body) });
     if (!r.ok) { note.className = "status bad"; note.textContent = await r.text(); run.disabled = false; return; }
-    location.href = "/?team=" + encodeURIComponent(res.file);  // the main page follows the active run
+    location.href = "/?team=" + encodeURIComponent(res.file);
   };
   again.onclick = () => { $("idea").value = idea || res.config.topic || ""; if (files.length && !attached.length) { attached = [...files]; renderAttached(); } window.scrollTo({ top: 0, behavior: "smooth" }); $("design").click(); };
-  act.append(run, again, open, note);
-  box.append(act);
+  act.append(run, again, dl, open, note); head.append(act); card.append(head);
+  const kp = el("div", "kpis");
+  [[roles.length, "roles"], [heads.length, "departments"], [roles.length - heads.length - 1, "specialists"], [skills.size, "skills"], [mcp.length, "MCP servers"],
+   [S.qa ? "on" : "off", "QA before approval"], [S.hiring === false ? "off" : "on", "hiring"], ...(files.length ? [[files.length, "requirement docs"]] : [])]
+    .forEach(([v, l], i) => { const k = el("div", "kpi", `<b>${esc(v)}</b><span>${esc(l)}</span>`); k.style.setProperty("--k", i); kp.append(k); });
+  card.append(kp);
+  const tabs = el("div", "tabs"); tabs.setAttribute("role", "tablist"); const panes = {};
+  [["org", "Organization"], ["table", "Roles table"], ["yaml", "Team file (YAML)"]].forEach(([k, l], i) => { const b = el("button", "", l); b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(!i));
+    b.onclick = () => { tabs.querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", String(x === b))); Object.entries(panes).forEach(([pk, p]) => p.hidden = pk !== k); }; tabs.append(b); });
+  card.append(tabs);
+  // organization
+  const org = el("div"); panes.org = org;
+  const tools = el("div", "tools"), q = el("input"); q.type = "text"; q.placeholder = "Find a role, skill or MCP server…"; q.setAttribute("aria-label", "Find a role");
+  const exp = el("button", "ghost sm", "Expand all"); tools.append(q, exp); org.append(tools);
+  if (top) { const c = el("div", "dc ceo"); c.style.setProperty("--c", "var(--accent)"); c.style.setProperty("--k", 0); c.append(Object.assign(el("div", "hd"), { innerHTML: '<div class="dept">Leadership · the phases of the work</div>' }), person(top, "#8b5cf6", true)); c.style.marginBottom = "14px"; org.append(c); }
+  const grid = el("div", "grid");
+  heads.forEach((h, i) => { const color = PALETTE[i % PALETTE.length], c = el("div", "dc"); c.style.setProperty("--c", color); c.style.setProperty("--k", i + 1);
+    const team = (h.manages || []).map(n => byName[n]).filter(Boolean);
+    const hd = el("div", "hd", `<div class="dept">${esc(h.department || "")} · ${team.length} specialist${team.length === 1 ? "" : "s"}</div>`);
+    const hp = person(h, color); hp.style.borderTop = "0"; hp.style.padding = "8px 0 0"; hd.append(hp); c.append(hd); team.forEach(m => c.append(person(m, color))); grid.append(c); });
+  org.append(grid);
+  q.oninput = () => { const t = q.value.trim().toLowerCase(); org.querySelectorAll(".person").forEach(p => { p.classList.toggle("dim", !!t && !p.dataset.text.includes(t)); p.classList.toggle("hit", !!t && p.dataset.text.includes(t)); }); };
+  exp.onclick = () => { const all = [...org.querySelectorAll(".person")], openAll = all.some(p => !p.classList.contains("open")); all.forEach(p => p.classList.toggle("open", openAll)); exp.textContent = openAll ? "Collapse all" : "Expand all"; };
+  // table
+  const tbl = el("div"); tbl.hidden = true; panes.table = tbl;
+  const cols = [["name", "Role"], ["department", "Department"], ["role", "What they do"], ["skills", "Skills"], ["mcp", "MCP"], ["boss", "Reports to"]];
+  let sortK = "department", dir = 1;
+  const drawT = () => { const rows = [...roles].sort((a, b) => { const v = x => Array.isArray(x[sortK]) ? x[sortK].length : String(x[sortK] || ""); const A = v(a), B = v(b); return dir * (typeof A === "number" ? A - B : A.localeCompare(B)); });
+    tbl.innerHTML = `<table><thead><tr>${cols.map(([k, l]) => `<th data-k="${k}">${esc(l)}${k === sortK ? (dir > 0 ? " ↑" : " ↓") : ""}</th>`).join("")}</tr></thead><tbody>${rows.map((r, i) =>
+      `<tr style="animation-delay:${Math.min(i, 30) * 12}ms"><td><b>${esc(r.name)}</b></td><td>${esc(r.department || "—")}</td><td class="sub">${esc(r.role || "")}</td><td>${(r.skills || []).length}</td><td>${esc((r.mcp || []).join(", ") || "—")}</td><td class="sub">${esc(r.boss || "you")}</td></tr>`).join("")}</tbody></table>`;
+    tbl.querySelectorAll("th").forEach(th => th.onclick = () => { dir = th.dataset.k === sortK ? -dir : 1; sortK = th.dataset.k; drawT(); }); };
+  drawT();
+  // yaml
+  const y = el("div"); y.hidden = true; panes.yaml = y;
+  const cp = el("button", "ghost sm", "Copy"); cp.onclick = async () => { try { await navigator.clipboard.writeText(res.yaml); cp.textContent = "Copied ✓"; setTimeout(() => cp.textContent = "Copy", 1500); } catch {} };
+  const pre = el("pre", "yaml"); pre.textContent = res.yaml; y.append(Object.assign(el("div", "tools"), {}), pre); y.firstChild.append(cp, el("span", "hint", "Kept in the app's database; open it in the main page to edit."));
+  card.append(org, tbl, y); box.append(card);
   box.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-async function loadPast() {
-  const list = await (await fetch("/supers")).json();
-  const box = $("pastList"); box.replaceChildren();
-  if (!list.length) { box.append(el("span", "hint", "None yet.")); return; }
-  for (const t of list) {
-    const a = el("a", "", `<span><b>${esc(t.label)}</b> <span class="hint">${esc(t.topic || "")}</span></span><span class="hint">${esc(t.roles)} roles · ${esc(t.file)}</span>`);
-    a.href = "#"; a.onclick = async e => { e.preventDefault(); const r = await fetch(`/team?file=${encodeURIComponent(t.file)}`); if (r.ok) show(await r.json()); };
-    box.append(a);
-  }
+// ---------- past super teams ----------
+let past = [];
+function drawPast() {
+  const t = $("pastQ").value.trim().toLowerCase(), list = past.filter(p => !t || (p.label + " " + p.topic + " " + p.file).toLowerCase().includes(t)), box = $("pastList");
+  $("pastCount").textContent = past.length ? `${past.length} designed · open one to review it again` : "";
+  if (!list.length) { box.replaceChildren(el("div", "empty", past.length ? "Nothing matches." : "None yet. Your designed teams appear here.")); return; }
+  box.replaceChildren(...list.map((p, i) => { const c = el("button", "pc"); c.type = "button"; c.style.setProperty("--k", Math.min(i, 20));
+    c.innerHTML = `<b>${esc(p.label)}</b><p>${esc(p.topic || "")}</p><small>${esc(p.roles)} roles${p.departments ? ` · ${esc(p.departments)} departments` : ""}${p.updated ? ` · ${esc(ago(p.updated))}` : ""} · ${esc(p.file)}</small>`;
+    c.onclick = async () => { const r = await fetch(`/team?file=${encodeURIComponent(p.file)}`); if (r.ok) show(await r.json()); }; return c; }));
 }
+async function loadPast() { try { past = await (await fetch("/supers")).json(); } catch { past = []; } drawPast(); }
+$("pastQ").oninput = drawPast;
 loadPast();
 </script>
 </body>
