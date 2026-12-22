@@ -583,7 +583,7 @@ def make_handler(yaml_path, store=None, gateway=None):
                     "agents": [{"name": e["name"], "role": e["role"], "department": e["category"], "about": e["about"], "skills": e["skills"], "source": e["source"]}
                                for e in entries if e["kind"] == "agent"],
                     "mcp": [{"name": n, "about": c.get("about", ""), "kind": "remote" if c.get("url") else "local", "where": c.get("url") or c.get("command", ""),
-                             "env": c.get("env", []), "env_set": [k for k in c.get("env", []) if is_set(k)], "builtin": built, "on_in_team": n in (cfg.get("mcp") or {}), "used_by": used("mcp", n)}
+                             "env": c.get("env", []), "env_set": [k for k in c.get("env", []) if is_set(k)], "key_url": c.get("key_url", ""), "builtin": built, "on_in_team": n in (cfg.get("mcp") or {}), "used_by": used("mcp", n)}
                             for n, (c, built) in servers.items()],
                     "workflows": workflows.entries(),
                     "roles": [{"key": k, "name": r.get("name", k), "role": r.get("role", ""), "department": r.get("department", ""), "skills": r.get("skills") or [], "mcp": r.get("mcp") or []}

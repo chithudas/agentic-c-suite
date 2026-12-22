@@ -120,6 +120,29 @@ CATALOG = {
         "about": "Store and search memories in a Qdrant vector collection (Qdrant's official server)",
         "command": "uvx mcp-server-qdrant", "env": ["QDRANT_URL", "COLLECTION_NAME"]},
 }
+# Where to get each server's keys: the maker's own sign-up or key page, shown as a link beside the key fields.
+KEY_URLS = {
+    "context7": "https://context7.com/dashboard",
+    "github": "https://github.com/settings/personal-access-tokens/new",
+    "brave-search": "https://api-dashboard.search.brave.com/app/keys",
+    "tavily": "https://app.tavily.com/home",
+    "exa": "https://dashboard.exa.ai/api-keys",
+    "firecrawl": "https://www.firecrawl.dev/app/api-keys",
+    "browserbase": "https://www.browserbase.com/settings",
+    "apify": "https://console.apify.com/settings/integrations",
+    "notion": "https://www.notion.so/profile/integrations",
+    "mongodb": "https://cloud.mongodb.com/",
+    "clickhouse": "https://console.clickhouse.cloud/",
+    "elevenlabs": "https://elevenlabs.io/app/developers/api-keys",
+    "magic-ui": "https://21st.dev/magic/console",
+    "huggingface": "https://huggingface.co/settings/tokens",
+    "neon": "https://console.neon.tech/app/settings/api-keys",
+    "sentry": "https://sentry.io/settings/account/api/auth-tokens/",
+    "qdrant": "https://cloud.qdrant.io/",
+}
+for _n, _u in KEY_URLS.items():
+    CATALOG[_n]["key_url"] = _u
+
 RESULT_CHARS = 20_000   # a tool result keeps at most this much text (page snapshots can be huge)
 START_TIMEOUT = 180     # first start downloads the server
 CALL_TIMEOUT = 120
