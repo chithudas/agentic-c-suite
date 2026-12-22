@@ -342,7 +342,7 @@ optional. The designer reads the documents' text and a written description of ea
 everything they ask for. When you press **Run this team** the same files go to the team, saved in the project's
 `brief/` folder and summarised into the brief, just like files attached on the main page.
 
-![Super team page: type an idea, the designer works (and fixes a problem it finds), then the team appears as cards for review, with the CEAO's phases and one card per department, before Run this team](docs/super-team.gif)
+![Super team page (a scripted demo): start from an example idea, pick options (team size, required and left-out departments, deliverables, stack, compliance, a workflow, the MCP servers allowed), watch the design progress, then review PawBook: counts, the CEAO's phases and one card per department, search, the roles table and the team file](docs/super-team-v2.gif)
 
 **You review it before anything runs.** The review opens with the team's counts (roles, departments, specialists,
 skills, MCP servers, QA, hiring) and three tabs: **Organization** (the CEAO with the phases of the work, and one card per
