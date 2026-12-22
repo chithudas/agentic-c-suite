@@ -219,6 +219,8 @@ def make_handler(yaml_path, store=None, gateway=None):
         old.rename(db)  # history from before the rename comes along
     store = store or Store(db)
     store.mark_interrupted()
+    from agentic_os import talent as _talent
+    _talent.use_store(store)  # skills, agent profiles and MCP servers: kept in this database and read from it
     runner = Runner(yaml_path, store)
     stats_cache = {}
 
@@ -486,23 +488,26 @@ def make_handler(yaml_path, store=None, gateway=None):
                 from agentic_os import mcp_servers, talent
                 if q.get("file"):  # one entry's text, to read it in the page
                     hit = next((e for e in talent.local_entries() if e["kind"] == q.get("kind") and e["name"] == q["file"]), None)
-                    return self._send(200, Path(hit["path"]).read_text()) if hit else self._send(404, "not in the catalog")
+                    return self._send(200, hit.get("body") or (Path(hit["path"]).read_text() if hit.get("path") else "")) if hit else self._send(404, "not in the catalog")
                 cfg = yaml.safe_load(yaml_path.read_text()) or {}
                 roles = cfg.get("roles") or {}
                 used = lambda field, n: [r.get("name", k) for k, r in roles.items() if n in (r.get(field) or [])]
                 entries = talent.local_entries()
                 cust = mcp_servers.custom()
+                servers = ({r["name"]: (r["data"], r["source"] == "builtin") for r in store.catalog("mcp")} if talent._store is not None
+                           else {**{n: (c, True) for n, c in mcp_servers.CATALOG.items()}, **{n: (c, False) for n, c in cust.items()}})
                 return self._json({
                     "skills": [{"name": e["name"], "about": e["about"], "category": e["category"], "source": e["source"], "used_by": used("skills", e["name"])}
                                for e in entries if e["kind"] == "skill"],
                     "agents": [{"name": e["name"], "role": e["role"], "department": e["category"], "about": e["about"], "skills": e["skills"], "source": e["source"]}
                                for e in entries if e["kind"] == "agent"],
                     "mcp": [{"name": n, "about": c.get("about", ""), "kind": "remote" if c.get("url") else "local", "where": c.get("url") or c.get("command", ""),
-                             "env": c.get("env", []), "builtin": n in mcp_servers.CATALOG, "on_in_team": n in (cfg.get("mcp") or {}), "used_by": used("mcp", n)}
-                            for n, c in {**mcp_servers.CATALOG, **cust}.items()],
+                             "env": c.get("env", []), "builtin": built, "on_in_team": n in (cfg.get("mcp") or {}), "used_by": used("mcp", n)}
+                            for n, (c, built) in servers.items()],
                     "roles": [{"key": k, "name": r.get("name", k), "role": r.get("role", ""), "department": r.get("department", ""), "skills": r.get("skills") or [], "mcp": r.get("mcp") or []}
                               for k, r in roles.items()],
-                    "mcp_file": str(mcp_servers.CUSTOM_FILE).replace(str(Path.home()), "~", 1)})
+                    "mcp_file": "the database (agentic-os.db)" if talent._store is not None else str(mcp_servers.CUSTOM_FILE).replace(str(Path.home()), "~", 1),
+                    "stored": "database" if talent._store is not None else "files"})
             if url.path == "/mcp":
                 from agentic_os import mcp_servers
                 return self._json(mcp_servers.status())

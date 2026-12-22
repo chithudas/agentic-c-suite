@@ -28,6 +28,9 @@ class Store:
                     run_id TEXT, task TEXT, output TEXT, PRIMARY KEY (run_id, task));
                 CREATE TABLE IF NOT EXISTS projects (
                     name TEXT PRIMARY KEY, topic TEXT, created REAL, updated REAL);
+                CREATE TABLE IF NOT EXISTS catalog (
+                    kind TEXT, name TEXT, source TEXT, data TEXT, body TEXT, created REAL, updated REAL,
+                    PRIMARY KEY (kind, name));
             """)
             # projects that only exist in older runs
             self.db.execute("""INSERT OR IGNORE INTO projects (name, topic, created, updated)
@@ -41,6 +44,28 @@ class Store:
     def _all(self, sql, args=()):
         with self.lock:
             return self.db.execute(sql, args).fetchall()
+
+    # the catalog: skills, agent profiles and MCP servers the app knows; seeded from the bundled files, then added to
+    def seed_catalog(self, entries):
+        """Add the entries not in the table yet (by kind and name); ones already there, and added ones, are kept."""
+        now = time.time()
+        with self.lock, self.db:
+            self.db.executemany("INSERT OR IGNORE INTO catalog VALUES (?,?,?,?,?,?,?)",
+                                [(e["kind"], e["name"], e.get("source", "ours"), json.dumps(e.get("data") or {}), e.get("body") or "", now, now)
+                                 for e in entries])
+
+    def catalog(self, kind=None):
+        rows = self._all("SELECT * FROM catalog" + (" WHERE kind = ?" if kind else "") + " ORDER BY kind, name", (kind,) if kind else ())
+        return [{"kind": r["kind"], "name": r["name"], "source": r["source"], "data": json.loads(r["data"] or "{}"), "body": r["body"],
+                 "created": r["created"], "updated": r["updated"]} for r in rows]
+
+    def add_catalog(self, kind, name, data, body="", source="you"):
+        """A new entry; ValueError if one with that kind and name exists."""
+        now = time.time()
+        try:
+            self._exec("INSERT INTO catalog VALUES (?,?,?,?,?,?,?)", (kind, name, source, json.dumps(data), body or "", now, now))
+        except sqlite3.IntegrityError:
+            raise ValueError(f"{name} exists already.")
 
     def save_project(self, name, topic=None):
         """Create a project, or update its idea. name '' holds runs of teams without a project folder."""

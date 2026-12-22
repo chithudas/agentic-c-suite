@@ -3088,13 +3088,13 @@ let catData = null, catShow = {}, catNew = null;
 async function loadCatalog(force) { if (!catData || force) { const r = await fetch("/catalog", { cache: "no-store" }); if (!r.ok) throw new Error(await r.text()); catData = await r.json(); } return catData; }
 function catPage(kind) {  // one section: search, a filter, the list, and Add
   const box = el("div"), D = catData, defs = {
-    skills: { list: D.skills, title: "Skills", hint: `${D.skills.length} skills in the catalog. Agents open them while they work; a role gets one by naming it in the team file (skills: [...]).`, add: "+ Add skill", icon: "✦",
+    skills: { list: D.skills, title: "Skills", hint: `${D.skills.length} skills${D.stored === "database" ? ", kept in the database (agentic-os.db)" : ""}. Agents open them while they work; a role gets one by naming it in the team file (skills: [...]).`, add: "+ Add skill", icon: "✦",
       cats: [...new Set(D.skills.map(x => x.category))].sort(), cat: x => x.category, text: x => x.name + " " + x.about + " " + x.category, color: x => x.source === "ours" ? "var(--accent)" : "var(--accent2)",
       tag: x => x.used_by.length ? `${x.used_by.length} role${x.used_by.length === 1 ? "" : "s"}` : x.source === "ours" ? "ours" : x.source, sub: x => x.used_by.length ? "used by " + x.used_by.slice(0, 4).join(", ") + (x.used_by.length > 4 ? "…" : "") : x.category },
     mcplist: { list: D.mcp, title: "MCP servers", hint: `${D.mcp.length} servers: built in, or added here (saved in ${D.mcp_file}). A team turns one on in its team file (mcp: {name: true}) and gives it to roles (mcp: [name]).`, add: "+ Add MCP server", icon: "⌁",
       cats: ["built in", "added", "on in this team"], cat: x => x.builtin ? "built in" : "added", catTest: (x, c) => c === "on in this team" ? x.on_in_team : (x.builtin ? "built in" : "added") === c, text: x => x.name + " " + x.about + " " + x.where, color: x => x.on_in_team ? "var(--ok)" : x.builtin ? "var(--primary)" : "var(--warn)",
       tag: x => x.on_in_team ? "on in this team" : x.builtin ? "built in" : "added", sub: x => `${x.kind} · ${x.where.slice(0, 70)}${x.env.length ? " · needs " + x.env.join(", ") : ""}` },
-    agentlist: { list: [...D.roles.map(r => ({ ...r, team: true, about: r.role })), ...D.agents], title: "Agents", hint: `${D.roles.length} roles in this team and ${D.agents.length} agent profiles HR can hire from. A new profile is hireable at once; to make it a fixed role, add it in the team file.`, add: "+ Add agent", icon: "☺",
+    agentlist: { list: [...D.roles.map(r => ({ ...r, team: true, about: r.role })), ...D.agents], title: "Agents", hint: `${D.roles.length} roles in this team and ${D.agents.length} agent profiles HR can hire from${D.stored === "database" ? " (kept in the database)" : ""}. A new profile is hireable at once; to make it a fixed role, add it in the team file.`, add: "+ Add agent", icon: "☺",
       cats: ["in this team", "profiles", ...new Set(D.agents.map(x => x.department).filter(Boolean))].sort((a, b) => (a === "in this team" ? -1 : b === "in this team" ? 1 : 0) || (a === "profiles" ? -1 : b === "profiles" ? 1 : a.localeCompare(b))),
       cat: x => x.team ? "in this team" : x.department, catTest: (x, c) => c === "in this team" ? x.team : c === "profiles" ? !x.team : (x.department || "") === c, text: x => x.name + " " + (x.role || "") + " " + (x.about || "") + " " + (x.department || "") + " " + (x.skills || []).join(" "),
       color: x => x.team ? "var(--primary)" : color(x.department), tag: x => x.team ? "team role" : "profile", sub: x => `${x.department || ""}${(x.skills || []).length ? " · " + x.skills.slice(0, 3).join(", ") + ((x.skills || []).length > 3 ? "…" : "") : ""}${x.mcp && x.mcp.length ? " · MCP " + x.mcp.join(", ") : ""}` } }[kind];
@@ -3152,7 +3152,7 @@ function catAdd(kind) {
     const r = await fetch("/catalog", { method: "POST", body: JSON.stringify(body) });
     if (!r.ok) { $("fsDlgErr").textContent = await r.text(); return false; }
     const made = await r.json(); catNew = kind + ":" + (made.name || body.name); await loadCatalog(true); renderSt();
-    toast("var(--ok)", "✓", kind === "skills" ? "Skill added" : kind === "mcplist" ? "MCP server added" : "Agent added", made.path ? made.path.split("/").slice(-2).join("/") : body.name); return true;
+    toast("var(--ok)", "✓", kind === "skills" ? "Skill added" : kind === "mcplist" ? "MCP server added" : "Agent added", `${made.name || body.name}${made.stored === "database" || catData.stored === "database" ? " · saved in the database" : ""}`); return true;
   }, "Add");
   const fq = f.querySelector("#caSkQ"); if (fq) fq.oninput = () => f.querySelectorAll("#caPick label").forEach(l => l.hidden = !l.dataset.n.includes(fq.value.trim().toLowerCase()));
 }

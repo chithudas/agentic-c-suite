@@ -156,9 +156,12 @@ Integrations (MCP servers and their status), Security, Notifications (which live
 Advanced (runtime limits and the variables that set them) and System health (live checks from `GET /health`).
 Settings also lists the whole catalog, each with search, a filter and details: **Skills** (all 150, which roles use
 each, and the skill's text), **MCP servers** (built in or added, which are on in this team, and the snippet to turn one
-on) and **Agents** (this team's roles and the profiles HR hires from). **+ Add** creates a new skill
-(`agentic_os/skills/<name>/SKILL.md`), agent profile (`agentic_os/agents/<name>.md`, hireable at once) or MCP server
-(saved in `~/.config/agentic-os/mcp.json`, then usable by name in a team file like a built-in one). API additions:
+on) and **Agents** (this team's roles and the profiles HR hires from). The catalog lives in the
+database (a `catalog` table in `agentic-os.db`): on start the server copies in the bundled skills and agent profiles,
+the built-in MCP servers and any servers kept in `~/.config/agentic-os/mcp.json` that it hasn't got yet, and from then
+on the Settings page and the running agents read it from there. **+ Add** puts a new skill, agent profile (hireable at
+once) or MCP server (usable by name in a team file, like a built-in one) straight into the database. Bundled skills keep
+their folders on disk for the templates and scripts agents run; without the server (the CLI) the files are read as before. API additions:
 `GET /catalog` and `POST /catalog` (refused in read-only mode). Press **Ctrl+K** anywhere for the command palette: pages, actions, projects, runs and agents.
 
 **Memory** shows what each agent remembers (the last 10 tasks and answers it carries into its next task), with a search

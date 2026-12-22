@@ -376,13 +376,17 @@ _saved_cat = (_tal.SKILLS, _tal.AGENTS, _mcps.CUSTOM_FILE)
 _tal.SKILLS, _tal.AGENTS, _mcps.CUSTOM_FILE = tmp / "cat-skills", tmp / "cat-agents", tmp / "mcp.json"
 try:
     _cat = get_json("/catalog"); assert {"skills", "agents", "mcp", "roles"} <= set(_cat) and any(m["name"] == "fetch" and m["builtin"] for m in _cat["mcp"])
+    assert _cat["stored"] == "database" and len(H.store.catalog("skill")) == len(_tal.file_entries(_saved_cat[1], _saved_cat[0])) - len(H.store.catalog("agent"))  # seeded from the files
     post("/catalog", {"kind": "skill", "name": "Release Notes", "description": "Write release notes from the changes", "body": "Read the diff, then write notes."})
-    assert (tmp / "cat-skills" / "release-notes" / "SKILL.md").exists() and any(x["name"] == "release-notes" for x in get_json("/catalog")["skills"])
+    assert not (tmp / "cat-skills" / "release-notes").exists() and any(r["name"] == "release-notes" and r["source"] == "you" for r in H.store.catalog("skill"))  # kept in the database
+    assert any(x["name"] == "release-notes" for x in get_json("/catalog")["skills"]) and "Read the diff" in _tal.skill_texts("follow the release-notes skill")  # and used from there
     assert http_error(lambda: post("/catalog", {"kind": "skill", "name": "release notes", "description": "d", "body": "b"})) == 400  # duplicate
     post("/catalog", {"kind": "agent", "name": "Release Manager", "role": "Ships releases", "department": "Engineering", "description": "Plans and ships releases", "skills": ["release-notes", "nope"], "instructions": "You own releases."})
     _ag = next(x for x in get_json("/catalog")["agents"] if x["name"] == "Release Manager"); assert _ag["skills"] == ["release-notes"]  # unknown skills dropped
     post("/catalog", {"kind": "mcp", "name": "my-docs", "about": "Our docs", "url": "https://docs.example.com/mcp", "env": ["DOCS_TOKEN", "bad name"]})
     assert _mcps.spec("my-docs", True)["url"] == "https://docs.example.com/mcp" and _mcps.custom()["my-docs"]["env"] == ["DOCS_TOKEN"]  # usable by name, like a built-in
+    assert not (tmp / "mcp.json").exists() and any(r["name"] == "my-docs" for r in H.store.catalog("mcp"))  # in the database, not the file
+    assert any(r["name"] == "fetch" and r["source"] == "builtin" for r in H.store.catalog("mcp"))  # built-ins are in the table too
     assert http_error(lambda: post("/catalog", {"kind": "mcp", "name": "fetch", "command": "x"})) == 400 and http_error(lambda: post("/catalog", {"kind": "mcp", "name": "http-one", "url": "http://x"})) == 400
     assert "Read the diff" in urllib.request.urlopen(base + "/catalog?kind=skill&file=release-notes").read().decode()
 finally:

@@ -68,7 +68,16 @@ CUSTOM_FILE = Path(os.environ.get("AGENTIC_OS_MCP_FILE", "~/.config/agentic-os/m
 
 
 def custom():
-    """Servers you added from the Settings page: {name: {about, command or url, env}}; {} if none."""
+    """Servers added from the Settings page: {name: {about, command or url, env}}, from the database when the server
+    keeps the catalog there, otherwise from mcp.json."""
+    from agentic_os import talent
+    if talent._store is not None:
+        return {r["name"]: r["data"] for r in talent._store.catalog("mcp") if r["source"] != "builtin"}
+    return json_custom()
+
+
+def json_custom():
+    """Servers in mcp.json (where they were kept before the database, and still are without a server)."""
     try:
         data = json.loads(CUSTOM_FILE.read_text())
         return data if isinstance(data, dict) else {}
@@ -88,6 +97,10 @@ def add_custom(name, about, command=None, url=None, env=()):
         raise ValueError("A remote server's URL must start with https://")
     env = [e for e in (env or []) if re.fullmatch(r"[A-Z][A-Z0-9_]{1,60}", e)]
     entry = {"about": (about or "").strip()[:300], **({"command": command.strip()} if command else {"url": url.strip()}), **({"env": env} if env else {})}
+    from agentic_os import talent
+    if talent._store is not None:
+        talent._store.add_catalog("mcp", name, entry)
+        return entry
     data = custom() | {name: entry}
     CUSTOM_FILE.parent.mkdir(parents=True, exist_ok=True)
     CUSTOM_FILE.write_text(json.dumps(data, indent=2))
@@ -98,7 +111,9 @@ def add_custom(name, about, command=None, url=None, env=()):
 def spec(name, cfg):
     """The server's settings: the catalog entry (built in, or added in Settings), overridden by the YAML's (`true`
     means the catalog as is)."""
-    base = dict(CATALOG.get(name) or custom().get(name) or {})
+    from agentic_os import talent
+    row = next((r["data"] for r in talent._store.catalog("mcp") if r["name"] == name), None) if talent._store is not None else None
+    base = dict(row or CATALOG.get(name) or custom().get(name) or {})
     if isinstance(cfg, dict):
         base.update(cfg)
     elif cfg is not True:
