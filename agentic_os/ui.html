@@ -1268,7 +1268,7 @@ a.ghost { color: var(--ink); text-decoration: none; display: inline-flex; align-
         <div class="stat" title="Which model handled each task">Models <b id="sModels">–</b></div>
         <div class="stat" title="Tokens used by this run: agents are paid in tokens">Tokens <b id="sTokens">–</b></div>
         <div class="stat">Files <b id="sFiles">0</b></div>
-        <div class="stat">Time <b id="sTime">0:00</b></div>
+        <div class="stat">Time <b id="sTime">0s</b></div>
       </div>
       <div class="ov-grid">
         <div class="panel ov-org"><div class="ph"><b>AI Organization Overview</b><span class="live" id="ovLive" hidden>Live</span><span class="spacer"></span><button class="ghost sm" data-go="orgView">Open chart →</button></div><div id="ovOrg"></div></div>
@@ -1592,6 +1592,10 @@ function md(src) {
 const color = name => { if (!name) return "#7c5cff"; let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PALETTE[(depts.indexOf(name) >= 0 ? depts.indexOf(name) : h) % PALETTE.length]; };
 const initials = n => n.split(/\s+/).map(w => w[0]).join("").slice(0, 3).toUpperCase();
 const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const fmtDHMS = secs => {  // a run's length as 4d 8h 40m 23s, leaving off empty leading units
+  const t = Math.max(0, Math.floor(secs)), d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600), m = Math.floor(t % 3600 / 60), s2 = t % 60;
+  return d ? `${d}d ${h}h ${m}m ${s2}s` : h ? `${h}h ${m}m ${s2}s` : m ? `${m}m ${s2}s` : `${s2}s`;
+};
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 function setStatus(text, kind) { const s = $("status"); s.textContent = text; s.className = "pill " + (kind || ""); }
 function slug(s) { return (s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "project"; }
@@ -3776,7 +3780,7 @@ async function attach(runId) {
   clearTimeout(replayTimer); replayTimer = setTimeout(caughtUp, 1500);  // no events at all
   clearInterval(timer);
   timer = setInterval(() => {
-    if (firstTs) $("sTime").textContent = fmtTime(((runActive ? Date.now() : lastTs) - firstTs) / 1000);
+    if (firstTs) $("sTime").textContent = fmtDHMS(((runActive ? Date.now() : lastTs) - firstTs) / 1000);
     if (!$("tasksView").hidden) renderTasks();
     if (!$("agentsView").hidden) renderAgents();
     if (runActive && connState === "live" && Date.now() - lastBeat > 40000) setConn("stale");  // no event or ping for a while
@@ -3809,7 +3813,7 @@ async function attach(runId) {
   if (lastErr) { loadError = String(lastErr.message || lastErr); setConn("lost"); failCard("**Lost the connection to the run.** " + String(lastErr.message || lastErr) + "\n\nThe run keeps going on the server; reload the page to follow it again."); }
   else setConn("idle");
   caughtUp(); clearInterval(timer);
-  if (firstTs && lastTs) $("sTime").textContent = fmtTime((lastTs - firstTs) / 1000);
+  if (firstTs && lastTs) $("sTime").textContent = fmtDHMS((lastTs - firstTs) / 1000);
   setRunning(false); await refreshRuns(); loadFiles(); renderAll(); renderTasks(); refreshProjects();
 }
 const STATUS_LABELS = { running: "running", awaiting_approval: "awaiting you", approved: "approved", stopped: "stopped",

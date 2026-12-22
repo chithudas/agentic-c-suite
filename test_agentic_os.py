@@ -331,6 +331,7 @@ try:
     _main = urllib.request.urlopen(base + "/").read().decode()
     assert "orgRing" in _main and "--phase" in _main and "prefers-reduced-motion" in _main  # org chart motion, phase-locked
     assert 'id="orgFx"' in _main and "function fly(" in _main and "fxNode(" in _main  # handoff / done / hire effects
+    assert "const fmtDHMS" in _main and 'fmtDHMS(((runActive' in _main  # run time as days, hours, minutes, seconds
     assert 'id="fsKpis"' in _main and "function uploadFiles(" in _main and "function renderFilePanel(" in _main and "xhr.upload.onprogress" in _main and "function openTrash(" in _main  # file system page
     assert "function renderFeed(" in _main and "function renderDeleg(" in _main and "function renderModelUse(" in _main and "function setConn(" in _main and "ev.seq <= lastSeq" in _main  # activity center, reconnect and de-dup
     assert "function renderKanban(" in _main and "function renderTimeline(" in _main and "function openTask(" in _main and 'id="tkNew"' in _main and ".tml {" in _main  # task command center
