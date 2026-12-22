@@ -1194,6 +1194,8 @@ a.ghost { color: var(--ink); text-decoration: none; display: inline-flex; align-
 .pcard .pbar2 .ok { background: var(--ok) } .pcard .pbar2 .bad { background: var(--bad) } .pcard .pbar2 .wk { background: var(--accent2) } .pcard .risk { font-size: 11px; font-weight: 700 } .pcard.live { border-color: color-mix(in srgb, var(--accent2) 50%, var(--line)); box-shadow: 0 0 24px color-mix(in srgb, var(--accent2) 14%, transparent) }
 .pj-tl { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 12px } .pj-tl .tl-row { grid-template-columns: 200px 1fr; height: 30px } .pj-tl .tl-bar { top: 8px; height: 14px }
 @media (max-width: 900px) { .pcard .pstats { grid-template-columns: repeat(2, 1fr) } }
+/* KPI cards: a long number never spills over the next card */
+.kpi > div:last-child { min-width: 0; flex: 1 } .kpi .v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100% } .kpi .l { overflow-wrap: anywhere }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important } aside, .app, .tab, .boot-bar i, .donut circle, .adrawer, .ad-ring .fg { transition: none !important } .org-loader .neon { stroke-dashoffset: 0 }
   .chart .line, .chart .l2 { stroke-dashoffset: 0 } .tk-ind, .pbar i { transition: none !important } .wf-check circle, .wf-check path { stroke-dashoffset: 0 } .wf-tl::after, .wi-ring .fg, .wi-bar i { transition: none !important } .chart .area { opacity: 1 } .cel-check circle, .cel-check path { stroke-dashoffset: 0 } .toast::after { display: none } }
 </style>
@@ -1797,7 +1799,7 @@ function onDone(ev) {
 
 // ---------- org chart, task list, counters ----------
 let org = { top: null, nodes: [] }, tasks = [], awaiting = null, runStarted = false, pay = {}, hires = [];  // pay: tokens per agent
-const fmtTok = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(n);
+const fmtTok = n => n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(n);
 const taskById = id => tasks.find(t => t.id === id);
 const nodeBy = key => org.nodes.find(n => n.key === key);
 const isSpecialist = n => n.boss && n.boss !== org.top;
@@ -4063,7 +4065,7 @@ async function refreshProjects() {
 const ago = t => { const m = Math.round((Date.now() / 1000 - t) / 60);
   return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
 // ---------- Projects: portfolio ----------
-let pjView = localStorage.getItem("pjView") || "grid", pjActive = null;
+let pjView = localStorage.getItem("pjView") || "grid", pjActive = null, pjCol = null;  // pjCol: a table header you clicked, {key, dir}
 function pjInfo(p) {
   const L = p.latest || {}, total = L.total || 0, done = L.done || 0, failed = L.failed || 0, fin = done + failed;
   const st = !p.latest ? "new" : ["running", "awaiting_approval"].includes(L.status) ? "active" : L.status === "approved" ? "approved" : L.status === "failed" ? "failed" : "interrupted";
@@ -4078,23 +4080,33 @@ function renderProjects(active) {
   pjActive = active; const box = $("projects"); $("tProjects").textContent = projectsList.length;
   const all = projectsList.map(p => ({ p, ...pjInfo(p) }));
   const tot = all.reduce((a, x) => a + x.total, 0), dn = all.reduce((a, x) => a + x.done, 0);
-  const cards = [["", "Total projects", all.length, "var(--primary)", '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'], ["active", "Active", all.filter(x => x.st === "active").length, "var(--accent2)", '<path d="M7 4l12 8-12 8z"/>'],
+  const cards = [["all", "Total projects", all.length, "var(--primary)", '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'], ["active", "Active", all.filter(x => x.st === "active").length, "var(--accent2)", '<path d="M7 4l12 8-12 8z"/>'],
     ["approved", "Completed", all.filter(x => x.st === "approved").length, "var(--ok)", '<path d="M5 12l5 5 9-10"/>'], ["interrupted", "Interrupted", all.filter(x => x.st === "interrupted").length, "var(--warn)", '<path d="M8 5v14M16 5v14"/>'],
     ["failed", "Failed", all.filter(x => x.st === "failed").length, "var(--bad)", '<path d="M6 6l12 12M18 6L6 18"/>'], ["risk", "At risk", all.filter(x => x.risk === "High").length, "var(--bad)", '<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17h.01"/>'],
     ["", "Total tasks", tot, "var(--accent)", '<path d="M10 6h10M10 12h10M10 18h10M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17"/>'], ["", "Completion", tot ? Math.round(100 * dn / tot) : 0, "var(--ok)", '<path d="M4 18l5-6 4 3 7-9"/>', v => tot ? v + "%" : "–"]];
   const kb = $("pjKpis");
-  if (kb.dataset.built !== "1") { kb.replaceChildren(...cards.map(([f, l, , c, ic], i) => { const d = el(f ? "button" : "div", "kpi"); d.style.setProperty("--c", c); d.style.setProperty("--i", i); d.innerHTML = `<div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></div><div><div class="v">0</div><div class="l">${l}</div><div class="s"></div></div>`; if (f) d.onclick = () => { $("pjStatus").value = $("pjStatus").value === f ? "" : f; renderProjects(pjActive); }; return d; })); kb.dataset.built = "1"; }
-  cards.forEach(([f, , v, , , fmt], i) => { const d = kb.children[i]; countTo(d.querySelector(".v"), "pj" + i, v, fmt || String); d.classList.toggle("sel", !!f && $("pjStatus").value === f); });
+  if (kb.dataset.built !== "1") { kb.replaceChildren(...cards.map(([f, l, , c, ic], i) => { const d = el(f ? "button" : "div", "kpi"); d.style.setProperty("--c", c); d.style.setProperty("--i", i); d.innerHTML = `<div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></div><div><div class="v">0</div><div class="l">${l}</div><div class="s"></div></div>`; if (f) d.onclick = () => { if (f === "all") { ["pjQ", "pjStatus", "pjSince", "pjDone"].forEach(i => $(i).value = ""); } else $("pjStatus").value = $("pjStatus").value === f ? "" : f; renderProjects(pjActive); };
+    if (f === "all") d.title = "Show every project (clears the filters)"; else if (f) d.title = "Show only these (click again for all)"; return d; })); kb.dataset.built = "1"; }
+  const anyFilter = ["pjQ", "pjStatus", "pjSince", "pjDone"].some(i => $(i).value);
+  cards.forEach(([f, , v, , , fmt], i) => { const d = kb.children[i]; countTo(d.querySelector(".v"), "pj" + i, v, fmt || String); d.classList.toggle("sel", f === "all" ? !anyFilter : !!f && $("pjStatus").value === f); });
   document.querySelectorAll("[data-pv]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.pv === pjView)));
   const qq = $("pjQ").value.trim().toLowerCase(), fs = $("pjStatus").value, since = +$("pjSince").value, fd = $("pjDone").value, so = $("pjSort").value, now = Date.now() / 1000;
   const list = all.filter(x => (!qq || (x.p.name + " " + (x.p.topic || "")).toLowerCase().includes(qq)) && (!fs || (fs === "risk" ? x.risk === "High" : x.st === fs)) && (!since || now - x.p.updated <= since) &&
     (!fd || (fd === "lt50" ? x.pct < .5 : fd === "50" ? x.pct >= .5 && x.pct <= .9 : x.pct > .9)));
   list.sort((a, b) => so === "name" ? a.p.name.localeCompare(b.p.name) : so === "health" ? (b.health ?? -1) - (a.health ?? -1) : so === "tasks" ? b.total - a.total : so === "created" ? (b.p.created || 0) - (a.p.created || 0) : b.p.updated - a.p.updated);
+  if (pjView === "table" && pjCol) {  // a clicked column header sorts the table, again to reverse
+    const v = { name: x => x.p.name, status: x => x.st, pct: x => x.pct, tasks: x => x.total, failed: x => x.failed, runs: x => x.p.runs, files: x => x.p.files, health: x => x.health ?? -1, risk: x => ["Low", "Medium", "High", "–"].indexOf(x.risk), updated: x => x.p.updated }[pjCol.key];
+    list.sort((a, b) => { const p2 = v(a), q2 = v(b); return (typeof p2 === "string" ? p2.localeCompare(q2) : p2 - q2) * pjCol.dir; });
+  }
   box.className = pjView === "grid" ? "pgrid" : ""; box.replaceChildren();
   if (!all.length) { box.append(el("div", "ops-state", "<b>No projects yet</b>Press + New project, or just Run.")); return; }
   if (!list.length) { box.append(el("div", "ops-state", "<b>No projects match</b>")); return; }
   if (pjView === "table") {
-    const w = el("div", "awrap ops-wrap"), t = el("table", "otable"); t.innerHTML = `<thead><tr><th>Project</th><th>Status</th><th>Progress</th><th class="num">Tasks</th><th class="num">Failed</th><th class="num">Runs</th><th class="num">Files</th><th class="num">Health</th><th>Risk</th><th class="num">Last activity</th></tr></thead>`;
+    const w = el("div", "awrap ops-wrap"), t = el("table", "otable"), hr = el("tr");
+    [["name", "Project"], ["status", "Status"], ["pct", "Progress"], ["tasks", "Tasks", 1], ["failed", "Failed", 1], ["runs", "Runs", 1], ["files", "Files", 1], ["health", "Health", 1], ["risk", "Risk"], ["updated", "Last activity", 1]].forEach(([k, l, num]) => {
+      const th = el("th", num ? "num" : "", esc(l) + (pjCol && pjCol.key === k ? (pjCol.dir < 0 ? " ↓" : " ↑") : "")); if (pjCol && pjCol.key === k) th.setAttribute("aria-sort", pjCol.dir < 0 ? "descending" : "ascending");
+      th.onclick = () => { pjCol = { key: k, dir: pjCol && pjCol.key === k ? -pjCol.dir : (num || k === "pct" ? -1 : 1) }; renderProjects(pjActive); }; hr.append(th); });
+    const th0 = el("thead"); th0.append(hr); t.append(th0);
     const tb = el("tbody"); list.forEach(x => { const tr = el("tr", x.p.name === projectName() ? "cur" : ""); tr.tabIndex = 0;
       tr.innerHTML = `<td class="pr"><b>${esc(x.p.name)}</b><div class="sub">${esc((x.p.topic || "").slice(0, 90))}</div></td><td></td><td><div class="pbar"><i style="width:${Math.round(x.pct * 100)}%"></i></div><div class="ptxt">${Math.round(x.pct * 100)}%</div></td>
         <td class="num">${x.done}/${x.total}</td><td class="num">${x.failed}</td><td class="num">${x.p.runs}</td><td class="num">${x.p.files}</td><td class="num">${x.health ?? "–"}</td><td>${esc(x.risk)}</td><td class="num">${esc(ago(x.p.updated))}</td>`;
@@ -4166,7 +4178,8 @@ function renderProjDrawer() {
 }
 document.querySelectorAll("[data-pv]").forEach(b => b.onclick = () => { pjView = b.dataset.pv; localStorage.setItem("pjView", pjView); renderProjects(pjActive); });
 ["pjQ", "pjStatus", "pjSince", "pjDone", "pjSort"].forEach(i => $(i).addEventListener(i === "pjQ" ? "input" : "change", () => renderProjects(pjActive)));
-$("pjReset").onclick = () => { ["pjQ", "pjStatus", "pjSince", "pjDone"].forEach(i => $(i).value = ""); $("pjSort").value = "recent"; renderProjects(pjActive); };
+$("pjReset").onclick = () => { ["pjQ", "pjStatus", "pjSince", "pjDone"].forEach(i => $(i).value = ""); $("pjSort").value = "recent"; pjCol = null; renderProjects(pjActive); };
+$("pjSort").addEventListener("change", () => { pjCol = null; renderProjects(pjActive); });  // the menu takes over from a clicked header
 async function openProject(p) {
   $("project").value = p.name; if (p.topic) $("topic").value = p.topic;
   await refreshRuns(); loadFiles();
@@ -4214,14 +4227,15 @@ function renderRunsTable() {
   document.querySelectorAll("[data-rs]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.rs === rnScope)));
   const all = rnRows(), fin = all.filter(x => ["approved", "failed"].includes(x.status)), ok = all.filter(x => x.status === "approved").length;
   const known = all.filter(x => x.tokens != null), avgDur = fin.length ? fin.reduce((a, x) => a + x.dur, 0) / fin.length : 0;
-  const cards = [["", "Total runs", all.length, "var(--primary)", '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', ""], ["approved", "Completed", ok, "var(--ok)", '<path d="M5 12l5 5 9-10"/>', "approved by you"],
+  const cards = [["all", "Total runs", all.length, "var(--primary)", '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', ""], ["approved", "Completed", ok, "var(--ok)", '<path d="M5 12l5 5 9-10"/>', "approved by you"],
     ["failed", "Failed", all.filter(x => x.status === "failed").length, "var(--bad)", '<path d="M6 6l12 12M18 6L6 18"/>', ""], ["interrupted", "Interrupted", all.filter(x => x.status === "interrupted" || x.status === "stopped").length, "var(--warn)", '<path d="M8 5v14M16 5v14"/>', "resumable"],
     ["running", "Executing now", all.filter(x => x.status === "running" || x.status === "awaiting_approval").length, "var(--accent2)", '<path d="M7 4l12 8-12 8z"/>', ""], ["", "Success rate", fin.length ? Math.round(100 * ok / fin.length) : 0, "var(--ok)", '<path d="M4 18l5-6 4 3 7-9"/>', fin.length ? `of ${fin.length} finished` : "none finished", v => fin.length ? v + "%" : "–"],
     ["", "Avg duration", Math.round(avgDur), "var(--accent)", '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>', "finished runs", v => v ? fmtDHMS(v) : "–"], ["", "Tasks executed", all.reduce((a, x) => a + (x.tasks || 0), 0), "var(--primary)", '<path d="M10 6h10M10 12h10M10 18h10M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17"/>', ""],
     ["", "Tokens", known.reduce((a, x) => a + x.tokens, 0), "var(--warn)", '<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9 10h6M9 14h6"/>', known.length < all.length ? `${known.length} of ${all.length} runs counted…` : "all runs", fmtTok]];
   const kb = $("rnKpis");
-  if (kb.dataset.built !== "1") { kb.replaceChildren(...cards.map(([f, l, , c, ic], i) => { const d = el(f ? "button" : "div", "kpi"); d.style.setProperty("--c", c); d.style.setProperty("--i", i); d.innerHTML = `<div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></div><div><div class="v">0</div><div class="l">${l}</div><div class="s"></div></div>`; if (f) d.onclick = () => { $("rnStatus").value = $("rnStatus").value === f ? "" : f; rnPage = 0; renderRunsTable(); }; return d; })); kb.dataset.built = "1"; }
-  cards.forEach(([f, , v, , , sub, fmt], i) => { const d = kb.children[i]; countTo(d.querySelector(".v"), "rn" + i, v, fmt || String); d.querySelector(".s").textContent = sub; d.classList.toggle("sel", !!f && $("rnStatus").value === f); d.classList.toggle("hot", i === 4 && v > 0); });
+  if (kb.dataset.built !== "1") { kb.replaceChildren(...cards.map(([f, l, , c, ic], i) => { const d = el(f ? "button" : "div", "kpi"); d.style.setProperty("--c", c); d.style.setProperty("--i", i); d.innerHTML = `<div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></div><div><div class="v">0</div><div class="l">${l}</div><div class="s"></div></div>`; if (f) d.onclick = () => { if (f === "all") { $("rnStatus").value = ""; $("rnQ").value = ""; } else $("rnStatus").value = $("rnStatus").value === f ? "" : f; rnPage = 0; renderRunsTable(); };
+    if (f === "all") d.title = "Show every run (clears the filters)"; else if (f) d.title = "Show only these (click again for all)"; return d; })); kb.dataset.built = "1"; }
+  cards.forEach(([f, , v, , , sub, fmt], i) => { const d = kb.children[i]; countTo(d.querySelector(".v"), "rn" + i, v, fmt || String); d.querySelector(".s").textContent = sub; d.classList.toggle("sel", f === "all" ? !$("rnStatus").value && !$("rnQ").value : !!f && $("rnStatus").value === f); d.classList.toggle("hot", i === 4 && v > 0); });
   $("runsFor").textContent = rnScope === "project" && CFG.has_workspace ? `Runs of ${projectName()}. Every run is checkpointed to agentic-os.db: stopped, failed or interrupted runs resume from their last checkpoint.` : "All runs. Every run is checkpointed to agentic-os.db.";
   const qq = $("rnQ").value.trim().toLowerCase(), fs = $("rnStatus").value;
   const rows = all.filter(x => (!fs || x.status === fs || (fs === "running" && x.status === "awaiting_approval" && false)) && (!qq || (x.prompt + " " + x.id + " " + x.project).toLowerCase().includes(qq)));
