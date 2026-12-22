@@ -1667,6 +1667,8 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
         </div>
         <div id="keyRows"></div>
         <label class="hint"><input type="checkbox" id="keySwitch" checked> Move on to the next key automatically when one hits its rate limit or runs out of credit</label>
+        <label class="hint"><input type="checkbox" id="keySpread" checked> Share calls across all saved keys (off: use them in the order above, the next only when one is limited)</label>
+        <div class="hint" id="callPace"></div>
         <div class="hint" id="gwStatus"></div>
         <button class="run-btn" id="saveKeys">Save settings</button>
         <div class="kmsg" id="keysMsg" role="status" aria-live="polite" hidden></div>
@@ -5006,7 +5008,8 @@ async function loadSettings() {
   const st = settingsState = await (await fetch("/settings")).json();
   $("keysFile").textContent = st.keys_file || "";
   $("gwStatus").textContent = GW_TEXT[st.gateway] || "";
-  $("keySwitch").checked = st.switch !== false;
+  $("keySwitch").checked = st.switch !== false; $("keySpread").checked = st.spread !== false; $("keySpread").disabled = st.switch === false;
+  const cp = st.calls; $("callPace").textContent = cp && cp.per_minute ? `Calls: up to ${cp.per_minute} a minute (${cp.rpm_per_key} per key × ${cp.keys} key${cp.keys === 1 ? "" : "s"}, less a 10% margin), ${cp.at_once} at a time${cp.keys > 1 ? (cp.spread ? ", shared across the keys" : ", key by key in order") : ""}.` : cp ? `Calls: ${cp.at_once} at a time.` : "";
   const dp = $("defProvider"); dp.innerHTML = "";
   Object.entries(st.providers).forEach(([k, p]) => dp.add(new Option(p.label, k)));
   dp.value = st.provider;
@@ -5108,7 +5111,7 @@ function keysMsg(text, kind) {
 async function saveSettings(extra) {
   const payload = extra ? { keys: {}, ...extra } : collectKeyEdits();
   payload.provider = $("defProvider").value;
-  payload.switch = $("keySwitch").checked;
+  payload.switch = $("keySwitch").checked; payload.spread = $("keySpread").checked;
   const added = Object.values(payload.keys || {}).filter(Boolean).length;
   keysMsg("Saving…"); $("saveKeys").disabled = true;
   let r;
@@ -5123,6 +5126,7 @@ async function saveSettings(extra) {
 }
 $("saveKeys").onclick = () => saveSettings();
 $("keySwitch").onchange = () => saveSettings({ keys: {} });
+$("keySpread").onchange = () => saveSettings({ keys: {} });
 
 // ---------- init ----------
 $("fileName").textContent = $("dlgFile").textContent = CFG.file;

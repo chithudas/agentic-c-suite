@@ -36,8 +36,8 @@ filter and extend from Settings.
 - **363 skills, built in.** Proven methods for debugging, TDD, planning, code review, design systems, Word, Excel
   and PowerPoint, security audits, marketing and more. Each role gets the skills its job needs and opens them only
   when a task calls for one.
-- **Parallel by default.** Independent work goes out at once, under a per-provider request cap that keeps you
-  inside rate limits.
+- **Parallel by default.** Independent work goes out at once, shared across your keys and paced to their
+  requests-per-minute limit.
 - **Smart model switching.** A small model rates every task and sends it to a cheap, mid or top model. If a
   provider takes a model down, work moves to the next tier instead of failing.
 - **You stay in charge.** Nothing ships without your approval. Send it back with changes as often as you like.
@@ -803,8 +803,15 @@ agentic-os ui examples/software_company.yaml   # web UI on http://127.0.0.1:8000
 - **Settings tab.** Paste each provider's key and save. Keys stay on this computer in
   `~/.config/agentic-os/keys.env` (chmod 600) and are never shown again. Without a Claude key, Claude uses your
   `ant auth login`.
-- **Several keys per provider.** Add up to 10 keys, name them and put them in order. When one hits its rate limit or
-  runs out of credit, the next takes over. Settings shows each key's requests this minute and tokens used.
+- **Several keys per provider.** Add up to 10 keys and name them. By default calls are shared across all of them;
+  turn off **Share calls across all saved keys** to use them in the order you set instead. Either way, when one hits
+  its rate limit or runs out of credit, the others take over. Settings shows each key's requests this minute and
+  tokens used.
+- **Calls paced to the limit.** With a provider's `rpm` set (NVIDIA: 40 a minute per key), the app sends up to 90% of
+  rpm × keys a minute (72 with two NVIDIA keys) and runs rpm × keys ÷ 5 calls at once (16 with two keys, at most 24),
+  so the keys' minute is used without running into the limit. Settings shows the current numbers. Set
+  `AGENTIC_OS_MAX_CALLS` to fix the calls at once yourself; `AGENTIC_OS_MAX_PARALLEL` (default 8) caps the tasks one
+  manager hands out at once.
 - **Model gateway.** Claude goes straight to Anthropic. Other providers go through LiteLLM, which the app starts on a
   free localhost port from `providers.yaml`. To add a provider, add an entry with its key name and three models. To
   run your own gateway instead, set `AGENTIC_OS_GATEWAY_URL` and `AGENTIC_OS_GATEWAY_TOKEN`.

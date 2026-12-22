@@ -709,12 +709,40 @@ cfgs = settings.gateway_config(settings.read_providers("examples"), keys={})
 names = {m["model_name"]: m["litellm_params"] for m in cfgs["model_list"]}
 assert names["nvidia/nemotron-3-ultra-550b-a55b"]["model"] == "nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b"
 assert names["openai/gpt-5"] == {"model": "openai/gpt-5", "api_key": "os.environ/OPENAI_API_KEY", "order": 1}
-# several keys for one provider: one deployment each, tried in slot order, moving on at once when a key is limited
-cfgm = settings.gateway_config(settings.read_providers("examples"),
-                               keys={"NVIDIA_API_KEY": "a" * 10, "NVIDIA_API_KEY_3": "c" * 10, "NVIDIA_API_KEY_2": "b" * 10})
+# several keys for one provider: one deployment each. Shared (default): equal, weighted by rpm, so every key is used
+_k3 = {"NVIDIA_API_KEY": "a" * 10, "NVIDIA_API_KEY_3": "c" * 10, "NVIDIA_API_KEY_2": "b" * 10}
+cfgm = settings.gateway_config(settings.read_providers("examples"), keys=_k3)
 ultra = [m["litellm_params"] for m in cfgm["model_list"] if m["model_name"] == "nvidia/nemotron-3-ultra-550b-a55b"]
+assert [(p["api_key"], p.get("order"), p.get("rpm"), p["max_retries"]) for p in ultra] == [
+    ("os.environ/NVIDIA_API_KEY", None, 40, 0), ("os.environ/NVIDIA_API_KEY_2", None, 40, 0), ("os.environ/NVIDIA_API_KEY_3", None, 40, 0)]
+# in order (spread off): tried in slot order, moving on at once when a key is limited
+cfgo = settings.gateway_config(settings.read_providers("examples"), keys={**_k3, settings.SPREAD: "off"})
+ultra = [m["litellm_params"] for m in cfgo["model_list"] if m["model_name"] == "nvidia/nemotron-3-ultra-550b-a55b"]
 assert [(p["api_key"], p["order"], p["max_retries"]) for p in ultra] == [
     ("os.environ/NVIDIA_API_KEY", 1, 0), ("os.environ/NVIDIA_API_KEY_2", 2, 0), ("os.environ/NVIDIA_API_KEY_3", 3, 0)]
+assert 'id="keySpread"' in open("agentic_os/ui.html").read()
+# pacing: the default provider's rpm x keys in use, less 10%; calls at once to match; moving on off = one key
+_gp = settings.Gateway("examples", Path(tempfile.mkdtemp()) / "keys.env")
+_saved = (agentic_os.DEFAULT_PROVIDER, dict(agentic_os.MAX_CALLS), agentic_os.GATEWAY_RPM)
+agentic_os.DEFAULT_PROVIDER = "nvidia"
+_had = os.environ.pop("AGENTIC_OS_MAX_CALLS", None)
+_gp.pace({"NVIDIA_API_KEY": "a" * 10, "NVIDIA_API_KEY_2": "b" * 10})
+assert agentic_os.GATEWAY_RPM == 72 and agentic_os.MAX_CALLS["gateway"] == 16 and _gp.calls["spread"] is True and _gp.calls["keys"] == 2
+_gp.pace({"NVIDIA_API_KEY": "a" * 10, "NVIDIA_API_KEY_2": "b" * 10, settings.SWITCH: "off"})
+assert agentic_os.GATEWAY_RPM == 36 and agentic_os.MAX_CALLS["gateway"] == 8 and _gp.calls["spread"] is False
+agentic_os.DEFAULT_PROVIDER, agentic_os.MAX_CALLS, agentic_os.GATEWAY_RPM = _saved[0], _saved[1], _saved[2]
+if _had is not None:
+    os.environ["AGENTIC_OS_MAX_CALLS"] = _had
+# the pacer holds a call until the last minute has room
+class _Fake(httpx.BaseTransport):
+    def handle_request(self, request):
+        return httpx.Response(200, request=request)
+_lim = agentic_os._Limited(4, _Fake(), rpm=2)
+_rq = httpx.Request("GET", "http://x/")
+_lim.handle_request(_rq); _lim.handle_request(_rq)
+_lim._sent = [time.monotonic() - 59.7] * 2
+_t0 = time.monotonic(); _lim.handle_request(_rq)
+assert 0.2 <= time.monotonic() - _t0 < 3 and len(_lim._sent) == 1
 assert cfgm["router_settings"]["allowed_fails"] == 0 and cfgm["router_settings"]["cooldown_time"] == settings.COOLDOWN_S
 assert settings.slot_names("ANTHROPIC_API_KEY", "claude")[:2] == ["ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY_2"]
 assert len(settings.slot_names("NVIDIA_API_KEY", "nvidia")) == settings.MAX_KEYS
