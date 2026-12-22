@@ -952,6 +952,7 @@ solo = from_yaml(hdir / "co.yaml", topic="T", project="p", verbose=False, only_d
 assert solo.recruitment.recruiter is None
 assert "Hired Data Engineer" in tool(next(a for a in solo.agents if a.name == "CTAO"), "request_hire").call(
     {"role": "Data engineer", "skills": "SQL", "reason": "migrations"})
+assert agentic_os._matching_profile("Data engineer")["name"] == "Data Engineer" and agentic_os._matching_profile("Data analyst")["name"] == "Data Analyst"  # the closest profile wins
 # a resumed run gets its hires back, with their memory
 again = from_yaml(hdir / "co.yaml", topic="T", project="p", verbose=False)
 agentic_os.restore(again, [hired_ev], {"UI Designer": [{"role": "user", "content": "hi"}]}, {})

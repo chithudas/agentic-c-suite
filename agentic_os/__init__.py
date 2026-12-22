@@ -904,14 +904,18 @@ GENERIC_TITLES = {"engineer", "specialist", "developer", "dev", "expert", "lead"
 
 def _matching_profile(role):
     """Our agent profile for a role, when every specific word of the role is in its name or role line:
-    "UI designer" -> UI Designer, "QA engineer" -> QA Specialist, "Data engineer" -> none."""
+    "UI designer" -> UI Designer, "Data engineer" -> Data Engineer (not Data Analyst: the closest profile wins)."""
     from agentic_os.talent import local_entries
     want = set(re.findall(r"[a-z0-9]+", role.lower())) - GENERIC_TITLES
+    if not want:
+        return None
+    hits = []  # the closest profile wins: the same name first, then the fewest words beyond the ones asked for
     for e in local_entries():
-        have = set(re.findall(r"[a-z0-9]+", f"{e['name']} {e.get('role', '')}".lower()))
-        if e["kind"] == "agent" and want and want <= have:
-            return e
-    return None
+        name = set(re.findall(r"[a-z0-9]+", e["name"].lower()))
+        have = name | set(re.findall(r"[a-z0-9]+", (e.get("role") or "").lower()))
+        if e["kind"] == "agent" and want <= have:
+            hits.append((e["name"].lower() != role.strip().lower(), len(name - want - GENERIC_TITLES), e["name"], e))
+    return min(hits, key=lambda h: h[:3])[3] if hits else None
 
 
 class Recruitment:
