@@ -129,7 +129,10 @@ MANAGER_NOTE = (
     "You lead a team: plan, assign, review and decide; your team does the work. Split the work into small, "
     "self-contained pieces (one feature, module, screen or document each, with the files to read and what done "
     "looks like) rather than one big hand-off; send independent pieces together with delegate_parallel, giving "
-    "a member several pieces when needed (copies of them work in parallel). Do not write code, documents "
+    "a member several pieces when needed (copies of them work in parallel). Finish fast by going wide: send "
+    "every piece that is ready in one delegate_parallel call (up to " + os.environ.get("AGENTIC_OS_MAX_PIECES", "32") + "), not a few at a time. "
+    "Be precise: give each piece its own files or area so parallel work never edits the same file, and exact "
+    "acceptance criteria; check every result against them and send back what falls short. Do not write code, documents "
     "or fixes yourself, apart from your own plan, decisions and summary files. When work comes back to you "
     "for rework (review findings, failed tests, security issues), split it by owner and hand each piece to the "
     "team member who owns that area, with the exact findings and files. Pieces that don't depend on each "
@@ -152,7 +155,7 @@ def _check_cancel():
         raise Stopped("stopped by user")
 _local = threading.local()  # per thread: ids of the agents working in this chain of hand-offs
 _ids = itertools.count(1)
-MAX_PARALLEL = int(os.environ.get("AGENTIC_OS_MAX_PARALLEL", "8"))  # hand-offs / tasks at once per fan-out; calls are paced below
+MAX_PARALLEL = int(os.environ.get("AGENTIC_OS_MAX_PARALLEL", "16"))  # hand-offs / tasks at once per fan-out; model calls are paced below
 
 
 def _stack():
@@ -548,6 +551,12 @@ def sandbox_argv(root, cmd, network=None, env=None, caches=False):
     return argv + ["bash", "-c", cmd]
 
 
+# Commands running at once across the whole run (builds, tests, installs): wider parallel work waits for a slot
+# instead of overloading the machine. A command's timeout starts when it gets its slot.
+MAX_COMMANDS = int(os.environ.get("AGENTIC_OS_MAX_COMMANDS", str(max(2, (os.cpu_count() or 4) // 2))))
+_commands = threading.BoundedSemaphore(MAX_COMMANDS)
+
+
 def command_tool(root, network=None):
     """run_command, sandboxed in the project folder; None when this machine has no bwrap to sandbox with."""
     import shutil, subprocess
@@ -567,8 +576,9 @@ def command_tool(root, network=None):
         (root / ".agent-home").mkdir(exist_ok=True)
         limit = max(1, min(int(timeout or COMMAND_TIMEOUT), COMMAND_MAX))
         try:
-            p = subprocess.run(sandbox_argv(root, command, net), capture_output=True, timeout=limit,
-                               stdin=subprocess.DEVNULL)
+            with _commands:
+                p = subprocess.run(sandbox_argv(root, command, net), capture_output=True, timeout=limit,
+                                   stdin=subprocess.DEVNULL)
             out, code = (p.stdout + p.stderr).decode("utf-8", "replace"), p.returncode
         except subprocess.TimeoutExpired as e:
             out = ((e.stdout or b"") + (e.stderr or b"")).decode("utf-8", "replace")
@@ -844,7 +854,12 @@ def _attempt(member, task):
                 "specialist for it. Don't do it yourself.")
 
 
-MAX_PIECES = int(os.environ.get("AGENTIC_OS_MAX_PIECES", "8"))  # pieces one delegate_parallel call may hand out
+MAX_PIECES = int(os.environ.get("AGENTIC_OS_MAX_PIECES", "32"))  # pieces one delegate_parallel call may hand out; MAX_PARALLEL run at once, the rest as they free up
+
+
+HELPER_NOTE = ("\n\nYou are one of several copies of {name} working in parallel on separate pieces. Do only your piece, "
+               "change only the files it names (read others' files, never edit them), and check your work against "
+               "its acceptance criteria before you report.")
 
 
 def _worker(member, n):
@@ -854,7 +869,7 @@ def _worker(member, n):
     workers = member.__dict__.setdefault("_workers", {})
     if n not in workers:
         workers[n] = Agent(name=f"{member.name} #{n}", role=member.role, goal=member.goal,
-                           backstory=member.backstory, instructions=member.instructions, tools=member.tools,
+                           backstory=member.backstory, instructions=(member.instructions or "") + HELPER_NOTE.format(name=member.name), tools=member.tools,
                            model=member.model, memory=member.memory, verbose=member.verbose,
                            department=member.department, min_tier=member._min_tier)
     return workers[n]
@@ -867,7 +882,8 @@ def team_tool(members):
     def delegate_parallel(assignments: list[dict[str, str]]) -> str:
         """Hand work to your team, including members HR hired for you; all pieces run at the same time.
         Split big work into small, self-contained pieces (one feature, module, screen or document each) and
-        send the independent ones together. You may give one member several pieces: extra copies of that member
+        send every independent one together in this one call: they all run in parallel. Give each piece its own
+        files and exact acceptance criteria, and check each result against them. You may give one member several pieces: extra copies of that member
         (e.g. "Frontend Dev #2") take them in parallel. Use the single ask_ tools when one piece depends on
         another's result.
 

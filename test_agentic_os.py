@@ -1079,13 +1079,22 @@ try:
     assert sorted(n for n, _ in ran) == ["Frontend Dev", "Frontend Dev #2", "Frontend Dev #3", "QA"]
     assert "Frontend Dev #3 did screen 3" in out and "QA did test login" in out
     w2 = dev._workers[2]
-    assert (w2.instructions, w2.role, w2.model, w2.department) == ("build screens", "developer", "claude-sonnet-5-5", None)
+    assert (w2.instructions, w2.role, w2.model, w2.department) == ("build screens" + agentic_os.HELPER_NOTE.format(name="Frontend Dev"), "developer", "claude-sonnet-5-5", None)
+    assert "change only the files it names" in w2.instructions and "acceptance criteria" in w2.instructions
     ran.clear(); together = threading.Barrier(2, timeout=5)
     dp.call({"assignments": [{"member": "Frontend Dev", "task": "screen 4"}, {"member": "Frontend Dev", "task": "screen 5"}]})
     assert dev._workers[2] is w2 and ("Frontend Dev #2", "screen 5") in ran  # the same copy, with its memory
     assert "too many" in dp.call({"assignments": [{"member": "QA", "task": "t"}] * (agentic_os.MAX_PIECES + 1)})
+    # more than 8 pieces in one call: all accepted, 12 helper copies at work at the same moment
+    assert agentic_os.MAX_PIECES >= 32 and agentic_os.MAX_PARALLEL >= 16
+    ran.clear(); together = threading.Barrier(12, timeout=10)
+    out = dp.call({"assignments": [{"member": "Frontend Dev", "task": f"screen {i}"} for i in range(1, 13)]})
+    assert "error" not in out and len(ran) == 12 and "Frontend Dev #12 did screen 12" in out
+    assert "send every piece that is ready in one delegate_parallel call" in agentic_os.MANAGER_NOTE
 finally:
     Agent.start = saved_start
+# commands share MAX_COMMANDS slots across the run
+assert agentic_os.MAX_COMMANDS >= 2 and isinstance(agentic_os._commands, threading.BoundedSemaphore)
 # run_command: real output from a sandbox that can write only the project folder and sees no keys
 if shutil.which("bwrap"):
     import tempfile

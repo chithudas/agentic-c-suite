@@ -810,8 +810,13 @@ agentic-os ui examples/software_company.yaml   # web UI on http://127.0.0.1:8000
 - **Calls paced to the limit.** With a provider's `rpm` set (NVIDIA: 40 a minute per key), the app sends up to 90% of
   rpm × keys a minute (72 with two NVIDIA keys) and runs rpm × keys ÷ 5 calls at once (16 with two keys, at most 24),
   so the keys' minute is used without running into the limit. Settings shows the current numbers. Set
-  `AGENTIC_OS_MAX_CALLS` to fix the calls at once yourself; `AGENTIC_OS_MAX_PARALLEL` (default 8) caps the tasks one
+  `AGENTIC_OS_MAX_CALLS` to fix the calls at once yourself; `AGENTIC_OS_MAX_PARALLEL` (default 16) caps the tasks one
   manager hands out at once.
+- **Wide, precise hand-offs.** A manager sends every ready piece in one call (up to 32, `AGENTIC_OS_MAX_PIECES`);
+  16 run at once and the rest start as those finish. Extra pieces for one member go to helper copies of them
+  ("Frontend Dev #2", "#3"), each told to change only its own piece's files and check its work against the piece's
+  acceptance criteria; the manager checks every result. Commands (builds, tests, installs) share
+  `AGENTIC_OS_MAX_COMMANDS` slots (default half the CPU cores) so wide work doesn't overload the machine.
 - **Model gateway.** Claude goes straight to Anthropic. Other providers go through LiteLLM, which the app starts on a
   free localhost port from `providers.yaml`. To add a provider, add an entry with its key name and three models. To
   run your own gateway instead, set `AGENTIC_OS_GATEWAY_URL` and `AGENTIC_OS_GATEWAY_TOKEN`.
