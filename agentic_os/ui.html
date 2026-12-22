@@ -3033,9 +3033,9 @@ async function renderSt() {
       c.onclick = async () => { const r = await fetch(`/team?file=${encodeURIComponent(t.file)}`); const d = r.ok ? await r.json() : null; const pre = el("pre", "code"); pre.style.cssText = "max-height:55vh;overflow:auto;white-space:pre-wrap;font-size:12px;background:var(--bg2);padding:10px;border-radius:10px"; pre.textContent = d ? d.yaml : "Couldn't load it.";
         const wrap = el("div"); wrap.append(pre); const row = el("div", "rd-links"); const op = el("button", "ghost", t.file === CFG.file ? "Edit it (Team YAML)" : "Open this team");
         op.onclick = () => { $("fsDlg").close(); if (t.file === CFG.file) $("editYaml").click(); else location.href = `/?team=${encodeURIComponent(t.file)}`; }; row.append(op); wrap.append(row);
-        fsAsk(t.label, `${t.file} · kept in the database (agentic-os.db), with a copy on disk for the CLI`, wrap, async () => true, "Close"); };
+        fsAsk(t.label, `${t.file} · kept in the database (agentic-os.db), the only copy`, wrap, async () => true, "Close"); };
       grid.append(c); });
-    box.replaceChildren(card("Team files", `${list.length} team${list.length === 1 ? "" : "s"} (company YAMLs), kept in the database. Saving in the Team YAML editor and new super teams go there, with a copy on disk so the command line can run them; a file you change on disk is picked up as the newer version.`, grid));
+    box.replaceChildren(card("Team files", `${list.length} team${list.length === 1 ? "" : "s"} (company YAMLs), kept in the database. Saving in the Team YAML editor and new super teams go there, and only there (the command line reads them from the database too); a team file you drop or change on disk is taken in as the newer version.`, grid));
     return;
   }
   if (["skills", "mcplist", "agentlist", "workflowlist"].includes(stSec)) {

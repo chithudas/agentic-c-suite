@@ -10,6 +10,7 @@ from pathlib import Path
 from types import SimpleNamespace as NS
 
 import os
+import sys
 os.environ["AGENTIC_OS_MCP"] = "0"  # team YAMLs turn on MCP servers; the offline checks never start them
 os.environ["AGENTIC_OS_PROVIDER"] = "claude"  # these checks were written for Claude tiers; NVIDIA default tested below
 import httpx2 as httpx
@@ -249,13 +250,14 @@ agency_page = urllib.request.urlopen(base + "/?team=agency.yaml").read().decode(
 assert '"file": "agency.yaml"' in agency_page and "notes.yaml" not in agency_page
 assert '"file": "co.yaml"' in urllib.request.urlopen(base + "/?team=../etc/passwd").read().decode()
 post("/save", {"yaml": "roles:\n  writer:\n    role: Editor\n    goal: edit\n", "file": "agency.yaml"})
-# team files live in the database: saved there (with a copy on disk), listed from it, and an edit made outside the app comes in
-assert "role: Editor" in H.store.team("agency.yaml") and "role: Editor" in (tmp / "agency.yaml").read_text()
+# team files live in the database: saved only there (no file on disk), listed from it, and an edit made outside the app comes in
+assert "role: Editor" in H.store.team("agency.yaml") and "role: Writer" in (tmp / "agency.yaml").read_text()  # the file on disk isn't written
 assert {t["file"] for t in get_json("/teams")} >= {"co.yaml", "agency.yaml"} and "notes.yaml" not in {t["file"] for t in get_json("/teams")}
 time.sleep(1.1); (tmp / "agency.yaml").write_text("roles:\n  writer:\n    role: Outside edit\n    goal: edit\n"); _t = time.time() + 5; os.utime(tmp / "agency.yaml", (_t, _t))
 get_json("/teams"); assert "Outside edit" in H.store.team("agency.yaml")
-post("/save", {"yaml": "roles:\n  writer:\n    role: Editor\n    goal: edit\n", "file": "agency.yaml"}); _t = time.time() + 10; os.utime(tmp / "agency.yaml", (_t, _t))
-assert "Editor" in (tmp / "agency.yaml").read_text() and "Editor" not in (tmp / "co.yaml").read_text()
+os.utime(tmp / "agency.yaml", (time.time() - 60, time.time() - 60))  # an old file: the database's later save wins
+post("/save", {"yaml": "roles:\n  writer:\n    role: Editor\n    goal: edit\n", "file": "agency.yaml"}); get_json("/teams")
+assert "role: Editor" in H.store.team("agency.yaml") and "Outside edit" in (tmp / "agency.yaml").read_text() and "Editor" not in (tmp / "co.yaml").read_text()  # the file isn't written
 (tmp / "agency.yaml").unlink(); (tmp / "notes.yaml").unlink()
 
 
@@ -332,6 +334,7 @@ try:
         time.sleep(0.1)
     assert _st["status"] == "done" and _st["file"].endswith("_team.yaml") and _st["config"]["setup"]["roles"], _st
     assert any(t["file"] == _st["file"] for t in _st["config"]["teams"])  # joins the company switcher
+    assert H.store.team(_st["file"]) and not (tmp / _st["file"]).exists()  # kept in the database only
     _page = urllib.request.urlopen(base + "/super").read().decode()
     assert "Design the team" in _page and "__CONFIG__" not in _page  # its own page
     _main = urllib.request.urlopen(base + "/").read().decode()
@@ -361,14 +364,14 @@ try:
     _rev = get_json(f"/team?file={_st['file']}")
     assert _rev["yaml"] and all("instructions" in r for r in _rev["config"]["setup"]["roles"])  # the cards show them
     assert http_error(lambda: urllib.request.urlopen(base + "/team?file=../etc/passwd")) == 404
-    (tmp / _st["file"]).unlink()
+    (tmp / _st["file"]).unlink(missing_ok=True)
     # a requirements document is enough on its own: the designer reads it, and the idea names it
     _doc = base64.b64encode(b"# Requirements\nOnline booking and SMS reminders for dog groomers.").decode()
     _st = _design({"idea": "", "files": [{"name": "reqs.md", "data": _doc}]})
     assert _st["status"] == "done", _st
     assert "SMS reminders" in _seen["brief"] and "reqs.md" in _seen["idea"]
     assert http_error(lambda: post("/design", {"idea": "", "files": [{"name": "x.exe", "data": _doc}]})) == 400
-    (tmp / _st["file"]).unlink()
+    (tmp / _st["file"]).unlink(missing_ok=True)
 finally:
     _tb.design = _saved_design
 assert get_json(f"/setup?run={run1}")["roles"] and http_error(lambda: urllib.request.urlopen(base + "/setup?run=nope")) == 404
@@ -1293,6 +1296,15 @@ assert _norm["workspace"] == "output/{project}" and _norm["project"] == "my-idea
 _sdir = Path(tempfile.mkdtemp())
 _p1 = _tb.save(_tb.dump(_norm, "an idea"), _norm, _sdir); _p2 = _tb.save(_tb.dump(_norm, "an idea"), _norm, _sdir)
 assert _p1.name == "my-idea_team.yaml" and _p2.name == "my-idea_team_2.yaml"  # never over an existing team
+assert _tb.save("x", _norm, _sdir, write=False).name == "my-idea_team_3.yaml" and not (_sdir / "my-idea_team_3.yaml").exists()  # the server names it, the database keeps it
+import agentic_os.cli as _cli
+_argv = sys.argv; sys.argv = ["agentic-os", str(_sdir / "gone_team.yaml")]
+try:
+    _cli.main(); raise AssertionError("expected an exit")
+except SystemExit as e:
+    assert "No such team" in str(e)  # not on disk and not in a database beside it
+finally:
+    sys.argv = _argv
 assert from_yaml(_p1, verbose=False).agents  # the saved team runs
 
 print("ok")

@@ -164,8 +164,10 @@ on the Settings page and the running agents read it from there. **+ Add** puts a
 once), MCP server (usable by name in a team file, like a built-in one) or workflow straight into the database. Bundled skills keep
 their folders on disk for the templates and scripts agents run; without the server (the CLI) the files are read as before. API additions:
 `GET /catalog` and `POST /catalog` (refused in read-only mode). Team files (the company YAMLs) are kept in the database too (a `teams` table): the server takes in the `*.yaml` teams
-beside the starting one, every page reads them from there, and the Team YAML editor and new super teams save there, with
-a copy on disk so `agentic-os ui team.yaml` still works. A file you change on disk is taken in as the newer version.
+beside the starting one, every page reads them from there, and the Team YAML editor and new super teams save only there
+(no file on disk). `agentic-os ui team.yaml` and `agentic-os team.yaml` find such a team in the database beside the
+path. A team file you drop or change on disk is taken in as the newer version; the bundled ones in `examples/` seed a
+new install.
 **Settings → Team files** lists them all (`GET /teams`). `providers.yaml` is kept in the database too (a `config` table): the gateway, the Settings page (**Model routing → View providers.yaml**, `GET /providers`) and every run read it from there, and an edit to the file on disk is taken in as the newer version.
 Press **Ctrl+K** anywhere for the command palette: pages, actions, projects, runs and agents.
 

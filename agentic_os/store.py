@@ -49,7 +49,7 @@ class Store:
         with self.lock:
             return self.db.execute(sql, args).fetchall()
 
-    # team files (the company YAMLs): kept here, with a copy on disk for the CLI
+    # team files (the company YAMLs): kept here; files on disk are only taken in (the bundled ones, or edits made there)
     def sync_teams(self, files):
         """files: [(name, text, mtime)] from disk. A team not here yet is added; one whose file changed on disk after
         it was last saved here takes the file's text (an edit made outside the app); otherwise the database wins."""

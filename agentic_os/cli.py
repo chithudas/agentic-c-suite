@@ -51,7 +51,16 @@ def main():
 
     try:
         if a.target.endswith((".yaml", ".yml")):
-            team = from_yaml(a.target, topic=a.topic, approve=ask if a.approve else None, attachments=brief or "")
+            text = None
+            from pathlib import Path
+            if not Path(a.target).exists():  # a team kept only in the app's database (saved or designed in the app)
+                db = Path(a.target).resolve().parent / "agentic-os.db"
+                if db.exists():
+                    from .store import Store
+                    text = Store(db).team(Path(a.target).name)
+                if text is None:
+                    sys.exit(f"No such team: {a.target} (not on disk, nor in {db})")
+            team = from_yaml(a.target, topic=a.topic, approve=ask if a.approve else None, attachments=brief or "", text=text)
             print("\n=== FINAL ===\n" + team.start())
         else:
             Agent(tools=["web_search"] if a.web else []).start(a.target)

@@ -288,7 +288,7 @@ def make_handler(yaml_path, store=None, gateway=None):
                                                 status=lambda s: state.update(text=s))
             text, cfg = team_builder.design(idea, yaml_path.parent, model_mode, brief=brief,
                                             status=lambda s: state.update(text=s))
-            path = team_builder.save(text, cfg, yaml_path.parent, {r["file"] for r in store.teams()})
+            path = team_builder.save(text, cfg, yaml_path.parent, {r["file"] for r in store.teams()}, write=False)
             store.save_team(path.name, text, "super team")
             state.update(status="done", file=path.name, yaml=text, text=f"Your super team is ready: {path.name}",
                          config=config(path, text) | {"file": path.name, "teams": teams()})
@@ -321,9 +321,8 @@ def make_handler(yaml_path, store=None, gateway=None):
         return text if text is not None else ""
 
     def save_team(name, text, source="you"):
-        """Into the database, with a copy on disk so the CLI can run it too."""
+        """Into the database, the only copy (the CLI reads it from there too)."""
         store.save_team(name, text, source)
-        (yaml_path.parent / name).write_text(text)
 
     def team_path(name):
         return yaml_path.parent / name if name in {t["file"] for t in teams()} else yaml_path
