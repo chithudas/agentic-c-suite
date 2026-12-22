@@ -356,7 +356,7 @@ try:
     assert "function rerun(" in _main and "const runOpen" in _main  # runs unfold to their prompt; Run again fills the form
     assert "function catNavCounts(" in _main and '"fchip"' in _main and "cgx-h" in _main and "catx-kpis" in _main and "function catDefs(" in _main  # catalog sections: totals in the menu, filters, groups, sort
     assert 'fetch("/providers"' in _main  # Settings shows providers.yaml from the database
-    assert 'id="workflow"' in _main and 'data-st="workflowlist"' in _main and "workflow: $(\"workflow\").value" in _main and "function pickWorkflow(" in _main  # workflows: Settings section and run picker
+    assert 'id="wfPick"' in _main and _main.count('id="workflow"') == 1 and 'data-st="workflowlist"' in _main and "workflow: $(\"wfPick\").value" in _main and "function pickWorkflow(" in _main  # workflows: Settings section and run picker
     assert 'id="wfg"' in _main and "function renderWfMap(" in _main and "function qaVerdict(" in _main and 'id="wdTable"' in _main  # workflow command center
     assert 'id="agTable"' in _main and "function exportTasks(" in _main and 'data-t="memory"' in _main and 'id="cwCollapse"' in _main  # agent operations center, create AI workforce
     assert "function renderOrgHier(" in _main and "function openAgent(" in _main and 'id="atip"' in _main and "[hidden] { display: none !important }" in _main  # platinum org chart, drawer, hover card

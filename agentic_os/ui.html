@@ -1362,8 +1362,8 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
       <div class="chips" id="depts"></div>
     </div>
     <div class="field">
-      <label class="label" for="workflow">Workflow</label>
-      <select id="workflow"><option value="">None: the team plans freely</option></select>
+      <label class="label" for="wfPick">Workflow</label>
+      <select id="wfPick"><option value="">None: the team plans freely</option></select>
       <div class="hint" id="workflowHint">A recipe of skills and MCP servers the team follows step by step (Settings → Workflows).</div>
     </div>
     <div class="field">
@@ -3328,12 +3328,12 @@ function catAdd(kind) {
 }
 document.querySelectorAll("#stNav button").forEach(b => b.onclick = () => showSt(b.dataset.st));
 async function loadWorkflows() {  // the Create AI Workforce picker
-  try { const D = await loadCatalog(), sel = $("workflow"), keep = sel.value;
+  try { const D = await loadCatalog(), sel = $("wfPick"), keep = sel.value;
     sel.replaceChildren(new Option("None: the team plans freely", ""), ...(D.workflows || []).map(w => new Option(`${w.name} · ${w.steps.length} steps`, w.name))); sel.value = keep;
     sel.onchange = () => { const w = (D.workflows || []).find(x => x.name === sel.value); $("workflowHint").textContent = w ? `${w.about}: ${w.steps.map(st => st.what).join(" → ")}` : "A recipe of skills and MCP servers the team follows step by step (Settings → Workflows)."; }; sel.onchange();
   } catch {}
 }
-function pickWorkflow(name) { loadWorkflows().then(() => { $("workflow").value = name; $("workflow").onchange && $("workflow").onchange(); if (narrow.matches) drawer(true); else setupShown(true); $("workflow").focus(); }); }
+function pickWorkflow(name) { loadWorkflows().then(() => { $("wfPick").value = name; $("wfPick").onchange && $("wfPick").onchange(); if (narrow.matches) drawer(true); else setupShown(true); $("wfPick").focus(); }); }
 loadWorkflows();
 applyPrefs();
 
@@ -4920,7 +4920,7 @@ ideaBox.addEventListener("paste", e => {
 $("run").onclick = async () => {
   if (runActive) return;
   const payload = { yaml: $("yaml").value, topic: $("topic").value, project: projectName(), lite,
-                    departments: depts.length ? [...selected] : null, model_mode: $("modelMode").value, workflow: $("workflow").value || undefined };
+                    departments: depts.length ? [...selected] : null, model_mode: $("modelMode").value, workflow: $("wfPick").value || undefined };
   if (attached.length) {
     setStatus(`Sending ${attached.length} attached file(s)…`, "run");
     try { payload.files = await Promise.all(attached.map(async f => ({ name: f.name, data: await asBase64(f) }))); }
