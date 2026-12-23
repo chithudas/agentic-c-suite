@@ -4150,6 +4150,7 @@ function onApproval(ev) {
   awaiting = { round: ev.round, agent: root ? root.agent : "" };
   $("apRound").textContent = ev.round > 1 ? `round ${ev.round}` : "";
   delivered = false; apMode(false);
+  $("run").disabled = false; $("run").textContent = "Run";  // waiting for you isn't working: a new run can start (this one steps aside and keeps waiting)
   $("approvalBar").hidden = false; $("apForm").hidden = true; $("apErr").textContent = "";
   showSummary(ev.text, "final", `Draft for your approval${ev.round > 1 ? ` (round ${ev.round})` : ""}`);
   setStatus("Awaiting your approval", "run"); document.title = "(!) Agentic C-Suite: approval needed";
@@ -4191,7 +4192,7 @@ async function decide(approved) {
   $("apErr").textContent = err; $("apForm").hidden = false;
 }
 function onDecision(ev) {
-  delivered = false; apMode(false); awaiting = null; $("approvalBar").hidden = true; $("apFeedback").value = ""; document.title = "Agentic C-Suite";
+  delivered = false; apMode(false); awaiting = null; if (runActive) setRunning(true); $("approvalBar").hidden = true; $("apFeedback").value = ""; document.title = "Agentic C-Suite";
   setStatus(ev.approved ? "Approved" : "Revising with your feedback", ev.approved ? "ok" : "run");
   if (!ev.approved) showTab("orgView");
   renderAll();
@@ -4982,7 +4983,7 @@ ideaBox.addEventListener("paste", e => {
 });
 
 $("run").onclick = async () => {
-  if (runActive) return;
+  if (runActive && !awaiting) return;  // a run waiting for your approval steps aside for a new one (it keeps waiting)
   const payload = { yaml: $("yaml").value, topic: $("topic").value, project: projectName(), lite, folder: $("outFolder").disabled ? undefined : $("outFolder").value.trim() || undefined,
                     departments: depts.length ? [...selected] : null, model_mode: $("modelMode").value, workflow: $("wfPick").value || undefined };
   if (attached.length) {

@@ -742,6 +742,11 @@ sequenceDiagram
   **Request changes** (also on the Overview's Current work panel). Your request reopens that run as a new round: the
   team picks up from the delivered result with its memory and files, nothing starts over, and the new result comes
   back to you for approval. Only one run works at a time, so stop any other run first.
+- **Waiting isn't working.** A run waiting for your approval doesn't block a new one: start another run (from the main
+  page or the Super team page) and the waiting run steps aside with its result saved. It keeps waiting for you: approve
+  it and the saved result is delivered at once, or request changes and it picks up from its checkpoint as soon as
+  nothing else is working. A server restart leaves a waiting run waiting too; only a run that was working is marked
+  interrupted.
 - **Safe to walk away.** A result waiting for approval survives restarts; **Resume** brings it back.
 - **See what's at work.** The **Workflow** tab shows how the work flows (CEAO → heads → specialists → QA → you) with
   the current stage lit, and every agent, skill and MCP server: what's assigned, what's been used this run, and what's

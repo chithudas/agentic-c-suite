@@ -4,6 +4,7 @@ import re
 import shutil
 import tempfile
 import threading
+import time
 import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -606,6 +607,48 @@ assert [e["round"] for e in evs6 if e["type"] == "approval"] == [_r0 + 1]
 assert evs6[-1]["type"] == "final" and H.store.get(run2)["status"] == "approved"
 _stopped = H.store.new_run(H.store.get(run2)["yaml"], {"project": "reopen-stopped"}); H.store.set(_stopped, status="stopped")
 assert http_error(lambda: post("/reopen", {"run": _stopped, "feedback": "x"})) == 409  # not approved: Resume is the way
+
+# a run waiting for your approval isn't working: a new run can start, the waiting one steps aside (parked) and keeps waiting
+def _wait_status(rid, st, secs=20):
+    for _ in range(int(secs / 0.05)):
+        if H.store.get(rid)["status"] == st:
+            return True
+        time.sleep(0.05)
+    return False
+
+
+_pa = json.loads(post("/run", body | {"project": "park-a"}).read())["run"]
+assert _wait_status(_pa, "awaiting_approval")
+time.sleep(0.3)
+assert get_json("/runs")["busy"] is None and get_json("/runs")["active"] == _pa  # waiting isn't working
+_pb = json.loads(post("/run", body | {"project": "park-b"}).read())["run"]  # was 409 before: the waiting run held the workers
+assert H.store.get(_pa)["status"] == "awaiting_approval" and H.store.get(_pa)["pending_result"]
+assert not any(e["type"] == "stopped" for _, e in H.store.events(_pa))  # parked, not stopped
+assert _wait_status(_pb, "awaiting_approval")
+_pc = json.loads(post("/run", body | {"project": "park-c"}).read())["run"]  # parks b too
+assert _wait_status(_pc, "awaiting_approval")
+# approve a parked run: its saved result is delivered at once
+_res_a = H.store.get(_pa)["pending_result"]
+post("/approve", {"run": _pa, "approved": True})
+assert H.store.get(_pa)["status"] == "approved" and H.store.get(_pa)["final"] == _res_a
+assert [e["type"] for _, e in H.store.events(_pa)][-2:] == ["decision", "final"]
+# a change request for a parked run: it starts again from its checkpoint (parking the one waiting now), on that request only
+_n0 = len(H.store.events(_pb))
+calls.clear()
+post("/approve", {"run": _pb, "approved": False, "feedback": "shorter please"})
+assert H.store.get(_pc)["status"] == "awaiting_approval"  # c stepped aside for b
+_evb = follow(_pb, lambda e: e["round"] > 1 and post("/approve", {"run": _pb, "approved": True}))[_n0:]
+assert [e["agent"] for e in _evb if e["type"] == "start" and e["agent"] == "CEAO"] == ["CEAO"], _evb
+assert any(e["type"] == "resumed" and "change request" in e["text"] for e in _evb)
+assert H.store.get(_pb)["status"] == "approved"
+# stop a parked run; a server restart keeps a waiting run (result saved) waiting instead of marking it interrupted
+post("/stop", {"run": _pc})
+assert H.store.get(_pc)["status"] == "stopped"
+H.store.set(_pc, status="awaiting_approval")
+Store(tmp / "agentic-os.db").mark_interrupted()
+assert H.store.get(_pc)["status"] == "awaiting_approval"
+post("/approve", {"run": _pc, "approved": True})
+assert H.store.get(_pc)["status"] == "approved"
 
 # interrupted while a change request was being worked on: the resume redoes the change request, not the whole run
 _row = H.store.get(run1)

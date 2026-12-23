@@ -116,10 +116,33 @@ class Runner:
         self.run_id = None
         self.approval = None  # threading.Event while the run waits on you
         self.decision = None
+        self.parking = False
 
-    def start(self, run_id, resume=False):
-        if not self.lock.acquire(blocking=False):
+    def _take(self):
+        """The workers for a new start. A run that only waits for your approval isn't working: it steps aside
+        (parked: its result stays saved and it keeps waiting for you), so another run can start meanwhile."""
+        if self.lock.acquire(blocking=False):
+            return True
+        waiting = self.approval
+        if waiting is None:
+            return False  # a run is working
+        self.parking = True
+        agentic_os.cancel.set()
+        waiting.set()
+        if not self.lock.acquire(timeout=30):
             return False
+        self.parking = False
+        return True
+
+    def busy(self):
+        """The run that is working now; None while nothing works (a run waiting for approval doesn't count)."""
+        return self.run_id if self.run_id and self.approval is None else None
+
+    def start(self, run_id, resume=False, before=None):
+        if not self._take():
+            return False
+        if before:
+            before()  # recorded only once the workers are ours, so nothing is left behind that no one works on
         self.run_id = run_id
         agentic_os.cancel.clear()
         self.store.set(run_id, status="running", error=None)  # before replying, so /stream sees it active
@@ -127,16 +150,29 @@ class Runner:
         return True
 
     def reopen(self, run_id, feedback):
-        """A change request after you approved: the run carries on from its delivered result, as a new round.
-        Recorded only once the lock is held, so a busy runner never leaves a request behind that nothing works on."""
-        if not self.lock.acquire(blocking=False):
-            return False
-        self.store.add_event(run_id, {"type": "decision", "approved": False, "feedback": feedback, "after_approval": True})
-        self.run_id = run_id
-        agentic_os.cancel.clear()
-        self.store.set(run_id, status="running", error=None)
-        threading.Thread(target=self._work, args=(run_id, True), daemon=True).start()
-        return True
+        """A change request after you approved: the run carries on from its delivered result, as a new round."""
+        return self.start(run_id, resume=True, before=lambda: self.store.add_event(
+            run_id, {"type": "decision", "approved": False, "feedback": feedback, "after_approval": True}))
+
+    def decide_parked(self, run_id, approved, feedback):
+        """Your decision on a parked run (waiting for approval while it isn't loaded). Approving delivers the saved
+        result right away; a change request starts the run again from its checkpoint, on that request only."""
+        row = self.store.get(run_id)
+        if not row or row["status"] != "awaiting_approval" or self.run_id == run_id:
+            return "Nothing is waiting for approval."
+        if not approved and not feedback:
+            return "Say what should change."
+        if approved:
+            final = row["pending_result"] or ""
+            self.store.add_event(run_id, {"type": "decision", "approved": True, "feedback": feedback})
+            self.store.add_event(run_id, {"type": "final", "text": final})
+            self.store.set(run_id, status="approved", final=final, pending_result=None)
+            return None
+        if not self.start(run_id, resume=True, before=lambda: (
+                self.store.add_event(run_id, {"type": "decision", "approved": False, "feedback": feedback}),
+                self.store.set(run_id, pending_result=None))):
+            return "Another run is working. Your change request can go once it finishes or waits for your approval."
+        return None
 
     def stop(self, run_id):
         if not run_id or self.run_id != run_id:
@@ -221,8 +257,11 @@ class Runner:
             record({"type": "final", "text": final})
             store.set(run_id, status="approved", final=final, pending_result=None)
         except agentic_os.Stopped:
-            record({"type": "stopped", "text": "Stopped. Resume to continue from the last checkpoint."})
-            store.set(run_id, status="stopped")
+            if self.parking:  # stepped aside for another run: still waiting for you, with its result saved
+                store.set(run_id, status="awaiting_approval")
+            else:
+                record({"type": "stopped", "text": "Stopped. Resume to continue from the last checkpoint."})
+                store.set(run_id, status="stopped")
         except Exception as e:
             msg = agentic_os.friendly_error(e) or f"{type(e).__name__}: {e}"
             record({"type": "error", "text": msg})
@@ -642,14 +681,14 @@ def make_handler(yaml_path, store=None, gateway=None):
             if url.path == "/settings":
                 return self._json(gateway.state() if gateway else {"keys": {}, "providers": {}, "gateway": "external"})
             if url.path == "/runs":
-                return self._json({"active": runner.run_id, "runs": store.runs(project=q.get("project"))})
+                return self._json({"active": runner.run_id, "busy": runner.busy(), "runs": store.runs(project=q.get("project"))})
             if url.path == "/projects":
                 out = []
                 for p in store.projects():
                     root = workspace(p["name"]) if p["name"] else None
                     files = len(project_files(root)) if root and root.exists() else 0
                     out.append(p | {"files": files})
-                return self._json({"active": runner.run_id, "projects": out})
+                return self._json({"active": runner.busy(), "projects": out})  # Resume isn't blocked by a run that only waits
             if url.path == "/stream":
                 return self._stream(q.get("run", ""), int(q.get("after", 0)))
             if url.path == "/files":
@@ -789,8 +828,8 @@ def make_handler(yaml_path, store=None, gateway=None):
                     from agentic_os import workflows
                     if not workflows.get(d["workflow"]):
                         return self._send(400, f"No workflow called {d['workflow']}.")
-                if runner.run_id:
-                    return self._send(409, "Another run is active. Stop it first.")
+                if runner.busy():  # one that only waits for your approval steps aside
+                    return self._send(409, "Another run is working right now. Stop it first, or wait until it reaches your approval.")
                 try:
                     folder = choose_folder(d.get("project"), d.get("folder"))
                 except ValueError as e:
@@ -811,7 +850,7 @@ def make_handler(yaml_path, store=None, gateway=None):
                 run_id = store.new_run(d["yaml"], opts)
                 if not runner.start(run_id):
                     store.set(run_id, status="failed", error="another run is active")
-                    return self._send(409, "Another run is active. Stop it first.")
+                    return self._send(409, "Another run is working right now. Stop it first, or wait until it reaches your approval.")
                 return self._json({"run": run_id})
             if self.path == "/resume":
                 row = store.get(d.get("run", ""))
@@ -820,7 +859,7 @@ def make_handler(yaml_path, store=None, gateway=None):
                 if row["status"] in ACTIVE or row["status"] == "approved":
                     return self._send(409, f"This run is {row['status']}; nothing to resume.")
                 if not runner.start(row["id"], resume=True):
-                    return self._send(409, "Another run is active. Stop it first.")
+                    return self._send(409, "Another run is working right now. Stop it first, or wait until it reaches your approval.")
                 return self._json({"run": row["id"]})
             if self.path == "/reopen":  # a change request for a run you already approved
                 row, feedback = store.get(d.get("run", "")), (d.get("feedback") or "").strip()
@@ -831,12 +870,20 @@ def make_handler(yaml_path, store=None, gateway=None):
                 if not feedback:
                     return self._send(400, "Say what should change.")
                 if not runner.reopen(row["id"], feedback):
-                    return self._send(409, "Another run is active. Stop it first.")
+                    return self._send(409, "Another run is working right now. Stop it first, or wait until it reaches your approval.")
                 return self._json({"run": row["id"]})
             if self.path == "/stop":
-                return self._send(200, "ok") if runner.stop(d.get("run")) else self._send(409, "That run isn't active.")
+                if runner.stop(d.get("run")):
+                    return self._send(200, "ok")
+                row = store.get(d.get("run") or "")
+                if row and row["status"] == "awaiting_approval":  # parked: nothing to wake, just stop it
+                    store.add_event(row["id"], {"type": "stopped", "text": "Stopped. Resume to continue from the last checkpoint."})
+                    store.set(row["id"], status="stopped")
+                    return self._send(200, "ok")
+                return self._send(409, "That run isn't active.")
             if self.path == "/approve":
-                err = runner.approve(d.get("run"), bool(d.get("approved")), (d.get("feedback") or "").strip())
+                args = (d.get("run"), bool(d.get("approved")), (d.get("feedback") or "").strip())
+                err = runner.approve(*args) if runner.run_id == args[0] else runner.decide_parked(*args)
                 if err:
                     return self._send(409 if err.startswith("Nothing") else 400, err)
                 return self._send(200, "ok")
