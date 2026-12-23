@@ -194,6 +194,8 @@ body.rail-min #railToggle svg { transform: scaleX(-1) }
 .ap-ok { padding: 9px 18px; background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 6px 18px rgba(16,185,129,.3) }
 .ap-form { margin-top: 12px; display: grid; gap: 8px } .ap-form[hidden] { display: none }
 .ap-form textarea { min-height: 80px; resize: vertical }
+.approval.done { border-color: color-mix(in srgb, var(--ok) 50%, var(--line)); background: color-mix(in srgb, var(--ok) 7%, var(--panel)) }
+.approval.done .ap-icon { background: var(--ok) }
 .ap-actions { display: flex; gap: 8px; justify-content: flex-end; align-items: center } .ap-actions .hint { flex: 1; color: var(--bad) }
 
 /* Org chart */
@@ -1404,9 +1406,9 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
   <main>
     <div class="approval" id="approvalBar" hidden>
       <div class="ap-row">
-        <div class="ap-icon" aria-hidden="true">!</div>
-        <div class="ap-text"><b>Final result ready for your approval</b><span id="apRound"></span>
-          <div class="hint">Nothing is delivered until you approve. Agents can make mistakes, so check important details first. Approvals inside the team (Security, Legal, Finance) were automatic.</div></div>
+        <div class="ap-icon" id="apIcon" aria-hidden="true">!</div>
+        <div class="ap-text"><b id="apTitle">Final result ready for your approval</b><span id="apRound"></span>
+          <div class="hint" id="apHint">Nothing is delivered until you approve. Agents can make mistakes, so check important details first. Approvals inside the team (Security, Legal, Finance) were automatic.</div></div>
         <button class="ghost" id="apView">Review result</button>
         <button class="ghost" id="apChanges">Request changes</button>
         <button class="run-btn ap-ok" id="apApprove">Approve</button>
@@ -4147,14 +4149,37 @@ function onApproval(ev) {
   const root = tasks.filter(t => !t.parent && !/^The team says this round's work is finished/.test(t.text || "")).pop();
   awaiting = { round: ev.round, agent: root ? root.agent : "" };
   $("apRound").textContent = ev.round > 1 ? `round ${ev.round}` : "";
+  delivered = false; apMode(false);
   $("approvalBar").hidden = false; $("apForm").hidden = true; $("apErr").textContent = "";
   showSummary(ev.text, "final", `Draft for your approval${ev.round > 1 ? ` (round ${ev.round})` : ""}`);
   setStatus("Awaiting your approval", "run"); document.title = "(!) Agentic C-Suite: approval needed";
   showTab("summary"); renderAll();
 }
+// after you approve, the bar stays as "Approved and delivered" with Request changes: the run carries on from its result
+let delivered = false;
+const AP_TEXT = { title: "Final result ready for your approval", hint: "Nothing is delivered until you approve. Agents can make mistakes, so check important details first. Approvals inside the team (Security, Legal, Finance) were automatic." };
+function apMode(done) {
+  $("approvalBar").classList.toggle("done", done); $("apIcon").textContent = done ? "✓" : "!"; $("apApprove").hidden = done;
+  $("apTitle").textContent = done ? "Approved and delivered" : AP_TEXT.title;
+  $("apHint").textContent = done ? "Still want something changed? Send a change request: the team picks up from this result as a new round, nothing starts over, and it comes back to you for approval." : AP_TEXT.hint;
+  $("apSend").textContent = done ? "Send change request" : "Send back to the CEAO";
+}
+function onDelivered() {
+  delivered = true; awaiting = null; apMode(true); $("apRound").textContent = "";
+  $("approvalBar").hidden = false; $("apForm").hidden = true; $("apErr").textContent = "";
+}
+async function reopen(feedback) {
+  $("apSend").disabled = true;
+  const r = await fetch("/reopen", { method: "POST", body: JSON.stringify({ run: currentRun, feedback }) });
+  $("apSend").disabled = false;
+  if (!r.ok) { $("apErr").textContent = await r.text(); $("apForm").hidden = false; return; }
+  delivered = false; apMode(false); onDecision({ approved: false });
+  await refreshRuns(); attach(currentRun);
+}
 async function decide(approved) {
   const feedback = $("apFeedback").value.trim();
   if (!approved && !feedback) { $("apErr").textContent = "Say what should change."; return; }
+  if (delivered) return approved ? undefined : reopen(feedback);
   for (const b of ["apApprove", "apSend"]) $(b).disabled = true;
   const r = await fetch("/approve", { method: "POST", body: JSON.stringify({ run: currentRun, approved, feedback }) });
   for (const b of ["apApprove", "apSend"]) $(b).disabled = false;
@@ -4166,7 +4191,7 @@ async function decide(approved) {
   $("apErr").textContent = err; $("apForm").hidden = false;
 }
 function onDecision(ev) {
-  awaiting = null; $("approvalBar").hidden = true; $("apFeedback").value = ""; document.title = "Agentic C-Suite";
+  delivered = false; apMode(false); awaiting = null; $("approvalBar").hidden = true; $("apFeedback").value = ""; document.title = "Agentic C-Suite";
   setStatus(ev.approved ? "Approved" : "Revising with your feedback", ev.approved ? "ok" : "run");
   if (!ev.approved) showTab("orgView");
   renderAll();
@@ -4480,7 +4505,7 @@ const tsMs = ev => ev && ev.ts ? ev.ts * 1000 : Date.now();
 function resetView() {
   $("tree").replaceChildren(); for (const k in cards) delete cards[k];
   $("summaryBody").replaceChildren(); $("summaryEmpty").hidden = false; $("emptyState").hidden = false;
-  tasks = []; pay = {}; hires = []; awaiting = null; runStarted = true; skillUse = []; mcpCalls = new Map(); runFinal = false; revisions = 0; trackingTs = null; runSetup = null; runSetupMissing = false; $("approvalBar").hidden = true; document.title = "Agentic C-Suite";
+  tasks = []; pay = {}; hires = []; awaiting = null; delivered = false; runStarted = true; skillUse = []; mcpCalls = new Map(); runFinal = false; revisions = 0; trackingTs = null; runSetup = null; runSetupMissing = false; $("approvalBar").hidden = true; document.title = "Agentic C-Suite";
   firstTs = lastTs = null; approvals = []; decisions = []; resumes = 0; feed = []; evLog = []; evCount = 0; tokLog = []; fileLog = []; lastSeq = 0; acSeen = null; feedSeen = new Set(); $("kpis").dataset.built = $("orgKpis").dataset.built = ""; ovOrgSig = actSig = deptSig = "";
 }
 function setRunning(on) {
@@ -4519,7 +4544,7 @@ function handle(ev) {
   else if (ev.type === "decision") { decisions.push({ approved: !!ev.approved, feedback: ev.feedback || "", t: tsMs(ev) }); onDecision(ev); }
   else if (ev.type === "final") { runFinal = true; }
   if (ev.type === "decision" && !ev.approved) revisions++;
-  if (ev.type === "final") { showSummary(ev.text, "final", "Approved by you"); setStatus("Done · approved", "ok"); showTab("summary"); }
+  if (ev.type === "final") { showSummary(ev.text, "final", "Approved by you"); setStatus("Done · approved", "ok"); showTab("summary"); onDelivered(); }
   else if (ev.type === "status") setStatus(ev.text, "run");
   else if (ev.type === "hired") {
     if (!hires.some(h => h.name === ev.name)) hires.push({ name: ev.name, role: ev.role, manager: ev.manager, t: tsMs(ev) });
@@ -5416,9 +5441,11 @@ function renderCurrentWork() {
       <div class="cw-row"><span>This round: <b>${mine.length}</b> task${mine.length === 1 ? "" : "s"}</span><span>Done <b>${done}</b></span><span>Working <b>${working}</b></span>${mine.length ? `<span><b>${Math.round(100 * done / mine.length)}%</b> finished</span>` : ""}</div>
       <div class="cw-bar"><i style="width:${mine.length ? Math.round(100 * done / mine.length) : 0}%"></i></div>
       ${last ? '<details><summary>Read the full change request</summary><pre></pre></details>' : ""}
-      ${st === "approval" ? '<button class="run-btn sm cw-go" type="button">Review the result</button>' : ""}</div>`;
+      ${st === "approval" ? '<button class="run-btn sm cw-go" type="button">Review the result</button>' : ""}
+      ${st === "approved" ? '<button class="ghost sm cw-cr" type="button" title="The team picks up from the delivered result as a new round">Request changes</button>' : ""}</div>`;
   const pre = box.querySelector("pre"); if (pre) { pre.textContent = last.feedback; pre.parentNode.open = wasOpen; }
   const go = box.querySelector(".cw-go"); if (go) go.onclick = () => showTab("summary");
+  const cr = box.querySelector(".cw-cr"); if (cr) cr.onclick = () => { if (!delivered) onDelivered(); $("apForm").hidden = false; $("apFeedback").focus(); $("approvalBar").scrollIntoView({ behavior: "smooth" }); };
 }
 function renderOverview() {
   if ($("overview").hidden) return;

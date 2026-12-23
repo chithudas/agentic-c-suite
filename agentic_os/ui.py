@@ -126,6 +126,18 @@ class Runner:
         threading.Thread(target=self._work, args=(run_id, resume), daemon=True).start()
         return True
 
+    def reopen(self, run_id, feedback):
+        """A change request after you approved: the run carries on from its delivered result, as a new round.
+        Recorded only once the lock is held, so a busy runner never leaves a request behind that nothing works on."""
+        if not self.lock.acquire(blocking=False):
+            return False
+        self.store.add_event(run_id, {"type": "decision", "approved": False, "feedback": feedback, "after_approval": True})
+        self.run_id = run_id
+        agentic_os.cancel.clear()
+        self.store.set(run_id, status="running", error=None)
+        threading.Thread(target=self._work, args=(run_id, True), daemon=True).start()
+        return True
+
     def stop(self, run_id):
         if not run_id or self.run_id != run_id:
             return False
@@ -726,7 +738,7 @@ def make_handler(yaml_path, store=None, gateway=None):
             if not self._local():
                 return
             d = self._body()
-            if readonly() and self.path in ("/run", "/resume", "/stop", "/approve", "/save", "/file", "/settings", "/design", "/projects", "/upload", "/fs", "/catalog", "/mcpkey"):
+            if readonly() and self.path in ("/run", "/resume", "/reopen", "/stop", "/approve", "/save", "/file", "/settings", "/design", "/projects", "/upload", "/fs", "/catalog", "/mcpkey"):
                 return self._send(403, "This is a read-only preview: nothing runs, stops, gets approved or saved here.")
             if self.path == "/settings":
                 if not gateway:
@@ -808,6 +820,17 @@ def make_handler(yaml_path, store=None, gateway=None):
                 if row["status"] in ACTIVE or row["status"] == "approved":
                     return self._send(409, f"This run is {row['status']}; nothing to resume.")
                 if not runner.start(row["id"], resume=True):
+                    return self._send(409, "Another run is active. Stop it first.")
+                return self._json({"run": row["id"]})
+            if self.path == "/reopen":  # a change request for a run you already approved
+                row, feedback = store.get(d.get("run", "")), (d.get("feedback") or "").strip()
+                if not row:
+                    return self._send(404, "unknown run")
+                if row["status"] != "approved":
+                    return self._send(409, f"This run is {row['status']}: use the approval bar or Resume instead.")
+                if not feedback:
+                    return self._send(400, "Say what should change.")
+                if not runner.reopen(row["id"], feedback):
                     return self._send(409, "Another run is active. Stop it first.")
                 return self._json({"run": row["id"]})
             if self.path == "/stop":

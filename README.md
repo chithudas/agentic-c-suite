@@ -738,6 +738,10 @@ sequenceDiagram
 - **Request changes** as many rounds as you like. The CEAO splits the changes by owner and hands each one to the
   team that does the work, hiring through HR when a change needs new skills.
   The approval bar closes as soon as the server takes your decision, even on a page left open for hours.
+- **Change requests after you approve.** Once a result is approved, the bar stays as **Approved and delivered** with
+  **Request changes** (also on the Overview's Current work panel). Your request reopens that run as a new round: the
+  team picks up from the delivered result with its memory and files, nothing starts over, and the new result comes
+  back to you for approval. Only one run works at a time, so stop any other run first.
 - **Safe to walk away.** A result waiting for approval survives restarts; **Resume** brings it back.
 - **See what's at work.** The **Workflow** tab shows how the work flows (CEAO → heads → specialists → QA → you) with
   the current stage lit, and every agent, skill and MCP server: what's assigned, what's been used this run, and what's

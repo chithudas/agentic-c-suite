@@ -349,6 +349,7 @@ try:
     assert "function catPage(" in _main and "function catAdd(" in _main and 'data-st="skills"' in _main  # settings: skills, MCP, agents with Add
     assert '["progress", "waiting", "review", "approval"].includes(r.st)).length;' in _main and "working + (runStarted ? queued : 0)" not in _main  # Tasks badge = the open tasks the Tasks page counts
     assert 'id="cw"' in _main and "function renderCurrentWork(" in _main and "Current change request" in _main  # Overview: current project and change request
+    assert "function reopen(" in _main and "\"/reopen\"" in _main and "Approved and delivered" in _main and "cw-cr" in _main  # a change request after approval
     assert "function renderSummary(" in _main and "function renderSt(" in _main and 'id="cmdk"' in _main and "notifOn(" in _main  # executive summary, settings sections, command palette
     assert "function openRun(" in _main and "function compareRuns(" in _main and "function openProjDrawer(" in _main and "function pjInfo(" in _main  # runs and projects centers
     assert 'id="memoryView"' in _main and "function renderIters(" in _main and "function handoverDoc(" in _main and "function renderHandovers(" in _main  # memory, handovers, iterations
@@ -389,6 +390,7 @@ assert runs["active"] is None and runs["runs"][0]["id"] == run1 and runs["runs"]
 assert len(H.store.memory(run1)["CEAO"]) == 4  # two CEAO turns saved
 os.environ["AGENTIC_OS_READONLY"] = "1"  # a look-only server refuses anything that runs or saves
 assert http_error(lambda: urllib.request.urlopen(urllib.request.Request(base + "/resume", data=json.dumps({"run": run1}).encode(), method="POST"))) == 403
+assert http_error(lambda: urllib.request.urlopen(urllib.request.Request(base + "/reopen", data=json.dumps({"run": run1, "feedback": "x"}).encode(), method="POST"))) == 403
 del os.environ["AGENTIC_OS_READONLY"]
 # Settings: the catalog lists every skill, agent and MCP server, and adds new ones (into temporary folders here)
 from agentic_os import talent as _tal, mcp_servers as _mcps
@@ -586,6 +588,24 @@ assert len(gc_call["messages"]) == 3  # its saved memory (2 turns) came back
 ids = [e["id"] for e in evs3 if e["type"] == "start"]
 assert len(ids) == len(set(ids)), "event ids must stay unique across a resume"
 assert http_error(lambda: post("/resume", {"run": run2})) == 409  # approved: nothing to resume
+
+# a change request after you approved: the run carries on from its delivered result as a new round, nothing redone
+assert http_error(lambda: post("/reopen", {"run": "nope", "feedback": "x"})) == 404
+assert http_error(lambda: post("/reopen", {"run": run2, "feedback": "  "})) == 400
+_r0 = sum(1 for _, e in H.store.events(run2) if e["type"] == "approval")
+_n0 = len(H.store.events(run2))
+calls.clear()
+assert json.loads(post("/reopen", {"run": run2, "feedback": "add an FAQ page"}).read())["run"] == run2
+assert http_error(lambda: post("/reopen", {"run": run2, "feedback": "again"})) == 409  # it's running now
+evs6 = follow(run2, lambda e: e["round"] > _r0 and post("/approve", {"run": run2, "approved": True}))[_n0:]
+assert evs6[0]["type"] == "decision" and evs6[0]["after_approval"] and evs6[0]["feedback"] == "add an FAQ page", evs6[:2]
+assert any(e["type"] == "resumed" and "change request" in e["text"] for e in evs6), [e.get("text") for e in evs6]
+_ceo = [e for e in evs6 if e["type"] == "start" and e["agent"] == "CEAO"]
+assert len(_ceo) == 1 and "add an FAQ page" in _ceo[0]["text"], _ceo  # the change request only, not the whole run again
+assert [e["round"] for e in evs6 if e["type"] == "approval"] == [_r0 + 1]
+assert evs6[-1]["type"] == "final" and H.store.get(run2)["status"] == "approved"
+_stopped = H.store.new_run(H.store.get(run2)["yaml"], {"project": "reopen-stopped"}); H.store.set(_stopped, status="stopped")
+assert http_error(lambda: post("/reopen", {"run": _stopped, "feedback": "x"})) == 409  # not approved: Resume is the way
 
 # interrupted while a change request was being worked on: the resume redoes the change request, not the whole run
 _row = H.store.get(run1)
