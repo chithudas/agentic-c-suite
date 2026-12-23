@@ -534,6 +534,7 @@ header { position: relative; z-index: 85 }  /* its dropdowns (bell, search) sit 
 .boot-bar i { display: block; height: 100%; width: 0; border-radius: 4px; background: linear-gradient(90deg, var(--accent2), var(--primary), var(--accent)); background-size: 200% 100%;
               box-shadow: 0 0 12px var(--primary); transition: width .45s var(--ease); animation: shine 1.4s linear infinite }
 .boot.ready .boot-bar { opacity: 0; transition: opacity .6s .6s } .boot.ready .boot-t { animation: rise .35s var(--ease) both }
+.label .opt { font-weight: 400; color: var(--mute); text-transform: none; letter-spacing: 0 } #outFolder:disabled { opacity: .75; cursor: not-allowed }
 .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 16px }
 .kpi { display: flex; gap: 14px; align-items: center; padding: 16px; border-radius: 16px; border: 1px solid var(--line); background: linear-gradient(160deg, var(--panel2), var(--panel));
        animation: rise .24s var(--ease) both; animation-delay: calc(var(--i) * 55ms); transition: transform .18s, border-color .18s, box-shadow .18s; cursor: pointer; text-align: left; color: inherit; font: inherit }
@@ -1347,9 +1348,14 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
       <div class="hint">PDF, Word, PowerPoint, text or pictures: drop them on the box or paste a screenshot. Pictures are described in writing for the whole team.</div>
     </div>
     <div class="field" id="projectField">
-      <label class="label" for="project">Project folder</label>
+      <label class="label" for="project">Project name</label>
       <input type="text" id="project" placeholder="teamtodo">
       <div class="hint" id="projectHint"></div>
+    </div>
+    <div class="field" id="outField">
+      <label class="label" for="outFolder">Output folder <span class="opt">(optional)</span></label>
+      <input type="text" id="outFolder" spellcheck="false" autocomplete="off">
+      <div class="hint" id="outHint"></div>
     </div>
     <div class="field company">
       <div class="label">Team size</div>
@@ -1455,6 +1461,8 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
         <input type="text" id="pName" placeholder="e.g. invoice-app" maxlength="80" required>
         <label class="label" for="pIdea">Idea</label>
         <textarea class="idea" id="pIdea" placeholder="Describe the product or task"></textarea>
+        <label class="label" for="pFolder">Output folder <span class="opt">(optional)</span></label>
+        <input type="text" id="pFolder" spellcheck="false" autocomplete="off" placeholder="~/projects/invoice-app">
         <div class="hint" id="pErr" role="status"></div>
         <div class="row"><button type="button" class="ghost" id="pCancel">Cancel</button><button class="run-btn" style="padding:8px 16px">Create</button></div>
       </form>
@@ -1817,6 +1825,16 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 function setStatus(text, kind) { const s = $("status"); s.textContent = text; s.className = "pill " + (kind || ""); }
 function slug(s) { return (s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "project"; }
 const projectName = () => slug($("project").value || CFG.project || $("topic").value);
+// a project's output folder: the one chosen when it started, else the team file's default
+const chosenFolder = name => (projectsList.find(p => p.name === name) || {}).folder || "";
+const projFolder = (name = projectName()) => chosenFolder(name) || (CFG.workspace_abs ? `${CFG.workspace_abs}/${name}` : `${CFG.workspace_base}/${name}`);
+function syncOutFolder() {
+  const name = projectName(), p = projectsList.find(x => x.name === name), have = chosenFolder(name) || (p && p.runs ? projFolder(name) : ""), inp = $("outFolder"), roots = (CFG.output_roots || []).join(" or ");
+  if (have) { inp.value = have; inp.disabled = true; $("outHint").textContent = `Project ${name} saves here. To use another folder, start a new project.`; return; }
+  if (inp.disabled) { inp.value = ""; inp.disabled = false; }
+  inp.placeholder = projFolder(name);
+  $("outHint").textContent = `Empty: ${projFolder(name)}. Or any folder inside ${roots || "your home folder"} (not a hidden one, not the app's own). The agents can change everything in it.`;
+}
 
 // ---------- controls ----------
 function renderDepts() {
@@ -1864,7 +1882,7 @@ function applyConfig(c) {
   depts = c.departments || []; CFG.team = c.team || {}; if (c.setup) CFG.setup = c.setup; selected = new Set(depts); org = c.org || { top: null, nodes: [] };
   orgIntro = true; seenNodes = null;  // a new team: play the entrance again
   document.querySelectorAll(".company").forEach(e => e.hidden = !depts.length);
-  $("projectField").hidden = !c.has_workspace;
+  $("projectField").hidden = !c.has_workspace; $("outField").hidden = !c.has_workspace;
   renderDepts();
 }
 
@@ -4191,7 +4209,7 @@ function renderFilesNow() {
   if (fsIntro) { fsIntro = false; fsIntroAt = now; setTimeout(() => view.classList.remove("intro"), 2200); }
   view.classList.toggle("intro", now - fsIntroAt < 2000); view.style.setProperty("--t0", `-${Math.round(now - fsIntroAt)}ms`);
   if (!CFG.has_workspace) { $("fsBody").replaceChildren(el("div", "fs-empty", "<div class='big3'>📁</div><b>This team has no project folder</b>Teams with a workspace in their YAML keep their files here.")); return; }
-  $("fsSub").textContent = `Project ${projectName()} · ${CFG.workspace_base}/${projectName()}/`;
+  $("fsSub").textContent = `Project ${projectName()} · ${projFolder()}/`;
   const folders = fsFolders(), all = [...fileSet.keys()], week = Date.now() - 7 * 864e5;
   const bytes = all.reduce((a, p) => a + (fileSet.get(p) || 0), 0), byAgents = new Set(fileLog.map(f => f.path).filter(p => fileSet.has(p)));
   const cards = [["Total files", all.length, "var(--primary)", '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>', `${Object.keys(FS_CATS).filter(k => all.some(p => catOf(p) === k)).length} kinds`],
@@ -4276,7 +4294,7 @@ async function loadFiles() {
     fsTrash = t.ok ? await t.json() : [];
   } catch (e) { $("fsBody").replaceChildren(el("div", "ops-state err", `<b>Couldn't load the files</b>${esc(String(e))}`)); }
   renderFiles();
-  $("projectHint").textContent = `Saved to ${CFG.workspace_base}/${projectName()}/`;
+  $("projectHint").textContent = `Saved to ${projFolder()}/`; syncOutFolder();
 }
 let openPath = null;
 const q = p => `project=${encodeURIComponent(projectName())}&path=${encodeURIComponent(p)}`;
@@ -4383,7 +4401,7 @@ async function renderFilePanel(editing) {
   mk("Rename", "ghost", () => { const i = textInput(path.split("/").pop()); fsAsk("Rename", path, i, async () => { const to = (path.includes("/") ? path.slice(0, path.lastIndexOf("/") + 1) : "") + i.value.trim(); if (await fsOp({ op: "rename", path, to })) { fdPath = to; setTimeout(() => openFile(to), 300); return true; } return false; }, "Rename"); });
   mk("Copy", "ghost", () => { const i = textInput(path.replace(/(\.[^./]+)?$/, m2 => "-copy" + m2)); fsAsk("Copy", `Copy ${path} to:`, i, async () => fsOp({ op: "copy", path, to: i.value.trim() }), "Copy"); });
   mk("Move", "ghost", () => { const s2 = folderPicker(); fsAsk("Move", `Move ${path} to which folder?`, s2, async () => { const to = (s2.value ? s2.value + "/" : "") + path.split("/").pop(); if (await fsOp({ op: "move", path, to })) { setTimeout(() => openFile(to), 300); return true; } return false; }, "Move"); });
-  mk("⧉ Copy path", "ghost", async () => { try { await navigator.clipboard.writeText(`${CFG.workspace_base}/${projectName()}/${path}`); toast("var(--ok)", "✓", "Path copied", path); } catch { toast("var(--bad)", "✕", "Couldn't copy", "The browser blocked the clipboard."); } });
+  mk("⧉ Copy path", "ghost", async () => { try { await navigator.clipboard.writeText(`${projFolder()}/${path}`); toast("var(--ok)", "✓", "Path copied", path); } catch { toast("var(--bad)", "✕", "Couldn't copy", "The browser blocked the clipboard."); } });
   mk("🗑 Trash", "ghost", () => fsAsk("Move to trash", `Move ${path} to the project's trash? You can restore it from Trash.${runActive ? " A run is active: an agent may still be using this file." : ""}`, null, async () => { if (await fsOp({ op: "trash", path })) { closeFilePanel(); return true; } return false; }, "Move to trash"));
   foot.replaceChildren(...fb);
   if (fdTab === "details") {
@@ -4572,7 +4590,7 @@ async function refreshRuns(all) {  // the current project's runs (all runs for t
 let projectsList = [];
 async function refreshProjects() {
   const r = await (await fetch("/projects")).json();
-  projectsList = r.projects; renderProjects(r.active); return r;
+  projectsList = r.projects; renderProjects(r.active); if ($("outFolder")) syncOutFolder(); return r;
 }
 const ago = t => { const m = Math.round((Date.now() / 1000 - t) / 60);
   return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
@@ -4706,9 +4724,9 @@ $("pform").onsubmit = async e => {
   const name = slug($("pName").value);
   if (!$("pName").value.trim()) { $("pErr").textContent = "Give the project a name."; return; }
   if (projectsList.some(p => p.name === name)) { $("pErr").textContent = `A project called ${name} already exists. Open it instead.`; return; }
-  const r = await fetch("/projects", { method: "POST", body: JSON.stringify({ name, topic: $("pIdea").value }) });
+  const r = await fetch("/projects", { method: "POST", body: JSON.stringify({ name, topic: $("pIdea").value, folder: $("pFolder").value.trim() || undefined }) });
   if (!r.ok) { $("pErr").textContent = await r.text(); return; }
-  $("pform").hidden = true; $("pName").value = ""; $("pIdea").value = "";
+  $("pform").hidden = true; $("pName").value = ""; $("pIdea").value = ""; $("pFolder").value = "";
   await refreshProjects(); openProject(projectsList.find(p => p.name === name));
 };
 // ---------- Runs: execution and recovery ----------
@@ -4924,7 +4942,7 @@ ideaBox.addEventListener("paste", e => {
 
 $("run").onclick = async () => {
   if (runActive) return;
-  const payload = { yaml: $("yaml").value, topic: $("topic").value, project: projectName(), lite,
+  const payload = { yaml: $("yaml").value, topic: $("topic").value, project: projectName(), lite, folder: $("outFolder").disabled ? undefined : $("outFolder").value.trim() || undefined,
                     departments: depts.length ? [...selected] : null, model_mode: $("modelMode").value, workflow: $("wfPick").value || undefined };
   if (attached.length) {
     setStatus(`Sending ${attached.length} attached file(s)…`, "run");
@@ -5448,6 +5466,7 @@ $("teamPick").hidden = (CFG.teams || []).length < 2;
 $("teamPick").onchange = e => { location.href = "/?team=" + encodeURIComponent(e.target.value); };
 $("yaml").value = CFG.yaml; $("topic").value = CFG.topic; $("project").value = CFG.project;
 $("project").addEventListener("change", () => { loadFiles(); refreshRuns(); });
+$("project").addEventListener("input", syncOutFolder); $("topic").addEventListener("input", syncOutFolder);
 const mm = $("modelMode"), pv = $("provider"), PROV = CFG.providers || {};
 const provOf = v => v.includes(":") ? v.split(":")[1] : ["auto", "mixed"].includes(v) ? CFG.default_provider
   : Object.keys(PROV).find(k => PROV[k].models.includes(v)) || CFG.default_provider;

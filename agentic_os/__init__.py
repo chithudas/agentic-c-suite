@@ -1282,7 +1282,7 @@ def skills_note(names):
             "\n".join(f"- {e['name']}: {e['about'][:160]}" for e in found)), read_talent_tool()
 
 
-def from_yaml(path, topic=None, verbose=True, text=None, project=None,
+def from_yaml(path, topic=None, verbose=True, text=None, project=None, folder=None,
               only_departments=None, lite=False, specialist_model=None, approve=None, model_mode=None,
               attachments=""):
     """Load an agents.yaml (roles -> tasks). Custom tools come from tools.py beside it.
@@ -1312,8 +1312,8 @@ def from_yaml(path, topic=None, verbose=True, text=None, project=None,
             and not (lite and is_specialist(k))}
 
     workspace = run = None
-    if cfg.get("workspace"):
-        workspace = Path(path).parent / cfg["workspace"].replace("{project}", slug(project or cfg.get("project") or topic))
+    if folder or cfg.get("workspace"):  # folder: an output folder chosen for the project (checked by outdir.check)
+        workspace = Path(folder) if folder else Path(path).parent / cfg["workspace"].replace("{project}", slug(project or cfg.get("project") or topic))
         file_tools, lead_file_tools = workspace_tools(workspace), workspace_tools(workspace, lead=True)
         if cfg.get("commands", True) and os.environ.get("AGENTIC_OS_COMMANDS", "1") not in ("0", "false", "no"):
             run = command_tool(workspace)  # people who do the work can check it; heads delegate

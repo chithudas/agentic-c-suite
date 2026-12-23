@@ -113,7 +113,13 @@ The **✦ Create AI Workforce** panel (top right, folds away) is where a run sta
 
 - **Idea**: one sentence is enough. Attach a brief, a spec or mockups (PDF, Word, PowerPoint, text, pictures): drop them
   on the box or paste a screenshot. Pictures are described in writing for the whole team.
-- **Project folder**, **team size** (full team, or lite: heads only) and **departments** to include.
+- **Project name**, **team size** (full team, or lite: heads only) and **departments** to include.
+- **Output folder** (optional): where a new project's files go, for example `~/code/teamtodo`. It is kept with the
+  project, so every run and resume writes there, and Files, downloads and copied paths follow it. Empty means the team
+  file's default folder. The agents' sandbox can change everything in this folder, so it must be inside your home
+  folder (or a root listed in `AGENTIC_OS_OUTPUT_ROOTS`), not the home folder itself, not hidden (`~/.config`,
+  `~/.ssh`) and not one holding the app's code, database or keys. A project keeps its folder: to use another, start
+  a new project. **Projects → + New project** has the same field.
 - **Workflow**: none, or a recipe the team follows step by step (see [Workflows](#workflows-recipes-a-run-follows)).
 - **Provider** and **models**: smart routing by task difficulty, mixed, or one model for everyone.
 - **Run** shows an estimate first; **Stop run** stops it and keeps everything for Resume.
