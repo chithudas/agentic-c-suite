@@ -57,7 +57,10 @@ def config(yaml_path, text):
             base = os.path.relpath(base_path)
         except ValueError:
             base = str(base_path)
+    from agentic_os import outdir
     return {"departments": agentic_os.departments(cfg), "team": team, "has_workspace": bool(ws),
+            "workspace_abs": str((yaml_path.parent / ws.split("{project}")[0]).resolve()) if ws else "",
+            "output_roots": [str(r) for r in outdir.roots()],
             "org": agentic_os.org_chart(cfg), "workspace_base": base, "model": cfg.get("model", ""),
             "providers": {k: {"label": agentic_os.LABELS.get(k, k), "models": [v[t][0] for t in agentic_os.LADDER]}
                           for k, v in agentic_os.load_providers(yaml_path.parent).items()},
@@ -329,8 +332,37 @@ def make_handler(yaml_path, store=None, gateway=None):
         return yaml_path.parent / name if name in {t["file"] for t in teams()} else yaml_path
 
     def workspace(project):
+        chosen = store.project_folder(project) if project else None
+        if chosen:  # an output folder chosen when the project started
+            return Path(chosen)
         ws = (yaml.safe_load(team_text()) or {}).get("workspace")
         return (yaml_path.parent / ws.replace("{project}", agentic_os.slug(project))).resolve() if ws else None
+
+    def protected():
+        """What an output folder must never hold: the app's code, its database and keys, the team files."""
+        from agentic_os import settings as _s
+        return [Path(agentic_os.__file__).parent, Path(store.db.execute("PRAGMA database_list").fetchone()[2] or yaml_path.parent / "agentic-os.db"),
+                yaml_path.parent, _s.KEYS_FILE]
+
+    def choose_folder(project, folder):
+        """The output folder for a run: the one the project already has, or `folder` checked and kept for it.
+        ValueError with a message for the page."""
+        from agentic_os import outdir
+        have = store.project_folder(project) if project else None
+        if not folder:
+            return have
+        if not project:
+            raise ValueError("Give the project a name to choose its output folder.")
+        p = outdir.check(folder, protected())
+        if have and Path(have) != p:
+            raise ValueError(f"Project {project} already saves to {have}. Start a new project to use another folder.")
+        if not have and store.runs(limit=1, project=project):  # its files are in the default folder already
+            raise ValueError(f"Project {project} already has runs saving to {workspace(project)}. Start a new project to use another folder.")
+        if not have:
+            if not store.project_folder(project) and any(Path(x["folder"]) == p for x in store.projects() if x.get("folder")):
+                raise ValueError("Another project already saves to that folder.")
+            store.set_project_folder(project, p)
+        return str(p)
 
     def in_workspace(project, path):
         root = workspace(project)
@@ -366,7 +398,8 @@ def make_handler(yaml_path, store=None, gateway=None):
                 raise ValueError("Attached files arrived in an unexpected shape.")
             ws = cfg.get("workspace") if isinstance(cfg, dict) else None
             proj = agentic_os.slug(d.get("project") or cfg.get("project") or d.get("topic") or cfg.get("topic") or "")
-            folder = (yaml_path.parent / ws.replace("{project}", proj) / "brief" if ws else
+            chosen = store.project_folder(d.get("project")) if d.get("project") else None
+            folder = (Path(chosen) / "brief" if chosen else yaml_path.parent / ws.replace("{project}", proj) / "brief" if ws else
                       yaml_path.parent / "uploads" / f"{proj or 'run'}-{int(time.time())}")
             files, total = [], 0
             for f in sent:
@@ -729,7 +762,12 @@ def make_handler(yaml_path, store=None, gateway=None):
                 if not name or len(name) > 80:
                     return self._send(400, "Give the project a name (up to 80 characters).")
                 store.save_project(name, (d.get("topic") or "").strip() or None)
-                return self._json({"name": name})
+                if d.get("folder"):
+                    try:
+                        choose_folder(name, d.get("folder"))
+                    except ValueError as e:
+                        return self._send(400, str(e))
+                return self._json({"name": name, "folder": store.project_folder(name)})
             if self.path == "/run":
                 try:
                     run_cfg = yaml.safe_load(d["yaml"]) or {}
@@ -742,12 +780,18 @@ def make_handler(yaml_path, store=None, gateway=None):
                 if runner.run_id:
                     return self._send(409, "Another run is active. Stop it first.")
                 try:
+                    folder = choose_folder(d.get("project"), d.get("folder"))
+                except ValueError as e:
+                    return self._send(400, str(e))
+                try:
                     files = self._save_uploads(d, run_cfg)
                 except ValueError as e:
                     return self._send(400, str(e))
                 opts = {"topic": d.get("topic") or None, "project": d.get("project"),
                         "only_departments": d.get("departments"), "lite": bool(d.get("lite")),
                         "model_mode": d.get("model_mode")}
+                if folder:
+                    opts["folder"] = folder
                 if d.get("workflow"):
                     opts["workflow"] = d["workflow"]
                 if files:

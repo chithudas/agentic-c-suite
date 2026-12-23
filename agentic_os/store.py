@@ -39,6 +39,8 @@ class Store:
                     PRIMARY KEY (kind, name));
                 CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
             """)
+            if "folder" not in {r[1] for r in self.db.execute("PRAGMA table_info(projects)")}:
+                self.db.execute("ALTER TABLE projects ADD COLUMN folder TEXT")  # an output folder you chose, else NULL
             # projects that only exist in older runs
             self.db.execute("""INSERT OR IGNORE INTO projects (name, topic, created, updated)
                                SELECT COALESCE(json_extract(options, '$.project'), ''), json_extract(options, '$.topic'),
@@ -175,6 +177,14 @@ class Store:
         self._exec("""INSERT INTO projects (name, topic, created, updated) VALUES (?,?,?,?)
                       ON CONFLICT(name) DO UPDATE SET topic = COALESCE(excluded.topic, topic), updated = excluded.updated""",
                    (name or "", topic, now, now))
+
+    def project_folder(self, name):
+        row = self._all("SELECT folder FROM projects WHERE name = ?", (name or "",))
+        return row[0]["folder"] if row and row[0]["folder"] else None
+
+    def set_project_folder(self, name, folder):
+        self.save_project(name)
+        self._exec("UPDATE projects SET folder = ? WHERE name = ?", (str(folder), name or ""))
 
     def projects(self):
         """Every project with its most recently active run and that run's task counts, most recently active first."""

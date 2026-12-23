@@ -618,6 +618,43 @@ post("/projects", {"name": "fresh-idea", "topic": "A thing"})
 fresh = next(p for p in get_json("/projects")["projects"] if p["name"] == "fresh-idea")
 assert fresh["latest"] is None and fresh["runs"] == 0 and fresh["topic"] == "A thing"
 assert [r["id"] for r in get_json("/runs?project=ui-test")["runs"]] == [run1]
+# an output folder chosen when a project starts: checked, kept with the project, used by its runs and its files
+from agentic_os import outdir
+_oroot = Path(tempfile.mkdtemp()).resolve(); os.environ["AGENTIC_OS_OUTPUT_ROOTS"] = str(_oroot)
+assert outdir.check(str(_oroot / "a" / "b")) == _oroot / "a" / "b"
+for bad in ("relative/path", "/etc/out", str(_oroot), str(_oroot / ".config" / "x"), str(_oroot / "a" / ".." / ".ssh")):
+    try:
+        outdir.check(bad); raise AssertionError(bad)
+    except ValueError:
+        pass
+(_oroot / "app" / "agentic_os").mkdir(parents=True); (_oroot / "app" / "keys.env").write_text("x")
+for bad in (str(_oroot / "app"), str(_oroot / "app" / "agentic_os" / "out")):
+    try:
+        outdir.check(bad, [_oroot / "app" / "agentic_os", _oroot / "app" / "keys.env"]); raise AssertionError(bad)
+    except ValueError:
+        pass
+(_oroot / "link").symlink_to("/etc")
+try:
+    outdir.check(str(_oroot / "link" / "x")); raise AssertionError("link")
+except ValueError:
+    pass
+assert http_error(lambda: post("/run", body | {"project": "out-test", "folder": "/etc/nope"})) == 400
+assert http_error(lambda: post("/run", body | {"project": "out-test", "folder": str(tmp)})) == 400  # outside the root
+_out = _oroot / "work" / "out-test"
+run_o = json.loads(post("/run", body | {"project": "out-test", "folder": str(_out)}).read())["run"]
+follow(run_o, lambda ev: post("/approve", {"run": run_o, "approved": True}))
+assert H.store.project_folder("out-test") == str(_out) and get_json("/runs")["runs"][0]["options"]["folder"] == str(_out)
+_ofiles = get_json("/files?project=out-test")
+assert _ofiles and all((_out / f["path"]).is_file() for f in _ofiles)  # the run's files are in the chosen folder
+assert not (tmp / "projects" / "out-test").exists()  # and nothing went to the default one
+assert next(p for p in get_json("/projects")["projects"] if p["name"] == "out-test")["folder"] == str(_out)
+assert http_error(lambda: post("/run", body | {"project": "out-test", "folder": str(_oroot / "elsewhere")})) == 400  # one folder per project
+assert http_error(lambda: post("/run", body | {"project": "other-test", "folder": str(_out)})) == 400  # one project per folder
+assert http_error(lambda: post("/run", body | {"project": "ui-test", "folder": str(_oroot / "ui-test")})) == 400  # has runs in the default folder
+post("/projects", {"name": "new-out", "folder": str(_oroot / "new-out")}); assert H.store.project_folder("new-out") == str(_oroot / "new-out")
+del os.environ["AGENTIC_OS_OUTPUT_ROOTS"]
+_main = urllib.request.urlopen(base + "/").read().decode()
+assert 'id="outFolder"' in _main and 'id="pFolder"' in _main and "function syncOutFolder(" in _main and '"output_roots"' in _main
 # a project made before the projects table existed is picked up from its runs
 legacy = Store(tmp / "legacy.db")
 legacy.db.execute("DROP TABLE projects")
