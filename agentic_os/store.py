@@ -315,7 +315,9 @@ class Store:
         return [dict(r) | {"options": json.loads(r["options"])} for r in rows]
 
     def mark_interrupted(self):
-        """Runs that were active when the server stopped can't still be running: mark them resumable."""
-        for r in self._all("SELECT id FROM runs WHERE status IN (?, ?)", ACTIVE):
+        """Runs that were working when the server stopped can't still be running: mark them resumable.
+        A run waiting for your approval with its result saved stays waiting: approve it or ask for changes as before."""
+        for r in self._all("SELECT id FROM runs WHERE status = 'running' OR (status = 'awaiting_approval' "
+                           "AND (pending_result IS NULL OR pending_result = ''))"):
             self.add_event(r["id"], {"type": "interrupted", "text": "The server stopped while this run was active."})
             self.set(r["id"], status="interrupted")

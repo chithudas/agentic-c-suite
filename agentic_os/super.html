@@ -406,7 +406,8 @@ function show(res, idea, files = []) {
   run.onclick = async () => {
     run.disabled = true; note.className = "status"; note.textContent = "Starting the run…";
     const runs = await (await fetch("/runs")).json();
-    if (runs.active) { note.className = "status bad"; note.textContent = "Another run is going. Wait for it to finish (or stop it on the main page), then press Run again."; run.disabled = false; return; }
+    // a run that only waits for your approval steps aside and keeps waiting; only one that is working blocks a new start
+    if (runs.busy) { note.className = "status bad"; note.textContent = "Another run is working right now. Wait for it to finish or reach your approval (or stop it on the main page), then press Run again."; run.disabled = false; return; }
     const body = { yaml: res.yaml, topic: res.config.topic || idea, project: res.config.project, model_mode: "auto:" + ($("provider").value.split(":")[1] || CFG.default_provider) };
     if (O.workflow) body.workflow = O.workflow;
     if (designFiles.length) { note.textContent = `Sending ${designFiles.length} requirement document(s) to the team…`;
