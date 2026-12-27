@@ -3,6 +3,7 @@
 *.db-journal
 *.db-wal
 *.db-shm
+*.db.backup*
 examples/output/
 output/
 # Files attached to ideas (teams without a project folder keep them here)
