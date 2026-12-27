@@ -31,6 +31,9 @@ CATALOG = {
                   "browser_fill_form", "browser_press_key", "browser_select_option", "browser_hover", "browser_wait_for",
                   "browser_console_messages", "browser_network_requests", "browser_resize", "browser_evaluate",
                   "browser_handle_dialog", "browser_close"]},
+    "obscura": {
+        "about": "Fast, light headless browser: read pages as Markdown, links or text, click and fill forms (Obscura)",
+        "command": "obscura mcp --slim"},
     "chrome-devtools": {
         "about": "Chrome DevTools: Lighthouse audits, performance traces, console and network (Chrome DevTools MCP)",
         "command": "npx -y chrome-devtools-mcp@latest --headless --isolated --no-usage-statistics --no-performance-crux --chrome-arg=--no-sandbox",
@@ -385,6 +388,7 @@ USE = {  # when to reach for each built-in server: said in the role's instructio
     "fetch": "when a task needs anything from the web (a spec, a changelog, an error message, a competitor page), fetch it",
     "playwright": "before you report UI work done, open the running app in the browser, click through the change and "
                   "check what you see",
+    "obscura": "to read web pages quickly (as Markdown, links or text); for checking UI work, use the playwright browser",
     "chrome-devtools": "for performance, accessibility or console and network questions, run a Lighthouse audit or a trace",
     "github": "for repository, issue, pull request and Actions questions",
     "serena": "to find symbols and references across the project before editing",

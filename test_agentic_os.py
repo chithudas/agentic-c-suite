@@ -1531,4 +1531,40 @@ try:
 finally:
     del os.environ["AGENTIC_OS_DB_KEY_FILE"]
 assert _vault.key_file() is None or _vault.key_file() == Path("~/.config/agentic-os/db.key").expanduser()
+
+# The installer: the latest release from GitHub, checked against its digest, never a stealth build (no network here)
+import hashlib as _hl, io as _io, tarfile as _tf
+from agentic_os import tools as _tools
+_bin = Path(tempfile.mkdtemp())
+def _fake_release(version, body=None, digest=None):
+    buf = _io.BytesIO()
+    with _tf.open(fileobj=buf, mode="w:gz") as t:
+        for n, data in (("obscura", f"#!/bin/sh\necho obscura {version}\n"), ("obscura-worker", "#!/bin/sh\n"),
+                        ("../evil", "x")):
+            info = _tf.TarInfo(n); raw = data.encode(); info.size = len(raw); info.mode = 0o755
+            t.addfile(info, _io.BytesIO(raw))
+    data = body if body is not None else buf.getvalue()
+    name = _tools.obscura_asset()
+    url = "https://example.invalid/" + name
+    _tools._get = lambda u, timeout=30: _io.BytesIO(data) if u == url else (_ for _ in ()).throw(AssertionError(u))
+    assets = [{"name": name, "browser_download_url": url, "digest": digest or "sha256:" + _hl.sha256(buf.getvalue()).hexdigest()},
+              {"name": name.replace(".tar.gz", "-stealth.tar.gz"), "browser_download_url": "x", "digest": "sha256:0"}]
+    return {"tag_name": "v" + version, "assets": assets}
+if _tools.obscura_asset():
+    _log = []
+    assert _tools.install_obscura(_fake_release("0.2.9"), dest=_bin, log=_log.append) == "0.2.9"
+    assert (_bin / "obscura").is_file() and (_bin / "obscura-worker").is_file() and not (_bin.parent / "evil").exists()
+    assert not (_bin / "obscura").is_symlink() and (_bin / "obscura").stat().st_mode & 0o111
+    _tools._get = lambda *a, **k: (_ for _ in ()).throw(AssertionError("downloaded while up to date"))
+    assert _tools.install_obscura({"tag_name": "v0.2.9", "assets": []}, dest=_bin, log=_log.append) == "0.2.9"
+    assert _tools.install_obscura(_fake_release("0.3.0"), dest=_bin, log=_log.append) == "0.3.0"  # newer: updated
+    try:
+        _tools.install_obscura(_fake_release("0.4.0", body=b"tampered"), dest=_bin, log=_log.append); raise AssertionError
+    except RuntimeError as e:
+        assert "checksum" in str(e)
+    assert _tools.installed_version(_bin / "obscura") == "0.3.0"  # a bad download leaves the old one in place
+os.environ["AGENTIC_OS_NO_INSTALL"] = "1"
+_tools.latest_release = lambda *a: (_ for _ in ()).throw(AssertionError("installed despite AGENTIC_OS_NO_INSTALL"))
+_tools.ensure_tools(log=lambda s: None)
+assert agentic_os.mcp_servers.CATALOG["obscura"]["command"] == "obscura mcp --slim" and "stealth" not in agentic_os.mcp_servers.CATALOG["obscura"]["command"]
 print("ok")

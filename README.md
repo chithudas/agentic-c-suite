@@ -10,14 +10,14 @@ A whole AI company runs from one idea. A CEAO agent plans the work, department h
 everyone works in parallel with 363 built-in skills, QA runs the real checks, and you approve the result.
 Works with NVIDIA (free tier), Claude, OpenAI or any model you plug in.
 
-**363 skills · 29 MCP servers · 23 workflows · 97 agent profiles**, all in the box, kept in one catalog you can browse,
+**363 skills · 30 MCP servers · 23 workflows · 97 agent profiles**, all in the box, kept in one catalog you can browse,
 filter and extend from Settings.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Providers](https://img.shields.io/badge/models-NVIDIA%20%7C%20Claude%20%7C%20OpenAI-76b900)
 ![Skills](https://img.shields.io/badge/skills-363-8a63d2)
-![MCP servers](https://img.shields.io/badge/MCP%20servers-29-22d3ee)
+![MCP servers](https://img.shields.io/badge/MCP%20servers-30-22d3ee)
 ![Workflows](https://img.shields.io/badge/workflows-23-2dd4bf)
 ![Agent profiles](https://img.shields.io/badge/agent%20profiles-97-f59e0b)
 [![Watch for new company models](https://img.shields.io/github/watchers/chithudas/agentic-c-suite?style=social&label=Watch%20for%20new%20models)](https://github.com/chithudas/agentic-c-suite/subscription)
@@ -84,6 +84,9 @@ environment again and run the last line.
 
 On Linux, install [bubblewrap](https://github.com/containers/bubblewrap) (`sudo apt install bubblewrap`) so agents
 can run tests and builds in a sandbox. Without it everything else still works, but work is reviewed by reading.
+
+The first `agentic-os ui` also installs the latest [Obscura](https://github.com/h4ckf0r0day/obscura) browser into
+`~/.local/bin` (Linux and macOS), for agents that read the web. Run `agentic-os setup` to do it on its own.
 
 ## The app, page by page
 
@@ -589,6 +592,7 @@ done, Fetch for anything on the web. Every call is recorded and shows in the **W
 | `context7` ([Upstash Context7](https://github.com/upstash/context7)) | Pull live, version-specific library docs instead of guessing APIs | CTAO, Backend, Frontend, DevOps |
 | `fetch` ([MCP reference servers](https://github.com/modelcontextprotocol/servers)) | Read any web page as Markdown | CTAO, Backend, DevOps, research and marketing roles |
 | `playwright` ([Microsoft Playwright MCP](https://github.com/microsoft/playwright-mcp)) | Use the app like a person would: open pages, click, type, fill forms | Frontend, UX, QA |
+| `obscura` ([Obscura](https://github.com/h4ckf0r0day/obscura)) | A fast, light headless browser: read pages as Markdown, links or text, click and fill forms. Installed for you (see below) | off by default |
 | `chrome-devtools` ([Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp)) | Lighthouse audits, performance traces, console and network | QA |
 | `git`, `sequential-thinking`, `time` ([MCP reference servers](https://github.com/modelcontextprotocol/servers)) | The project's history and diffs; step-by-step reasoning; time zones | git: Backend, QA, Tech Writer · sequential-thinking: CTAO |
 | `markitdown` ([Microsoft MarkItDown](https://github.com/microsoft/markitdown)) | Read PDF, Word, Excel, PowerPoint and images as Markdown | Business Analyst, Tech Writer, Contracts Counsel |
@@ -621,6 +625,11 @@ roles:
 ```
 
 Servers download on first use (Node's `npx` or `uvx`) and need [bubblewrap](https://github.com/containers/bubblewrap).
+Obscura is a standalone program, so `agentic-os ui` installs it before the app starts (or run `agentic-os setup`).
+Each time, it fetches the latest release from [Obscura's GitHub](https://github.com/h4ckf0r0day/obscura/releases),
+installs it if it's missing or older, checks the download against the SHA-256 GitHub publishes, and uses the plain
+build, never the "stealth" ones. It goes in `~/.local/bin`, which the sandbox can read. Offline, the app starts
+anyway and keeps what's installed. Set `AGENTIC_OS_NO_INSTALL=1` to skip it.
 A server that can't start is reported in the run and skipped. Set `AGENTIC_OS_MCP=0` to turn them all off. Tools that
 run arbitrary code or reach outside the project (such as Playwright's `browser_run_code_unsafe`) are left out. Find
 more servers in [awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-servers),
