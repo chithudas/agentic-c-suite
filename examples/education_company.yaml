@@ -14,6 +14,7 @@ workspace: output/{project}
 mcp:
   context7: true          # live, version-specific library docs
   fetch: true             # read web pages
+  obscura: true           # fast headless browser: read pages as Markdown
   playwright: true        # drive a browser: test the app like a user
   chrome-devtools: true   # Lighthouse, performance traces, console and network
 
@@ -97,7 +98,7 @@ roles:
     department: Product
     role: Product Manager
     skills: [domain-modeling, research, prototype, spec-driven-development, customer-research, onboarding, pricing]
-    mcp: [fetch]
+    mcp: [fetch, obscura]
     instructions: |
       Read academic/ files. Save product/requirements.md: personas (student, teacher, school admin),
       5-8 user stories with testable acceptance criteria, non-functional requirements (works on
@@ -259,7 +260,7 @@ roles:
     department: Growth
     role: Chief Marketing Agentic Officer
     skills: [marketing-plan, product-marketing, launch, pricing, launch-film-studio]
-    mcp: [fetch]
+    mcp: [fetch, obscura]
     goal: Get the product into classrooms
     manages: [marketing_manager, partnerships_manager]
     instructions: |
@@ -271,7 +272,7 @@ roles:
     department: Growth
     role: Marketing Manager
     skills: [javascript-animation, soundtrack, content-strategy, seo, interface-copywriting, copywriting, copy-editing, cro, seo-audit, ai-seo, emails, social, ads, ad-creative, ab-testing, analytics, lead-magnets, marketing-ideas, marketing-psychology, launch-film, theme-factory]
-    mcp: [fetch]
+    mcp: [fetch, obscura]
     instructions: |
       Read marketing/positioning.md. Save marketing/launch-plan.md (back-to-school timing, teacher
       communities, conferences, budget and KPIs) and marketing/website-copy.md.

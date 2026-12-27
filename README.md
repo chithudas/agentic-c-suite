@@ -592,7 +592,7 @@ done, Fetch for anything on the web. Every call is recorded and shows in the **W
 | `context7` ([Upstash Context7](https://github.com/upstash/context7)) | Pull live, version-specific library docs instead of guessing APIs | CTAO, Backend, Frontend, DevOps |
 | `fetch` ([MCP reference servers](https://github.com/modelcontextprotocol/servers)) | Read any web page as Markdown | CTAO, Backend, DevOps, research and marketing roles |
 | `playwright` ([Microsoft Playwright MCP](https://github.com/microsoft/playwright-mcp)) | Use the app like a person would: open pages, click, type, fill forms | Frontend, UX, QA |
-| `obscura` ([Obscura](https://github.com/h4ckf0r0day/obscura)) | A fast, light headless browser: read pages as Markdown, links or text, click and fill forms. Installed for you (see below) | off by default |
+| `obscura` ([Obscura](https://github.com/h4ckf0r0day/obscura)) | A fast, light headless browser: read pages as Markdown, links or text, click and fill forms. Installed for you (see below) | Business Analyst, Product Manager, CMO, Marketing Manager (and research roles HR hires) |
 | `chrome-devtools` ([Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp)) | Lighthouse audits, performance traces, console and network | QA |
 | `git`, `sequential-thinking`, `time` ([MCP reference servers](https://github.com/modelcontextprotocol/servers)) | The project's history and diffs; step-by-step reasoning; time zones | git: Backend, QA, Tech Writer · sequential-thinking: CTAO |
 | `markitdown` ([Microsoft MarkItDown](https://github.com/microsoft/markitdown)) | Read PDF, Word, Excel, PowerPoint and images as Markdown | Business Analyst, Tech Writer, Contracts Counsel |

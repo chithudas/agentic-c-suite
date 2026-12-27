@@ -14,6 +14,7 @@ workspace: output/{project}
 mcp:
   context7: true          # live, version-specific library docs
   fetch: true             # read web pages
+  obscura: true           # fast headless browser: read pages as Markdown
   playwright: true        # drive a browser: test the app like a user
   chrome-devtools: true   # Lighthouse, performance traces, console and network
 
@@ -102,7 +103,7 @@ roles:
     department: Product
     role: Product Manager
     skills: [domain-modeling, research, prototype, spec-driven-development, customer-research, onboarding, pricing]
-    mcp: [fetch]
+    mcp: [fetch, obscura]
     instructions: |
       Read comms/ files. Save product/requirements.md: personas (business owner, support agent,
       admin), user stories (connect a mailbox, see sorted inbox, read a summary, assign, reply with
@@ -297,7 +298,7 @@ roles:
     department: Marketing
     role: Chief Marketing Agentic Officer
     skills: [marketing-plan, product-marketing, launch, pricing, launch-film-studio]
-    mcp: [fetch]
+    mcp: [fetch, obscura]
     goal: Make the right customers hear about the product
     manages: [marketing_manager]
     instructions: |
@@ -308,7 +309,7 @@ roles:
     department: Marketing
     role: Marketing Manager
     skills: [javascript-animation, soundtrack, content-strategy, seo, interface-copywriting, copywriting, copy-editing, cro, seo-audit, ai-seo, emails, social, ads, ad-creative, ab-testing, analytics, lead-magnets, marketing-ideas, marketing-psychology, launch-film, theme-factory]
-    mcp: [fetch]
+    mcp: [fetch, obscura]
     instructions: |
       Read marketing/positioning.md. Save marketing/launch-plan.md (channels, budget, KPIs),
       marketing/website-copy.md and marketing/email-campaign.md (a 4-email launch sequence that
