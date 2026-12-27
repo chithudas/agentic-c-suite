@@ -14,6 +14,7 @@ workspace: output/{project}
 mcp:
   context7: true          # live, version-specific library docs
   fetch: true             # read web pages
+  obscura: true           # fast headless browser: read pages as Markdown
   playwright: true        # drive a browser: test the app like a user
   chrome-devtools: true   # Lighthouse, performance traces, console and network
 
@@ -88,7 +89,7 @@ roles:
     department: Product
     role: Product Manager
     skills: [domain-modeling, research, prototype, spec-driven-development, customer-research, onboarding, pricing]
-    mcp: [fetch]
+    mcp: [fetch, obscura]
     instructions: |
       Read solutions/ files. Save product/requirements.md: personas (owner, warehouse clerk,
       bookkeeper), user stories per module with testable acceptance criteria, roles and permissions,

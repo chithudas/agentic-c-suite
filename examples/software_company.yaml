@@ -15,6 +15,7 @@ workspace: output/{project}
 mcp:
   context7: true          # live, version-specific library docs
   fetch: true             # read web pages
+  obscura: true           # fast headless browser: read pages as Markdown
   playwright: true        # drive a browser: test the app like a user
   chrome-devtools: true   # Lighthouse, performance traces, console and network
   sequential-thinking: true  # step-by-step reasoning for hard design calls
@@ -64,7 +65,7 @@ roles:
     department: Business
     role: Business Analyst
     skills: [research, competitor-profiling, customer-research, market-research]
-    mcp: [fetch, markitdown]
+    mcp: [fetch, obscura, markitdown]
     tools: [web_search]
     instructions: |
       Research the market with web search. Save business/market-analysis.md: market size with
@@ -100,7 +101,7 @@ roles:
     department: Product
     role: Product Manager
     skills: [domain-modeling, research, prototype, spec-driven-development, customer-research, onboarding, pricing, brainstorming]
-    mcp: [fetch]
+    mcp: [fetch, obscura]
     instructions: |
       Read business/market-analysis.md if present. Save product/requirements.md: one primary user
       persona, 5-8 user stories ("As a ... I can ... so that ..."), acceptance criteria for each
@@ -353,7 +354,7 @@ roles:
     department: Marketing & PR
     role: Chief Marketing Agentic Officer
     skills: [marketing-plan, product-marketing, launch, pricing, launch-film-studio]
-    mcp: [fetch]
+    mcp: [fetch, obscura]
     goal: Make the right customers hear about the product
     manages: [marketing_manager, pr_officer]
     instructions: |
@@ -365,7 +366,7 @@ roles:
     name: Marketing Manager
     department: Marketing & PR
     role: Marketing Manager
-    mcp: [fetch]
+    mcp: [fetch, obscura]
     skills: [javascript-animation, soundtrack, content-strategy, seo, interface-copywriting, copywriting, copy-editing, cro, seo-audit, ai-seo, emails, social, ads, ad-creative, ab-testing, analytics, lead-magnets, marketing-ideas, marketing-psychology, launch-film, theme-factory]   # animated launch videos and explainers, drawn in code
     instructions: |
       Read marketing/brand.md and product/requirements.md. Save marketing/launch-plan.md (8-week

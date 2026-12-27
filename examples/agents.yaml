@@ -7,6 +7,7 @@ process: sequential   # or: hierarchical
 mcp:
   context7: true          # live, version-specific library docs
   fetch: true             # read web pages
+  obscura: true           # fast headless browser: read pages as Markdown
   playwright: true        # drive a browser: test the app like a user
   chrome-devtools: true   # Lighthouse, performance traces, console and network
 
@@ -14,7 +15,7 @@ roles:
   researcher:
     role: Senior Research Analyst
     skills: [research]
-    mcp: [fetch]
+    mcp: [fetch, obscura]
     goal: Find the key facts and recent developments about {topic}
     backstory: Meticulous analyst who cites sources.
     tools: [web_search, word_count]   # web_search is built in; word_count comes from tools.py

@@ -1156,6 +1156,10 @@ assert agentic_os.hire_mcp("QA Engineer Test Runner", _on) == ["playwright", "ch
 assert agentic_os.hire_mcp("Senior Backend Engineer", _on) == ["context7", "fetch"]
 assert agentic_os.hire_mcp("Frontend Developer", {"context7": True}) == ["context7"]  # only servers the team turned on
 assert agentic_os.hire_mcp("Payroll Specialist", _on) == []
+assert agentic_os.hire_mcp("Market Research Analyst", {"fetch": True, "obscura": True}) == ["fetch", "obscura"]
+assert agentic_os.hire_mcp("Market Research Analyst", {"fetch": True}) == ["fetch"]
+_sc = yaml.safe_load(open("examples/software_company.yaml"))
+assert _sc["mcp"].get("obscura") and "obscura" in _sc["roles"]["business_analyst"]["mcp"]
 assert "verification-before-completion" in agentic_os.hire_skills("Senior Backend Engineer") and agentic_os.hire_skills("Payroll Specialist") == []
 assert talent.skill_texts("nothing named here") == "" and "## Skill: data-pipelines" in talent.skill_texts("the data-pipelines skill")
 assert len(talent.local_entries()) > 90  # profiles from every company model, plus ours
