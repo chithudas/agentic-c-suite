@@ -7,7 +7,7 @@ from . import Agent, friendly_error, from_yaml
 
 def main():
     p = argparse.ArgumentParser(prog="agentic-os", description="Run a single agent or an agents.yaml team.")
-    p.add_argument("target", help="path to agents.yaml, a prompt for a single agent, `ui`, or `design`")
+    p.add_argument("target", help="path to agents.yaml, a prompt for a single agent, `ui`, `design`, or `setup` (install the browser tools)")
     p.add_argument("yaml", nargs="?", default="agents.yaml",
                    help="with `ui`: the YAML file to open; with `design`: the idea to design a team for")
     p.add_argument("--topic", help="value for {topic} in the YAML")
@@ -20,6 +20,9 @@ def main():
                    help="with `design`: a requirements document (PDF, Word, text, picture...); repeat for more")
     a = p.parse_args()
     brief = None
+    if a.target == "setup":  # install or update the programs the app uses (also done before `ui` starts)
+        from .tools import ensure_tools
+        return ensure_tools()
     if a.target == "design":  # a super team for one idea: design the YAML, save it, optionally run it
         from pathlib import Path
         from . import attachments, team_builder, vision_model
@@ -41,6 +44,8 @@ def main():
             return
         a.target, a.topic = str(path), a.topic or cfg.get("topic") or idea
     if a.target == "ui":
+        from .tools import ensure_tools
+        ensure_tools()  # the latest Obscura, before the app starts
         from .ui import serve
         return serve(a.yaml, a.port)
 
