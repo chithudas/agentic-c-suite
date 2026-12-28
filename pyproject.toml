@@ -3,11 +3,11 @@ name = "agentic-os"
 version = "0.1.0"
 description = "Run a whole AI company: hierarchical agent teams on NVIDIA, Claude, OpenAI and more, with a live web UI"
 readme = "README.md"
-license = {text = "Apache-2.0"}
+license = {text = "AGPL-3.0-only"}
 authors = [{name = "chithudas"}]
 requires-python = ">=3.10"
 dependencies = ["anthropic>=2.19", "pyyaml>=6", "pypdf>=5", "pillow>=10", "mcp>=2", "cryptography>=42"]  # pypdf, pillow: attached documents and pictures; mcp: MCP servers; cryptography: encryption at rest
-classifiers = ["License :: OSI Approved :: Apache Software License", "Programming Language :: Python :: 3", "Operating System :: POSIX :: Linux", "Operating System :: MacOS"]
+classifiers = ["License :: OSI Approved :: GNU Affero General Public License v3", "Programming Language :: Python :: 3", "Operating System :: POSIX :: Linux", "Operating System :: MacOS"]
 keywords = ["ai-agents", "multi-agent", "llm", "nvidia", "claude", "openai", "agent-framework"]
 
 [project.optional-dependencies]

@@ -1,6 +1,6 @@
 # Third-party notices
 
-Agentic C-Suite is © chithudas, Apache License 2.0 (see [LICENSE](LICENSE) and [NOTICE](NOTICE)). It bundles the following third-party
+Agentic C-Suite is © chithudas, dual-licensed under the GNU AGPL-3.0 (see [LICENSE](LICENSE)) or a commercial licence (see [COMMERCIAL.md](COMMERCIAL.md)). It bundles the following third-party
 material, used under its own licence.
 
 All skills live in `agentic_os/skills/<name>/` and are part of Agentic C-Suite's own catalog. The skills below

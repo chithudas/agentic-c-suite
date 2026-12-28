@@ -16,7 +16,9 @@ Thanks for thinking about contributing! Every kind of help is welcome, from a ty
 2. Install it in a virtual environment, as in the [Quick start](README.md#quick-start) (Python 3.10+).
 3. Make your change. Keep it small and focused.
 4. Run the offline tests: `python3 test_agentic_os.py` (no API keys or network needed).
-5. Open a pull request saying what changed and why.
+5. Open a pull request saying what changed and why, with the line *"I have read CLA.md and agree to its
+   terms."* ([CLA.md](CLA.md): you keep your copyright; the project may use your work under the AGPL and under
+   the commercial licences that fund it).
 
 ## Questions
 
