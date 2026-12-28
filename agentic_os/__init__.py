@@ -1254,7 +1254,7 @@ def hire_mcp(role, enabled):
     elif any(w in r for w in ("frontend", "front-end", "ui ", "ui/", "ux", "designer", "web")):
         want = ["context7", "playwright"]
     elif any(w in r for w in ("engineer", "developer", "devops", "architect", "sre", "programmer", "backend", "data")):
-        want = ["context7", "fetch"]
+        want = ["context7", "codegraph", "fetch"]
     elif any(w in r for w in ("research", "analyst", "market", "seo", "content", "writer", "sales", "strateg")):
         want = ["fetch", "obscura"]
     else:

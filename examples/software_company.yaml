@@ -15,6 +15,7 @@ workspace: output/{project}
 mcp:
   context7: true          # live, version-specific library docs
   fetch: true             # read web pages
+  codegraph: true         # code knowledge graph: how code connects, callers, blast radius
   obscura: true           # fast headless browser: read pages as Markdown
   playwright: true        # drive a browser: test the app like a user
   chrome-devtools: true   # Lighthouse, performance traces, console and network
@@ -126,7 +127,7 @@ roles:
     department: Engineering
     role: Chief Technology Agentic Officer
     skills: [writing-plans, codebase-design, ai-code-review-triage, receiving-code-review, plan-review, spec-driven-development, planning-and-task-breakdown, minimal-code-review, doubt-driven-development, context-engineering, change-impact, codebase-onboarding, code-review, find-bugs, using-git-worktrees, finishing-a-development-branch, scope-creep-detector, commit-archaeologist]
-    mcp: [context7, fetch, sequential-thinking, repomix]
+    mcp: [context7, codegraph, fetch, sequential-thinking, repomix]
     goal: Ship working, tested, documented code for version 1
     min_tier: complex
     tools: [web_search]
@@ -147,7 +148,7 @@ roles:
     department: Engineering
     role: Backend Developer
     skills: [test-driven-development, systematic-debugging, verification-before-completion, api-contract-testing, requesting-code-review, receiving-code-review, minimal-code, incremental-implementation, api-and-interface-design, security-and-hardening, performance-optimization, observability-and-instrumentation, code-simplification, source-driven-development, mcp-builder, deprecation-and-migration, fastapi-patterns, python-patterns, python-testing, postgres-patterns, database-migrations, error-handling, rust-patterns, find-bugs, supabase-postgres-best-practices, clickhouse-best-practices, commit-archaeologist]
-    mcp: [context7, fetch, git]
+    mcp: [context7, codegraph, fetch, git]
     tools: [web_search]
     instructions: |
       Read docs/architecture.md. Write the backend exactly to the API spec: backend/app.py
@@ -162,7 +163,7 @@ roles:
     role: Frontend Developer
     tools: [web_search]
     skills: [design-md, javascript-animation, systematic-debugging, verification-before-completion, accessibility-audit, requesting-code-review, receiving-code-review, design-taste, frontend-design, frontend-ui-engineering, design-polish, ui-ux-intelligence, minimal-code, incremental-implementation, webapp-testing, performance-optimization, react-patterns, react-testing, react-performance, typescript-patterns, vite-patterns, nextjs-turbopack, better-ui, better-typography, better-layout, interface-review, emil-design-eng, review-animations, fix-layout-shift, shadcn-ui]
-    mcp: [context7, playwright]
+    mcp: [context7, codegraph, playwright]
     instructions: |
       Read docs/architecture.md, product/wireframes.md, DESIGN.md and product/requirements.md.
       Build to DESIGN.md: its tokens in one place, no stray colours or sizes. Write
@@ -187,7 +188,7 @@ roles:
     department: Engineering
     role: QA Engineer
     skills: [verification-before-completion, api-contract-testing, test-strategy, webapp-testing, e2e-testing, python-testing, react-testing, rust-testing, playwright-skill, playwright, find-bugs, dependency-doctor, scope-creep-detector]
-    mcp: [playwright, chrome-devtools, git]
+    mcp: [codegraph, playwright, chrome-devtools, git]
     instructions: |
       You run once, at the end of each round, before the client's approval. Run every check with
       run_command and keep qa/checks.md, the list of checks that must keep passing: never drop one,

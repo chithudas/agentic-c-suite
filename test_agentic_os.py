@@ -1158,6 +1158,10 @@ assert agentic_os.hire_mcp("Frontend Developer", {"context7": True}) == ["contex
 assert agentic_os.hire_mcp("Payroll Specialist", _on) == []
 assert agentic_os.hire_mcp("Market Research Analyst", {"fetch": True, "obscura": True}) == ["fetch", "obscura"]
 assert agentic_os.hire_mcp("Market Research Analyst", {"fetch": True}) == ["fetch"]
+assert agentic_os.hire_mcp("Senior Backend Engineer", {**_on, "codegraph": True}) == ["context7", "codegraph", "fetch"]
+_cg = agentic_os.mcp_servers.CATALOG["codegraph"]["command"]
+assert "--no-telemetry" in _cg and "CODEGRAPH_TELEMETRY=0" in _cg and "--local-only" in _cg and "{workspace}" in _cg
+assert "codegraph" in yaml.safe_load(open("examples/software_company.yaml"))["roles"]["backend_dev"]["mcp"]
 _sc = yaml.safe_load(open("examples/software_company.yaml"))
 assert _sc["mcp"].get("obscura") and "obscura" in _sc["roles"]["business_analyst"]["mcp"]
 assert "verification-before-completion" in agentic_os.hire_skills("Senior Backend Engineer") and agentic_os.hire_skills("Payroll Specialist") == []
