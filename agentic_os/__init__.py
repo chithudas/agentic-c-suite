@@ -548,7 +548,96 @@ def sandbox_argv(root, cmd, network=None, env=None, caches=False):
         resolv = Path("/etc/resolv.conf").resolve()
         if str(resolv).startswith("/run/") and resolv.parent.exists():
             argv[argv.index("--unshare-pid"):argv.index("--unshare-pid")] = ["--ro-bind", str(resolv.parent), str(resolv.parent)]
-    return argv + ["bash", "-c", cmd]
+    argv += ["bash", "-c", cmd]
+    return gvisor_argv(argv) if SANDBOX == "gvisor" else argv
+
+
+# Which sandbox runs commands and local MCP servers: bwrap (namespaces, the default) or gvisor (gVisor's runsc: the
+# same layout, but each command also gets its own user-space kernel, so it never talks to the host kernel directly).
+SANDBOX = (os.environ.get("AGENTIC_OS_SANDBOX") or "bwrap").strip().lower()
+
+
+def sandbox_missing():
+    """Why commands can't be sandboxed on this machine, or None when they can."""
+    import shutil
+    if SANDBOX not in ("bwrap", "gvisor"):
+        return f"AGENTIC_OS_SANDBOX={SANDBOX} isn't a sandbox this app knows (use bwrap or gvisor)"
+    need = "runsc" if SANDBOX == "gvisor" else "bwrap"
+    return None if shutil.which(need) else f"needs {'gVisor (runsc)' if need == 'runsc' else 'bubblewrap (bwrap)'} to run sandboxed"
+
+
+def gvisor_argv(bwrap):
+    """The bwrap command above as a gVisor container: its mounts, environment, folder and network rule become an OCI
+    spec (the system read-only, home and /run hidden, only the project folder and the caches writable), run rootless
+    with `runsc run`. The spec is written under ~/.cache/agentic-os/gvisor; old ones are cleared as new ones come."""
+    import json, time, uuid
+    mounts, env, cwd, net, i = [{"destination": "/proc", "type": "proc", "source": "proc"}], [], "/", False, 1
+    while i < len(bwrap):
+        a = bwrap[i]
+        if a in ("--ro-bind", "--bind"):
+            mounts.append({"destination": bwrap[i + 2], "type": "bind", "source": bwrap[i + 1],
+                           "options": ["rbind", "ro" if a == "--ro-bind" else "rw"]})
+            i += 3
+        elif a == "--tmpfs":
+            mounts.append({"destination": bwrap[i + 1], "type": "tmpfs", "source": "tmpfs"})
+            i += 2
+        elif a in ("--dev", "--proc"):  # gVisor gives every container its own /dev and /proc
+            i += 2
+        elif a == "--chdir":
+            cwd, i = bwrap[i + 1], i + 2
+        elif a == "--setenv":
+            env, i = env + [f"{bwrap[i + 1]}={bwrap[i + 2]}"], i + 3
+        elif a == "--unshare-net":
+            net, i = True, i + 1
+        elif a.startswith("--"):  # --unshare-pid/-ipc, --die-with-parent, --new-session, --clearenv: gVisor's own way
+            i += 1
+        else:
+            break
+    mounts = [m for m in mounts if m["destination"] != "/"]  # the root is the host's, read-only
+    state = Path.home() / ".cache/agentic-os/gvisor"
+    state.mkdir(parents=True, exist_ok=True)
+    for old in state.iterdir():
+        if old.stat().st_mtime < time.time() - 86400:
+            gvisor_forget(["runsc", old.name])
+            shutil_rmtree(old)
+    cid = "agentic-os-" + uuid.uuid4().hex[:16]
+    bundle = state / cid
+    bundle.mkdir()
+    spec = {"ociVersion": "1.0.0", "hostname": "sandbox",
+            # rootless: the container's root is you on the host, so files the command writes are yours
+            "process": {"terminal": False, "user": {"uid": 0, "gid": 0}, "cwd": cwd, "args": bwrap[i:], "env": env,
+                        "noNewPrivileges": True},
+            "root": {"path": "/", "readonly": True}, "mounts": mounts,
+            # a network namespace of its own only when offline: with the network on (--network=host), gVisor's kernel
+            # makes the command's network calls on the host's network for it; everything else stays inside gVisor
+            "linux": {"namespaces": [{"type": t} for t in ("pid", "ipc", "uts", "mount") + (("network",) if net else ())]}}
+    (bundle / "config.json").write_text(json.dumps(spec))
+    return [*_runsc(), "--ignore-cgroups", "--overlay2=none", f"--network={'none' if net else 'host'}",
+            "run", "--bundle", str(bundle), cid]
+
+
+def _runsc():
+    """runsc with its state folder named, so it doesn't depend on XDG_RUNTIME_DIR (MCP servers start with a bare env)."""
+    run = Path(f"/run/user/{os.getuid()}")
+    state = run / "agentic-os-runsc" if run.is_dir() else Path.home() / ".cache/agentic-os/runsc"
+    state.mkdir(parents=True, exist_ok=True)
+    return ["runsc", "--rootless", f"--root={state}"]
+
+
+def gvisor_forget(argv):
+    """After a gVisor command was killed (timeout, or an MCP server stopped): drop its container and its spec."""
+    if argv and argv[0] == "runsc":
+        import subprocess
+        try:
+            subprocess.run([*_runsc(), "delete", "-force", argv[-1]], capture_output=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):  # no runsc here, or it hung: the spec still goes
+            pass
+        shutil_rmtree(Path.home() / ".cache/agentic-os/gvisor" / argv[-1])
+
+
+def shutil_rmtree(path):
+    import shutil
+    shutil.rmtree(path, ignore_errors=True)
 
 
 # Commands running at once across the whole run (builds, tests, installs): wider parallel work waits for a slot
@@ -559,8 +648,8 @@ _commands = threading.BoundedSemaphore(MAX_COMMANDS)
 
 def command_tool(root, network=None):
     """run_command, sandboxed in the project folder; None when this machine has no bwrap to sandbox with."""
-    import shutil, subprocess
-    if not shutil.which("bwrap"):
+    import subprocess
+    if sandbox_missing():
         return None
     root = Path(root).resolve()
     net = COMMAND_NETWORK if network is None else network
@@ -575,14 +664,16 @@ def command_tool(root, network=None):
         root.mkdir(parents=True, exist_ok=True)
         (root / ".agent-home").mkdir(exist_ok=True)
         limit = max(1, min(int(timeout or COMMAND_TIMEOUT), COMMAND_MAX))
+        argv = sandbox_argv(root, command, net)
         try:
             with _commands:
-                p = subprocess.run(sandbox_argv(root, command, net), capture_output=True, timeout=limit,
-                                   stdin=subprocess.DEVNULL)
+                p = subprocess.run(argv, capture_output=True, timeout=limit, stdin=subprocess.DEVNULL)
             out, code = (p.stdout + p.stderr).decode("utf-8", "replace"), p.returncode
         except subprocess.TimeoutExpired as e:
             out = ((e.stdout or b"") + (e.stderr or b"")).decode("utf-8", "replace")
             code = f"stopped after {limit} s (timeout)"
+        finally:
+            gvisor_forget(argv)  # gVisor only: its container (if a timeout left it) and its spec
         if len(out) > COMMAND_CHARS:
             half = COMMAND_CHARS // 2
             out = f"{out[:half]}\n[... {len(out) - COMMAND_CHARS:,} characters cut ...]\n{out[-half:]}"
