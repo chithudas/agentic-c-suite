@@ -13,7 +13,7 @@ Works with NVIDIA (free tier), Claude, OpenAI or any model you plug in.
 **367 skills · 31 MCP servers · 23 workflows · 97 agent profiles**, all in the box, kept in one catalog you can browse,
 filter and extend from Settings.
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Providers](https://img.shields.io/badge/models-NVIDIA%20%7C%20Claude%20%7C%20OpenAI-76b900)
 ![Skills](https://img.shields.io/badge/skills-367-8a63d2)
@@ -900,4 +900,22 @@ Questions, feedback or partnerships: [open an issue](https://github.com/chithuda
 
 ## License
 
-[MIT](LICENSE). Bundled third-party skills keep their own licences: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Agentic C-Suite is licensed under the [Apache License 2.0](LICENSE). You can use it, copy it, change it,
+build products on it and sell them, privately or commercially. The licence also grants you a patent licence
+from everyone who contributes. In return:
+
+- keep the [LICENSE](LICENSE) and [NOTICE](NOTICE) files with any copy you share;
+- mark the files you changed;
+- don't use the project's name or its author's to promote your product without asking.
+
+Versions up to commit d3abc13 (27 December 2026) were MIT-licensed, and copies of those stay MIT.
+
+When you reuse parts of it:
+
+- **The app's own code and skills** (`agentic_os/`, including the skills written for it, the team YAMLs in
+  `examples/`, the tests): Apache-2.0, as above.
+- **Bundled skills from other projects** keep their own licences, all of them free to reuse: MIT, Apache-2.0 or
+  CC BY 4.0. Each folder has its `LICENSE` file (and a `NOTICE` for Apache ones, saying what was changed): keep
+  them with any skill you copy. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists every source.
+- **Programs the app installs or starts** (Obscura, CodeGraph, gVisor, and the MCP servers run with `npx` or
+  `uvx`) aren't part of this repository: each comes from its maker under its own licence, listed in the notices.

@@ -1,0 +1,9 @@
+Agentic C-Suite
+Copyright 2026 chithudas (https://github.com/chithudas)
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product bundles skills adapted from other open-source projects, each under
+its own licence (MIT, Apache-2.0 or CC BY 4.0). The licence file of each one is
+in its folder under agentic_os/skills/, and THIRD_PARTY_NOTICES.md lists every
+source and what was changed.

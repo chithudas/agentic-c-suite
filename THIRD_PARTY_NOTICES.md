@@ -1,6 +1,6 @@
 # Third-party notices
 
-Agentic C-Suite is © chithudas, MIT licence (see [LICENSE](LICENSE)). It bundles the following third-party
+Agentic C-Suite is © chithudas, Apache License 2.0 (see [LICENSE](LICENSE) and [NOTICE](NOTICE)). It bundles the following third-party
 material, used under its own licence.
 
 All skills live in `agentic_os/skills/<name>/` and are part of Agentic C-Suite's own catalog. The skills below
@@ -70,6 +70,20 @@ Copied from each skill's own repository, as published there, with its licence in
   them from GitHub when they need one.
 - From: awesome-design-md, https://github.com/VoltAgent/awesome-design-md (commit f263c87)
 - Licence: MIT. Copyright (c) 2026 VoltAgent. Full text: [agentic_os/skills/design-md/LICENSE](agentic_os/skills/design-md/LICENSE)
+
+## Programs the app installs or starts (not bundled)
+
+None of these is in this repository. The app downloads them from their makers when it starts or when a team uses
+them, and each stays under its own licence:
+
+| Program | What the app does with it | From | Licence |
+|---|---|---|---|
+| Obscura | `agentic-os ui` and `agentic-os setup` install its latest release into `~/.local/bin`, checked against GitHub's SHA-256 (plain build, never "stealth"); the `obscura` MCP server | https://github.com/h4ckf0r0day/obscura | Apache-2.0 |
+| CodeGraph | the `codegraph` MCP server, run with `npx` (usage statistics off) | https://github.com/colbymchenry/codegraph | MIT |
+| gVisor (`runsc`) | the optional sandbox (`AGENTIC_OS_SANDBOX=gvisor`); you install it yourself | https://github.com/gvisor/gvisor | Apache-2.0 |
+| bubblewrap (`bwrap`) | the default sandbox; you install it yourself | https://github.com/containers/bubblewrap | LGPL-2.0-or-later |
+| MCP servers in the catalogue | started with `npx`, `uvx` or over HTTP when a team turns them on; each server's maker and repository are in the README's MCP table | their own repositories | their own |
+| LiteLLM | the model gateway (`pip install -e ".[gateway]"`) | https://github.com/BerriAI/litellm | MIT (its enterprise folder has its own licence) |
 
 ## Community catalogs (not bundled)
 
