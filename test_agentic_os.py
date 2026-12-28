@@ -1582,4 +1582,36 @@ assert len(_new) == 4 and all(len(e["about"]) > 60 for e in _new.values()), {k: 
 for _n in _new:
     _d = Path(agentic_os.__file__).parent / "skills" / _n
     assert (_d / "LICENSE").is_file() and (_d / "NOTICE").is_file() and "$SKILLS_DIR/" + _n + "/scripts/" in (_d / "SKILL.md").read_text()
+# AGENTIC_OS_SANDBOX=gvisor: the same layout as bwrap, as a rootless gVisor container (no runsc needed to check the spec)
+import json as _json
+_gw = Path(tempfile.mkdtemp())
+_bw = agentic_os.sandbox_argv(_gw, "echo hi", network=False)
+assert _bw[0] == "bwrap"
+_ga = agentic_os.gvisor_argv(_bw)
+_cid = _ga[-1]
+assert _ga[0] == "runsc" and "--rootless" in _ga and "--network=none" in _ga and _ga[-4:-1] == ["run", "--bundle", str(Path.home() / ".cache/agentic-os/gvisor" / _cid)]
+_spec = _json.loads((Path(_ga[-2]) / "config.json").read_text())
+_mt = {m["destination"]: m for m in _spec["mounts"]}
+assert _spec["root"] == {"path": "/", "readonly": True} and _spec["process"]["args"] == ["bash", "-c", "echo hi"]
+assert _mt[str(Path.home())]["type"] == "tmpfs" and _mt["/tmp"]["type"] == "tmpfs" and _mt["/run"]["type"] == "tmpfs"  # home and /run hidden
+assert _mt[str(_gw.resolve())]["options"] == ["rbind", "rw"] and _spec["process"]["cwd"] == str(_gw.resolve())
+assert "ro" in _mt[str(Path(agentic_os.__file__).parent / "skills")]["options"]
+assert any(e.startswith("HOME=") for e in _spec["process"]["env"]) and {"type": "network"} in _spec["linux"]["namespaces"]
+_on = agentic_os.gvisor_argv(agentic_os.sandbox_argv(_gw, "true", network=True))
+assert "--network=host" in _on and {"type": "network"} not in _json.loads((Path(_on[-2]) / "config.json").read_text())["linux"]["namespaces"]
+agentic_os.gvisor_forget(_ga); agentic_os.gvisor_forget(_on)
+assert not Path(_ga[-2]).exists()
+_was = agentic_os.SANDBOX
+try:
+    agentic_os.SANDBOX = "gvisor"
+    assert agentic_os.sandbox_argv(_gw, "true")[0] == "runsc"
+    agentic_os.gvisor_forget(agentic_os.sandbox_argv(_gw, "true"))
+    _old_which = shutil.which
+    shutil.which = lambda n: None
+    assert "runsc" in agentic_os.sandbox_missing() and agentic_os.command_tool(_gw) is None
+    shutil.which = _old_which
+    agentic_os.SANDBOX = "docker"
+    assert "isn't a sandbox" in agentic_os.sandbox_missing()
+finally:
+    agentic_os.SANDBOX = _was
 print("ok")

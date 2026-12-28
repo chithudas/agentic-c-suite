@@ -507,6 +507,13 @@ Agents are good at saying work is done. Agentic C-Suite makes them prove it.
 - **The sandbox** ([bubblewrap](https://github.com/containers/bubblewrap)): only the project folder is writable,
   your home folder (keys, `~/.ssh`) is hidden, there's no network by default, and each command stops after 5
   minutes (15 at most). Set `AGENTIC_OS_COMMAND_NETWORK=1` to let commands install packages.
+- **Stronger isolation: gVisor.** bwrap uses Linux namespaces, so commands still talk to your kernel. On a shared
+  server, set `AGENTIC_OS_SANDBOX=gvisor` to run every command and local MCP server in
+  [gVisor](https://gvisor.dev) instead. The layout is the same (the system read-only, home and `/run` hidden, only the
+  project folder writable, offline unless allowed), but each command also gets gVisor's own user-space kernel, so it
+  never makes system calls to the host kernel directly. It runs rootless, with no sudo and no Docker; it needs
+  `runsc` on your PATH ([install it](https://gvisor.dev/docs/user_guide/install/)). Expect commands to start a
+  little slower.
 
 Set `qa: false` in a team YAML to turn the QA step off, or `qa: <role>` to make another role do it.
 

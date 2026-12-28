@@ -4,7 +4,7 @@ role's tools like any other, for every provider (the app calls them itself; noth
 
 Local servers run inside the same bubblewrap sandbox as run_command, with the network on: your home folder is
 hidden and only the project folder is writable, so a browser server can't open file:///home/... or your keys.
-Without bwrap, local servers aren't started. Remote servers (`url:`) are called over HTTP.
+Without bwrap (or gVisor's runsc, with AGENTIC_OS_SANDBOX=gvisor), local servers aren't started. Remote servers (`url:`) are called over HTTP.
 
 A server that fails to start is reported once and skipped: the run carries on without it."""
 import asyncio
@@ -254,6 +254,7 @@ class _Server:
         from agentic_os import settings as _keys
         saved = _keys.read_keys()  # keys entered in Settings, from the local keys file
         env = {k: os.environ.get(k) or saved.get(k) for k in self.cfg.get("env", []) if os.environ.get(k) or saved.get(k)}
+        argv = None
         try:
             if self.cfg.get("url"):
                 from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
@@ -263,10 +264,9 @@ class _Server:
                 headers = {k: _expand(v, env) for k, v in (self.cfg.get("headers") or {}).items()}
                 transport = streamable_http_client(self.cfg["url"], http_client=create_mcp_http_client(headers=headers))
             else:
-                from agentic_os import sandbox_argv
-                import shutil
-                if not shutil.which("bwrap"):
-                    raise RuntimeError("needs bubblewrap (bwrap) to run sandboxed")
+                from agentic_os import sandbox_argv, sandbox_missing
+                if sandbox_missing():
+                    raise RuntimeError(sandbox_missing())
                 cmd = self.cfg["command"].replace("{workspace}", shlex.quote(str(self.workspace)))
                 argv = sandbox_argv(self.workspace, cmd, network=True, env=env, caches=True)
                 transport = stdio_client(StdioServerParameters(command=argv[0], args=argv[1:]))
@@ -285,6 +285,9 @@ class _Server:
             self.error = f"{type(e).__name__}: {e}"[:300] if not isinstance(e, asyncio.CancelledError) else "stopped"
         finally:
             self.session = None
+            if argv:
+                from agentic_os import gvisor_forget
+                await asyncio.to_thread(gvisor_forget, argv)  # a gVisor container left behind when it was stopped
             ready.set()
 
     def start(self):
