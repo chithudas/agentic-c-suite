@@ -7,16 +7,16 @@
 **Your AI mini-factory. Put an idea in, get finished, checked work out.**
 
 A whole AI company runs from one idea. A CEAO agent plans the work, department heads hand it to specialists,
-everyone works in parallel with 363 built-in skills, QA runs the real checks, and you approve the result.
+everyone works in parallel with 367 built-in skills, QA runs the real checks, and you approve the result.
 Works with NVIDIA (free tier), Claude, OpenAI or any model you plug in.
 
-**363 skills · 31 MCP servers · 23 workflows · 97 agent profiles**, all in the box, kept in one catalog you can browse,
+**367 skills · 31 MCP servers · 23 workflows · 97 agent profiles**, all in the box, kept in one catalog you can browse,
 filter and extend from Settings.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Providers](https://img.shields.io/badge/models-NVIDIA%20%7C%20Claude%20%7C%20OpenAI-76b900)
-![Skills](https://img.shields.io/badge/skills-363-8a63d2)
+![Skills](https://img.shields.io/badge/skills-367-8a63d2)
 ![MCP servers](https://img.shields.io/badge/MCP%20servers-31-22d3ee)
 ![Workflows](https://img.shields.io/badge/workflows-23-2dd4bf)
 ![Agent profiles](https://img.shields.io/badge/agent%20profiles-97-f59e0b)
@@ -33,7 +33,7 @@ filter and extend from Settings.
 - **Work that's checked, not just claimed.** Developers run their own tests in a sandbox, and before anything
   reaches you QA runs every check in the project. A check that passed in an earlier round and fails now counts as
   a regression. You see QA's verdict next to the result.
-- **363 skills, built in.** Proven methods for debugging, TDD, planning, code review, design systems, Word, Excel
+- **367 skills, built in.** Proven methods for debugging, TDD, planning, code review, design systems, Word, Excel
   and PowerPoint, security audits, marketing and more. Each role gets the skills its job needs and opens them only
   when a task calls for one.
 - **Parallel by default.** Independent work goes out at once, shared across your keys and paced to their
@@ -412,7 +412,7 @@ flowchart TB
         hr -->|new specialist joins the team| specs
     end
     specs -->|write_file · run_command| ws[("Project folder<br/>bubblewrap sandbox")]
-    specs <-->|read_talent| skills[["363 skills"]]
+    specs <-->|read_talent| skills[["367 skills"]]
     specs <-->|tools| mcp[["MCP servers<br/>Context7 · Fetch · Playwright · DevTools"]]
     mcp -.-|run inside| ws
     ceo -->|result| qa["QA runs every check"]
@@ -465,7 +465,7 @@ sequenceDiagram
     rect rgb(255, 227, 236)
     Note over You,QA: Hiring, when nobody on the team fits
     CTAO->>HR: request_hire: accessibility audit
-    HR->>Kit: find_talent / read_talent (97 profiles, 363 skills)
+    HR->>Kit: find_talent / read_talent (97 profiles, 367 skills)
     HR-->>Hire: designs the role, with skills and MCP servers to match
     Hire-->>CTAO: joins the CTAO's team for the rest of the run
     CTAO->>Hire: audit the frontend (WCAG 2.2 AA)
@@ -510,14 +510,14 @@ Agents are good at saying work is done. Agentic C-Suite makes them prove it.
 
 Set `qa: false` in a team YAML to turn the QA step off, or `qa: <role>` to make another role do it.
 
-## 363 skills, all in the box
+## 367 skills, all in the box
 
 Skills are step-by-step methods with checklists, and often scripts and data. They live in
 [`agentic_os/skills/`](agentic_os/skills), one folder each:
 
 | Area | Skills include |
 |---|---|
-| Engineering practice | systematic debugging, test-driven development, verification before completion, writing and reviewing plans, code review (giving and receiving), minimal code, specs, incremental delivery, change impact |
+| Engineering practice | systematic debugging, test-driven development, verification before completion, writing and reviewing plans, code review (giving and receiving), minimal code, specs, incremental delivery, change impact, scope-creep checks on a diff, why code exists from git history, dependency manifest checks, hand-off briefs |
 | Stacks | FastAPI, Python, React, TypeScript, Rust, Postgres and migrations, Docker, deployment, CI/CD, E2E testing, Vite, Next.js |
 | Quality and security | API contract testing, security audit and hardening, performance, observability, accessibility audit |
 | Interface craft | Jakub Krehel's better-UI set (layout, typography, colour, motion, accessibility, interface review), Emil Kowalski's design engineering and animation skills, Apple-style design, Google Stitch design-to-code and shadcn/ui |

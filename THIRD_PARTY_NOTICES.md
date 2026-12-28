@@ -10,6 +10,7 @@ folder, as its licence requires.
 
 | Skill folder | Adapted from | Licence |
 |---|---|---|
+| `scope-creep-detector`, `dependency-doctor`, `commit-archaeologist` (by Matt Van Horn), `shift-brief` (by ruijiezh67) | awesome-llm-apps, https://github.com/Shubhamsaboo/awesome-llm-apps (commit 0b3c3a9) | Apache-2.0; changes noted in each folder's NOTICE |
 | `reverse-engineer-anything` | REA, https://github.com/morluto/rea (commit 6386501a65cd) | MIT, (c) 2026 morluto |
 | `javascript-animation`, `soundtrack` | javascript-animation-skills, https://github.com/iart-ai/javascript-animation-skills (commit 096fc18) | MIT, (c) 2026 iart.ai |
 | `systematic-debugging`, `test-driven-development`, `verification-before-completion`, `writing-plans`, `requesting-code-review`, `receiving-code-review` | superpowers, https://github.com/obra/superpowers (commit 522986d) | MIT, (c) 2025 Jesse Vincent |

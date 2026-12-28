@@ -1575,4 +1575,11 @@ os.environ["AGENTIC_OS_NO_INSTALL"] = "1"
 _tools.latest_release = lambda *a: (_ for _ in ()).throw(AssertionError("installed despite AGENTIC_OS_NO_INSTALL"))
 _tools.ensure_tools(log=lambda s: None)
 assert agentic_os.mcp_servers.CATALOG["obscura"]["command"] == "obscura mcp --slim" and "stealth" not in agentic_os.mcp_servers.CATALOG["obscura"]["command"]
+# Skills from awesome-llm-apps: in the catalog with their descriptions, licence and notice, scripts run from $SKILLS_DIR
+from agentic_os.talent import local_entries as _le
+_new = {e["name"]: e for e in _le() if e["kind"] == "skill" and e["name"] in ("scope-creep-detector", "dependency-doctor", "commit-archaeologist", "shift-brief")}
+assert len(_new) == 4 and all(len(e["about"]) > 60 for e in _new.values()), {k: e["about"][:40] for k, e in _new.items()}
+for _n in _new:
+    _d = Path(agentic_os.__file__).parent / "skills" / _n
+    assert (_d / "LICENSE").is_file() and (_d / "NOTICE").is_file() and "$SKILLS_DIR/" + _n + "/scripts/" in (_d / "SKILL.md").read_text()
 print("ok")
