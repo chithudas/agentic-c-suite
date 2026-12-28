@@ -1,0 +1,1 @@
+Adapted for Agentic C-Suite from https://github.com/Shubhamsaboo/awesome-llm-apps (agent_skills/shift-brief, commit 0b3c3a9): script paths changed to run in place from $SKILLS_DIR, a note added on who "the user" is and how approvals go through the manager, and the folder's README.md left out. The scripts are unchanged.
