@@ -1,7 +1,16 @@
 Agentic C-Suite
 Copyright 2026 chithudas (https://github.com/chithudas)
 
-Licensed under the Apache License, Version 2.0 (see LICENSE).
+Agentic C-Suite is dual-licensed:
+
+  * under the GNU Affero General Public License, version 3 only (AGPL-3.0-only),
+    the text of which is in LICENSE; or
+  * under a separate commercial licence from the copyright holder, for those who
+    can't meet the AGPL's terms. See COMMERCIAL.md.
+
+Versions up to commit d3abc13 were released under the MIT License, and versions
+from then up to commit e7b7ba8 under the Apache License 2.0. Copies of those
+versions stay under those licences.
 
 This product bundles skills adapted from other open-source projects, each under
 its own licence (MIT, Apache-2.0 or CC BY 4.0). The licence file of each one is

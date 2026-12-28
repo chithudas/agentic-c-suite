@@ -13,7 +13,7 @@ Works with NVIDIA (free tier), Claude, OpenAI or any model you plug in.
 **367 skills · 31 MCP servers · 23 workflows · 97 agent profiles**, all in the box, kept in one catalog you can browse,
 filter and extend from Settings.
 
-[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![License: AGPL-3.0 or commercial](https://img.shields.io/badge/license-AGPL--3.0%20%7C%20commercial-blue.svg)](LICENSE)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Providers](https://img.shields.io/badge/models-NVIDIA%20%7C%20Claude%20%7C%20OpenAI-76b900)
 ![Skills](https://img.shields.io/badge/skills-367-8a63d2)
@@ -900,20 +900,24 @@ Questions, feedback or partnerships: [open an issue](https://github.com/chithuda
 
 ## License
 
-Agentic C-Suite is licensed under the [Apache License 2.0](LICENSE). You can use it, copy it, change it,
-build products on it and sell them, privately or commercially. The licence also grants you a patent licence
-from everyone who contributes. In return:
+Agentic C-Suite is **dual-licensed**:
 
-- keep the [LICENSE](LICENSE) and [NOTICE](NOTICE) files with any copy you share;
-- mark the files you changed;
-- don't use the project's name or its author's to promote your product without asking.
+- **Open source, under the [GNU AGPL-3.0](LICENSE).** Use it, study it, change it and share it, for any purpose,
+  commercial included. If you give a changed version to others, or let people use it over a network (for example
+  as a hosted service), give them its complete source under the AGPL too. Keep the [LICENSE](LICENSE) and
+  [NOTICE](NOTICE) files with any copy.
+- **Commercial licence**, for businesses that want to ship it or run a changed version without publishing their
+  source: see [COMMERCIAL.md](COMMERCIAL.md).
 
-Versions up to commit d3abc13 (27 December 2026) were MIT-licensed, and copies of those stay MIT.
+Contributions are accepted under a short [Contributor License Agreement](CLA.md): you keep your copyright, and the
+project may use your work under both licences.
+
+Earlier copies keep the licence they came with: MIT up to commit d3abc13, Apache-2.0 up to commit e7b7ba8.
 
 When you reuse parts of it:
 
 - **The app's own code and skills** (`agentic_os/`, including the skills written for it, the team YAMLs in
-  `examples/`, the tests): Apache-2.0, as above.
+  `examples/`, the tests): AGPL-3.0, or a commercial licence, as above.
 - **Bundled skills from other projects** keep their own licences, all of them free to reuse: MIT, Apache-2.0 or
   CC BY 4.0. Each folder has its `LICENSE` file (and a `NOTICE` for Apache ones, saying what was changed): keep
   them with any skill you copy. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists every source.
