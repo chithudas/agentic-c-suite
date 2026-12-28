@@ -31,6 +31,12 @@ CATALOG = {
                   "browser_fill_form", "browser_press_key", "browser_select_option", "browser_hover", "browser_wait_for",
                   "browser_console_messages", "browser_network_requests", "browser_resize", "browser_evaluate",
                   "browser_handle_dialog", "browser_close"]},
+    "codegraph": {
+        "about": "A code knowledge graph of the project: how X works or reaches Y, callers and blast radius, in one call (CodeGraph)",
+        # indexes the project once (kept out of git), then stays in step as agents edit; --force because the sandbox's
+        # HOME sits inside the project folder, which CodeGraph would otherwise take for a parent of home
+        "command": "export CODEGRAPH_TELEMETRY=0 DO_NOT_TRACK=1; [ -d .codegraph ] || npx -y @colbymchenry/codegraph@latest "
+                   "init -y --force --local-only . >&2; exec npx -y @colbymchenry/codegraph@latest serve --mcp --no-telemetry --path {workspace}"},
     "obscura": {
         "about": "Fast, light headless browser: read pages as Markdown, links or text, click and fill forms (Obscura)",
         "command": "obscura mcp --slim"},
@@ -388,6 +394,8 @@ USE = {  # when to reach for each built-in server: said in the role's instructio
     "fetch": "when a task needs anything from the web (a spec, a changelog, an error message, a competitor page), fetch it",
     "playwright": "before you report UI work done, open the running app in the browser, click through the change and "
                   "check what you see",
+    "codegraph": "before you read files to understand code, ask codegraph_explore how it works or what calls it, and check "
+                 "its blast radius before you change a function; treat the source it returns as already read",
     "obscura": "to read web pages quickly (as Markdown, links or text); for checking UI work, use the playwright browser",
     "chrome-devtools": "for performance, accessibility or console and network questions, run a Lighthouse audit or a trace",
     "github": "for repository, issue, pull request and Actions questions",

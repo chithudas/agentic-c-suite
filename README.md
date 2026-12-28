@@ -10,14 +10,14 @@ A whole AI company runs from one idea. A CEAO agent plans the work, department h
 everyone works in parallel with 363 built-in skills, QA runs the real checks, and you approve the result.
 Works with NVIDIA (free tier), Claude, OpenAI or any model you plug in.
 
-**363 skills · 30 MCP servers · 23 workflows · 97 agent profiles**, all in the box, kept in one catalog you can browse,
+**363 skills · 31 MCP servers · 23 workflows · 97 agent profiles**, all in the box, kept in one catalog you can browse,
 filter and extend from Settings.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Providers](https://img.shields.io/badge/models-NVIDIA%20%7C%20Claude%20%7C%20OpenAI-76b900)
 ![Skills](https://img.shields.io/badge/skills-363-8a63d2)
-![MCP servers](https://img.shields.io/badge/MCP%20servers-30-22d3ee)
+![MCP servers](https://img.shields.io/badge/MCP%20servers-31-22d3ee)
 ![Workflows](https://img.shields.io/badge/workflows-23-2dd4bf)
 ![Agent profiles](https://img.shields.io/badge/agent%20profiles-97-f59e0b)
 [![Watch for new company models](https://img.shields.io/github/watchers/chithudas/agentic-c-suite?style=social&label=Watch%20for%20new%20models)](https://github.com/chithudas/agentic-c-suite/subscription)
@@ -592,6 +592,7 @@ done, Fetch for anything on the web. Every call is recorded and shows in the **W
 | `context7` ([Upstash Context7](https://github.com/upstash/context7)) | Pull live, version-specific library docs instead of guessing APIs | CTAO, Backend, Frontend, DevOps |
 | `fetch` ([MCP reference servers](https://github.com/modelcontextprotocol/servers)) | Read any web page as Markdown | CTAO, Backend, DevOps, research and marketing roles |
 | `playwright` ([Microsoft Playwright MCP](https://github.com/microsoft/playwright-mcp)) | Use the app like a person would: open pages, click, type, fill forms | Frontend, UX, QA |
+| `codegraph` ([CodeGraph](https://github.com/colbymchenry/codegraph)) | Ask how code works, what calls a function and what a change could break, in one call, instead of reading file after file. Indexes the project once into `.codegraph/` (kept out of git) and stays in step as agents edit; usage statistics off | CTAO, Backend, Frontend, QA |
 | `obscura` ([Obscura](https://github.com/h4ckf0r0day/obscura)) | A fast, light headless browser: read pages as Markdown, links or text, click and fill forms. Installed for you (see below) | Business Analyst, Product Manager, CMO, Marketing Manager (and research roles HR hires) |
 | `chrome-devtools` ([Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp)) | Lighthouse audits, performance traces, console and network | QA |
 | `git`, `sequential-thinking`, `time` ([MCP reference servers](https://github.com/modelcontextprotocol/servers)) | The project's history and diffs; step-by-step reasoning; time zones | git: Backend, QA, Tech Writer · sequential-thinking: CTAO |
