@@ -761,6 +761,12 @@ sequenceDiagram
   **Request changes** (also on the Overview's Current work panel). Your request reopens that run as a new round: the
   team picks up from the delivered result with its memory and files, nothing starts over, and the new result comes
   back to you for approval. Only one run works at a time, so stop any other run first.
+- **Attach files to a change request.** Both change requests (in an approval round, and after you approve) take files:
+  press **Attach files**, drop them on the box or paste a screenshot. Word, PDF, Markdown, text, Excel, PowerPoint,
+  pictures, or a zip of any of these; up to 20 MB a file and 40 MB in all. A file can stand in for the text. The files
+  are saved in the project's `brief/changes-<time>/` folder and read like the idea's files, so what they say (and a
+  written description of each picture) goes to the CEAO with your request. API: `POST /approve` and `POST /reopen`
+  take `files` as `[{name, data: base64}]`.
 - **Waiting isn't working.** A run waiting for your approval doesn't block a new one: start another run (from the main
   page or the Super team page) and the waiting run steps aside with its result saved. It keeps waiting for you: approve
   it and the saved result is delivered at once, or request changes and it picks up from its checkpoint as soon as

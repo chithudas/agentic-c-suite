@@ -663,6 +663,45 @@ assert any(e["type"] == "resumed" and "change request" in e["text"] for e in evs
 ceo_starts = [e for e in evs5 if e["type"] == "start" and e["agent"] == "CEAO"]
 assert len(ceo_starts) == 1 and "add dark mode" in ceo_starts[0]["text"] and evs5[-1]["type"] == "final", ceo_starts
 
+# files with a change request (approval bar, and after approval): saved in brief/changes-<time>/, read into the request
+import base64 as _b64, io as _io2, zipfile as _zf2
+_enc = lambda b: _b64.b64encode(b).decode()
+_zbuf = _io2.BytesIO()
+with _zf2.ZipFile(_zbuf, "w") as z:
+    z.writestr("notes/extra.md", "Also add a dark theme.")
+_proj2 = json.loads(H.store.get(run2)["options"])["project"]
+assert http_error(lambda: post("/reopen", {"run": run2, "files": [{"name": "x.exe", "data": _enc(b"MZ")}]})) == 400
+_n0 = len(H.store.events(run2)); _r0 = sum(1 for _, e in H.store.events(run2) if e["type"] == "approval")
+post("/reopen", {"run": run2, "files": [{"name": "faq.md", "data": _enc(b"FAQ needs a refunds section.")},
+                                         {"name": "more.zip", "data": _enc(_zbuf.getvalue())}]})  # files only: no text needed
+_evf = follow(run2, lambda e: e["round"] > _r0 and post("/approve", {"run": run2, "approved": True}))[_n0:]
+assert _evf[0]["type"] == "decision" and len(_evf[0]["files"]) == 2 and "/brief/changes-" in _evf[0]["files"][0]
+_ceo = [e["text"] for e in _evf if e["type"] == "start" and e["agent"] == "CEAO"]
+assert len(_ceo) == 1 and "attached files describe" in _ceo[0] and "FAQ needs a refunds section." in _ceo[0], _ceo
+assert "Files attached to this change request" in _ceo[0] and "more.zip › notes/extra.md" in _ceo[0] and "Also add a dark theme." in _ceo[0]
+assert any(e["type"] == "status" and "attached to your change request" in e["text"] for e in _evf)
+assert any(f["path"].startswith("brief/changes-") and f["path"].endswith("/faq.md") for f in get_json(f"/files?project={_proj2}"))
+# live, from the approval bar: text and a file together; an approval ignores files
+_live = json.loads(post("/run", body | {"project": "cr-files"}).read())["run"]
+
+
+def _answer_live(ev):
+    if ev["round"] == 1:
+        assert http_error(lambda: post("/approve", {"run": _live, "approved": False, "feedback": "x",
+                                                    "files": [{"name": "a.exe", "data": _enc(b"MZ")}]})) == 400
+        post("/approve", {"run": _live, "approved": False, "feedback": "use the sheet",
+                          "files": [{"name": "prices.csv", "data": _enc(b"plan,price\nteam,9")}]})
+    else:
+        post("/approve", {"run": _live, "approved": True, "files": [{"name": "ignored.md", "data": _enc(b"no")}]})
+
+
+_evl = follow(_live, _answer_live)
+_dec = [e for e in _evl if e["type"] == "decision"]
+assert _dec[0]["feedback"] == "use the sheet" and _dec[0]["files"][0].endswith("/prices.csv") and "files" not in _dec[1]
+_ceo = [e["text"] for e in _evl if e["type"] == "start" and e["agent"] == "CEAO"]
+assert "use the sheet" in _ceo[-1] and "plan,price\nteam,9" in _ceo[-1] and _evl[-1]["type"] == "final", _ceo[-1][-400:]
+assert not any(f["path"].endswith("ignored.md") for f in get_json("/files?project=cr-files"))
+
 # server restart while a run was active -> marked interrupted and resumable
 st = Store(tmp / "agentic-os.db")
 ghost = st.new_run((tmp / "co.yaml").read_text(), {"topic": "T", "project": "ghost"})
