@@ -232,12 +232,13 @@ def describe(media_type, data, model):
     return "".join(b.text for b in r.content if b.type == "text").strip()
 
 
-def build_brief(files, folder, model, status=print):
+def build_brief(files, folder, model, status=print, intro=None):
     """Markdown with every file's text and a description of every picture.
 
     files: uploaded files on disk (a zip counts as the readable files inside it). folder: where the cached
     picture descriptions are kept. model: vision model, or None if the provider has none (pictures are then
-    listed, not described). status(text): progress for the person watching."""
+    listed, not described). status(text): progress for the person watching. intro: the heading and first
+    line of the Markdown, if not the one for files attached to the idea."""
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     parts, pictures = [], 0
@@ -288,5 +289,5 @@ def build_brief(files, folder, model, status=print):
             parts.append("\n\n".join(section))
     if not parts:
         return ""
-    return ("## Attached material\nThe client attached these files with the idea. Pictures are written out as "
-            "descriptions, so everyone can use them.\n\n" + "\n\n".join(parts))
+    return ((intro or "## Attached material\nThe client attached these files with the idea. Pictures are written "
+             "out as descriptions, so everyone can use them.") + "\n\n" + "\n\n".join(parts))

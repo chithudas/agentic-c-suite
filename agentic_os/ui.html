@@ -1416,6 +1416,11 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
       <div class="ap-form" id="apForm" hidden>
         <label class="label" for="apFeedback">What should change?</label>
         <textarea id="apFeedback" placeholder="e.g. Add team invitations by email, and make pricing cheaper for teams under 5 people."></textarea>
+        <div class="attach" id="apAttach">
+          <button class="ghost" id="apAttachBtn" type="button">Attach files</button>
+          <input type="file" id="apFiles" multiple hidden>
+          <span class="hint">Word, PDF, Markdown, Excel, pictures or a zip: drop them on the box or paste a screenshot.</span>
+        </div>
         <div class="ap-actions"><span class="hint" id="apErr"></span><button class="ghost" id="apCancel">Cancel</button><button class="run-btn ap-ok" id="apSend">Send back to the CEAO</button></div>
       </div>
     </div>
@@ -4169,9 +4174,15 @@ function onDelivered() {
   delivered = true; awaiting = null; apMode(true); $("apRound").textContent = "";
   $("approvalBar").hidden = false; $("apForm").hidden = true; $("apErr").textContent = "";
 }
+async function changeFiles() {
+  if (!apFiles.list.length) return undefined;
+  $("apErr").textContent = `Sending ${apFiles.list.length} attached file(s)…`;
+  return apFiles.payload();
+}
 async function reopen(feedback) {
   $("apSend").disabled = true;
-  const r = await fetch("/reopen", { method: "POST", body: JSON.stringify({ run: currentRun, feedback }) });
+  let files; try { files = await changeFiles(); } catch (e) { $("apSend").disabled = false; $("apErr").textContent = `Couldn't read an attached file: ${e}`; return; }
+  const r = await fetch("/reopen", { method: "POST", body: JSON.stringify({ run: currentRun, feedback, files }) });
   $("apSend").disabled = false;
   if (!r.ok) { $("apErr").textContent = await r.text(); $("apForm").hidden = false; return; }
   delivered = false; apMode(false); onDecision({ approved: false });
@@ -4179,10 +4190,11 @@ async function reopen(feedback) {
 }
 async function decide(approved) {
   const feedback = $("apFeedback").value.trim();
-  if (!approved && !feedback) { $("apErr").textContent = "Say what should change."; return; }
+  if (!approved && !feedback && !apFiles.list.length) { $("apErr").textContent = "Say what should change, or attach a file that does."; return; }
   if (delivered) return approved ? undefined : reopen(feedback);
   for (const b of ["apApprove", "apSend"]) $(b).disabled = true;
-  const r = await fetch("/approve", { method: "POST", body: JSON.stringify({ run: currentRun, approved, feedback }) });
+  let files; try { files = approved ? undefined : await changeFiles(); } catch (e) { for (const b of ["apApprove", "apSend"]) $(b).disabled = false; $("apErr").textContent = `Couldn't read an attached file: ${e}`; return; }
+  const r = await fetch("/approve", { method: "POST", body: JSON.stringify({ run: currentRun, approved, feedback, files }) });
   for (const b of ["apApprove", "apSend"]) $(b).disabled = false;
   // close the bar as soon as the server takes the decision: don't wait for it to come back on the stream,
   // which can stall behind a proxy on a page left open for hours (the stream's own "decision" event repeats this harmlessly)
@@ -4192,7 +4204,7 @@ async function decide(approved) {
   $("apErr").textContent = err; $("apForm").hidden = false;
 }
 function onDecision(ev) {
-  delivered = false; apMode(false); awaiting = null; if (runActive) setRunning(true); $("approvalBar").hidden = true; $("apFeedback").value = ""; document.title = "Agentic C-Suite";
+  delivered = false; apMode(false); awaiting = null; if (runActive) setRunning(true); $("approvalBar").hidden = true; $("apFeedback").value = ""; apFiles.clear(); $("apErr").textContent = ""; document.title = "Agentic C-Suite";
   setStatus(ev.approved ? "Approved" : "Revising with your feedback", ev.approved ? "ok" : "run");
   if (!ev.approved) showTab("orgView");
   renderAll();
@@ -4944,56 +4956,63 @@ async function stopRun(runId) {
   setStatus(r.ok ? "Stopping after the current model call…" : await r.text(), r.ok ? "run" : "bad");
 }
 $("stop").onclick = () => stopRun(currentRun);
-// ---------- files attached to the idea ----------
+// ---------- files attached to the idea, and to a change request ----------
 const ACCEPT = $("files").accept.split(","), MAX_FILE = 20 << 20, MAX_TOTAL = 40 << 20;
-let attached = [];
-function renderAttached() {
-  const box = $("attach"); box.querySelectorAll(".fchip").forEach(c => c.remove());
-  attached.forEach((f, i) => {
-    const c = el("span", "fchip"), n = el("span"), x = el("button", "", "×");
-    n.textContent = f.name; n.title = `${f.name} · ${(f.size / 1024).toFixed(0)} KB`;
-    x.type = "button"; x.title = `Remove ${f.name}`; x.setAttribute("aria-label", `Remove ${f.name}`);
-    x.onclick = () => { attached.splice(i, 1); renderAttached(); };
-    c.append(n, x); box.insertBefore(c, $("attachBtn"));
-  });
-}
-function addFiles(list) {
-  for (let f of list) {
-    if (!f.name || f.name === "image.png") f = new File([f], `pasted-${attached.length + 1}.${(f.type.split("/")[1] || "png")}`, { type: f.type });
-    const ext = "." + f.name.split(".").pop().toLowerCase();
-    if (!ACCEPT.includes(ext)) { setStatus(`${f.name}: can't read this file type`, "bad"); continue; }
-    if (f.size > MAX_FILE) { setStatus(`${f.name} is over 20 MB`, "bad"); continue; }
-    if (attached.reduce((n, a) => n + a.size, 0) + f.size > MAX_TOTAL) { setStatus("Attachments are limited to 40 MB in all", "bad"); break; }
-    attached.push(f);
-  }
-  renderAttached();
-}
 const asBase64 = f => new Promise((ok, fail) => {
   const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => fail(r.error); r.readAsDataURL(f);
 });
-$("attachBtn").onclick = () => $("files").click();
-$("files").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
-const ideaBox = $("topic");
-ideaBox.addEventListener("dragover", e => { e.preventDefault(); ideaBox.classList.add("dragover"); });
-ideaBox.addEventListener("dragleave", () => ideaBox.classList.remove("dragover"));
-ideaBox.addEventListener("drop", e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); ideaBox.classList.remove("dragover"); addFiles(e.dataTransfer.files); });
-ideaBox.addEventListener("paste", e => {
-  const pics = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith("image/"));
-  if (pics.length) { e.preventDefault(); addFiles(pics); }
-});
+// one box of attached files: its chips sit before the button; files dropped or pasted on `drop` (a textarea) join it
+function fileBox(boxId, btnId, inputId, drop, say) {
+  const list = [], box = $(boxId), btn = $(btnId), input = $(inputId);
+  input.accept = ACCEPT.join(",");
+  function render() {
+    box.querySelectorAll(".fchip").forEach(c => c.remove());
+    list.forEach((f, i) => {
+      const c = el("span", "fchip"), n = el("span"), x = el("button", "", "×");
+      n.textContent = f.name; n.title = `${f.name} · ${(f.size / 1024).toFixed(0)} KB`;
+      x.type = "button"; x.title = `Remove ${f.name}`; x.setAttribute("aria-label", `Remove ${f.name}`);
+      x.onclick = () => { list.splice(i, 1); render(); };
+      c.append(n, x); box.insertBefore(c, btn);
+    });
+  }
+  function add(files) {
+    for (let f of files) {
+      if (!f.name || f.name === "image.png") f = new File([f], `pasted-${list.length + 1}.${(f.type.split("/")[1] || "png")}`, { type: f.type });
+      const ext = "." + f.name.split(".").pop().toLowerCase();
+      if (!ACCEPT.includes(ext)) { say(`${f.name}: can't read this file type`); continue; }
+      if (f.size > MAX_FILE) { say(`${f.name} is over 20 MB`); continue; }
+      if (list.reduce((n, a) => n + a.size, 0) + f.size > MAX_TOTAL) { say("Attachments are limited to 40 MB in all"); break; }
+      list.push(f);
+    }
+    render();
+  }
+  btn.onclick = () => input.click();
+  input.onchange = e => { add(e.target.files); e.target.value = ""; };
+  drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("dragover"); });
+  drop.addEventListener("dragleave", () => drop.classList.remove("dragover"));
+  drop.addEventListener("drop", e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); drop.classList.remove("dragover"); add(e.dataTransfer.files); });
+  drop.addEventListener("paste", e => {
+    const pics = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith("image/"));
+    if (pics.length) { e.preventDefault(); add(pics); }
+  });
+  return { list, clear() { list.length = 0; render(); },
+           payload: () => Promise.all(list.map(async f => ({ name: f.name, data: await asBase64(f) }))) };
+}
+const ideaFiles = fileBox("attach", "attachBtn", "files", $("topic"), t => setStatus(t, "bad"));
+const apFiles = fileBox("apAttach", "apAttachBtn", "apFiles", $("apFeedback"), t => { $("apErr").textContent = t; });
 
 $("run").onclick = async () => {
   if (runActive && !awaiting) return;  // a run waiting for your approval steps aside for a new one (it keeps waiting)
   const payload = { yaml: $("yaml").value, topic: $("topic").value, project: projectName(), lite, folder: $("outFolder").disabled ? undefined : $("outFolder").value.trim() || undefined,
                     departments: depts.length ? [...selected] : null, model_mode: $("modelMode").value, workflow: $("wfPick").value || undefined };
-  if (attached.length) {
-    setStatus(`Sending ${attached.length} attached file(s)…`, "run");
-    try { payload.files = await Promise.all(attached.map(async f => ({ name: f.name, data: await asBase64(f) }))); }
+  if (ideaFiles.list.length) {
+    setStatus(`Sending ${ideaFiles.list.length} attached file(s)…`, "run");
+    try { payload.files = await ideaFiles.payload(); }
     catch (e) { setStatus(`Couldn't read an attached file: ${e}`, "bad"); return; }
   }
   const r = await fetch("/run", { method: "POST", body: JSON.stringify(payload) });
   if (!r.ok) { setStatus(await r.text(), "bad"); return; }
-  attached = []; renderAttached();  // saved in the project's brief/ folder now
+  ideaFiles.clear();  // saved in the project's brief/ folder now
   const { run } = await r.json();
   await refreshRuns(); attach(run);
 };

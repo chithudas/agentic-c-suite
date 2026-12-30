@@ -149,12 +149,14 @@ class Runner:
         threading.Thread(target=self._work, args=(run_id, resume), daemon=True).start()
         return True
 
-    def reopen(self, run_id, feedback):
-        """A change request after you approved: the run carries on from its delivered result, as a new round."""
+    def reopen(self, run_id, feedback, files=()):
+        """A change request after you approved: the run carries on from its delivered result, as a new round.
+        files: paths of files attached to the request, read into it when the round starts."""
         return self.start(run_id, resume=True, before=lambda: self.store.add_event(
-            run_id, {"type": "decision", "approved": False, "feedback": feedback, "after_approval": True}))
+            run_id, {"type": "decision", "approved": False, "feedback": feedback, "after_approval": True,
+                     **({"files": list(files)} if files else {})}))
 
-    def decide_parked(self, run_id, approved, feedback):
+    def decide_parked(self, run_id, approved, feedback, files=()):
         """Your decision on a parked run (waiting for approval while it isn't loaded). Approving delivers the saved
         result right away; a change request starts the run again from its checkpoint, on that request only."""
         row = self.store.get(run_id)
@@ -169,7 +171,8 @@ class Runner:
             self.store.set(run_id, status="approved", final=final, pending_result=None)
             return None
         if not self.start(run_id, resume=True, before=lambda: (
-                self.store.add_event(run_id, {"type": "decision", "approved": False, "feedback": feedback}),
+                self.store.add_event(run_id, {"type": "decision", "approved": False, "feedback": feedback,
+                                              **({"files": list(files)} if files else {})}),
                 self.store.set(run_id, pending_result=None))):
             return "Another run is working. Your change request can go once it finishes or waits for your approval."
         return None
@@ -183,12 +186,12 @@ class Runner:
             self.approval.set()  # wake the approval wait so it can stop
         return True
 
-    def approve(self, run_id, approved, feedback):
+    def approve(self, run_id, approved, feedback, files=()):
         if not run_id or self.run_id != run_id or not self.approval:
             return "Nothing is waiting for approval."
         if not approved and not feedback:
             return "Say what should change."
-        self.decision = {"approved": approved, "feedback": feedback}
+        self.decision = {"approved": approved, "feedback": feedback, **({"files": list(files)} if files else {})}
         self.approval.set()
         return None
 
@@ -216,7 +219,21 @@ class Runner:
             d = self.decision
             store.set(run_id, status="running", pending_result=None)
             record({"type": "decision", **d})
-            return d["approved"], d["feedback"]
+            return d["approved"], with_files(d["feedback"], d.get("files"))
+
+        def with_files(feedback, files):
+            """The change request with what its attached files say, read like the idea's files."""
+            if not files:
+                return feedback
+            record({"type": "status", "text": f"Reading {len(files)} file(s) attached to your change request…"})
+            agentic_os.load_providers(self.yaml_path.parent)
+            folder = Path(files[0]).parent
+            extra = attachments.build_brief(files, folder, agentic_os.vision_model(opts.get("model_mode")),
+                                            status=lambda t: record({"type": "status", "text": t}),
+                                            intro=CHANGE_INTRO)
+            (folder / "brief.md").write_text(extra)
+            record({"type": "status", "text": "Files attached to your change request read"})
+            return "\n\n".join(x for x in (feedback, extra) if x)
 
         agentic_os.on_event = record
         record({"type": "tracking"})  # from here on, skills opened and MCP calls are recorded (the Workflow tab says so)
@@ -248,7 +265,7 @@ class Runner:
                 result = row["pending_result"]
                 asked = [e for e in events if e["type"] in ("approval", "decision")]
                 if not result and asked and asked[-1]["type"] == "decision" and not asked[-1].get("approved"):
-                    revise = asked[-1].get("feedback")  # stopped while the change request was being worked on
+                    revise = with_files(asked[-1].get("feedback"), asked[-1].get("files"))  # stopped while the change request was being worked on
                 record({"type": "resumed", "text": "Waiting for your approval again." if result else
                         "Continuing with your change request." if revise else
                         "Continuing from the last checkpoint."})
@@ -270,6 +287,11 @@ class Runner:
             agentic_os.on_event = None
             self.run_id, self.approval = None, None
             self.lock.release()
+
+
+CHANGE_DEFAULT = "Make the changes the attached files describe."
+CHANGE_INTRO = ("## Files attached to this change request\nThe client attached these files with the change request. "
+                "Pictures are written out as descriptions, so everyone can use them.")
 
 
 def _is_team(f):
@@ -438,7 +460,7 @@ def make_handler(yaml_path, store=None, gateway=None):
         def _body(self):
             return json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
 
-        def _save_uploads(self, d, cfg):
+        def _save_uploads(self, d, cfg, sub=None):
             """Write the files sent with a run, as [{name, data: base64}], where the team can read them: the
             project's brief/ folder, or uploads/ beside the YAML for a team without a workspace.
             Returns their paths; raises ValueError with a message for the page."""
@@ -452,6 +474,7 @@ def make_handler(yaml_path, store=None, gateway=None):
             chosen = store.project_folder(d.get("project")) if d.get("project") else None
             folder = (Path(chosen) / "brief" if chosen else yaml_path.parent / ws.replace("{project}", proj) / "brief" if ws else
                       yaml_path.parent / "uploads" / f"{proj or 'run'}-{int(time.time())}")
+            folder = folder / sub if sub else folder
             files, total = [], 0
             for f in sent:
                 name = attachments.safe_name(f.get("name"))
@@ -470,6 +493,16 @@ def make_handler(yaml_path, store=None, gateway=None):
             for name, data in files:
                 (folder / name).write_bytes(data)
             return [str(folder / name) for name, _ in files]
+
+        def _change_files(self, d, row):
+            """Save the files sent with a change request beside the run's brief, in brief/changes-<time>/."""
+            opts = json.loads(row["options"] or "{}")
+            try:
+                cfg = yaml.safe_load(row["yaml"]) or {}
+            except yaml.YAMLError:
+                cfg = {}
+            sent = {"files": d.get("files"), "project": opts.get("project"), "topic": opts.get("topic")}
+            return self._save_uploads(sent, cfg if isinstance(cfg, dict) else {}, sub=f"changes-{int(time.time())}")
 
         def _send(self, code, data, ctype="text/plain; charset=utf-8", headers=()):
             data = data.encode() if isinstance(data, str) else data
@@ -867,9 +900,15 @@ def make_handler(yaml_path, store=None, gateway=None):
                     return self._send(404, "unknown run")
                 if row["status"] != "approved":
                     return self._send(409, f"This run is {row['status']}: use the approval bar or Resume instead.")
-                if not feedback:
+                if not feedback and not d.get("files"):
                     return self._send(400, "Say what should change.")
-                if not runner.reopen(row["id"], feedback):
+                if runner.busy():
+                    return self._send(409, "Another run is working right now. Stop it first, or wait until it reaches your approval.")
+                try:
+                    files = self._change_files(d, row)
+                except ValueError as e:
+                    return self._send(400, str(e))
+                if not runner.reopen(row["id"], feedback or CHANGE_DEFAULT, files):
                     return self._send(409, "Another run is working right now. Stop it first, or wait until it reaches your approval.")
                 return self._json({"run": row["id"]})
             if self.path == "/stop":
@@ -883,7 +922,17 @@ def make_handler(yaml_path, store=None, gateway=None):
                 return self._send(409, "That run isn't active.")
             if self.path == "/approve":
                 args = (d.get("run"), bool(d.get("approved")), (d.get("feedback") or "").strip())
-                err = runner.approve(*args) if runner.run_id == args[0] else runner.decide_parked(*args)
+                files = []
+                if d.get("files") and not args[1]:  # files go with a change request, never with an approval
+                    row = store.get(args[0] or "")
+                    if not row or row["status"] != "awaiting_approval":
+                        return self._send(409, "Nothing is waiting for approval.")
+                    try:
+                        files = self._change_files(d, row)
+                    except ValueError as e:
+                        return self._send(400, str(e))
+                    args = (args[0], False, args[2] or CHANGE_DEFAULT)
+                err = runner.approve(*args, files) if runner.run_id == args[0] else runner.decide_parked(*args, files)
                 if err:
                     return self._send(409 if err.startswith("Nothing") else 400, err)
                 return self._send(200, "ok")
