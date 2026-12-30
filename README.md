@@ -114,7 +114,7 @@ estimated or made up, and what the app doesn't record (prices, priorities, deadl
 
 The **✦ Create AI Workforce** panel (top right, folds away) is where a run starts:
 
-- **Idea**: one sentence is enough. Attach a brief, a spec or mockups (PDF, Word, PowerPoint, text, pictures): drop them
+- **Idea**: one sentence is enough. Attach a brief, a spec, a sheet or mockups (PDF, Word, PowerPoint, Excel, text, pictures, or a zip of them): drop them
   on the box or paste a screenshot. Pictures are described in writing for the whole team.
 - **Project name**, **team size** (full team, or lite: heads only) and **departments** to include.
 - **Output folder** (optional): where a new project's files go, for example `~/code/teamtodo`. It is kept with the
@@ -349,10 +349,12 @@ steps (reading the requirements, structure, each department's briefs, checking) 
 also noted at the top of the team file. API: `POST /design` takes them as `options`.
 
 **Have a requirements document?** Press **Attach requirements** (or drop files on the idea box, or paste a screenshot):
-PDF, Word, PowerPoint, text, CSV, JSON, YAML, HTML or pictures, up to 20 MB a file and 40 MB in all. The idea becomes
+PDF, Word, PowerPoint, Excel (.xlsx), text, CSV, JSON, YAML, HTML, pictures, or a zip of any of these, up to 20 MB a file and 40 MB in all. The idea becomes
 optional. The designer reads the documents' text and a written description of each picture, and designs the team for
 everything they ask for. When you press **Run this team** the same files go to the team, saved in the project's
-`brief/` folder and summarised into the brief, just like files attached on the main page.
+`brief/` folder and summarised into the brief, just like files attached on the main page. An Excel workbook is read sheet by sheet, as rows of values. A zip is opened
+in memory and the readable files inside it are read (up to 50); nothing in it is unpacked to disk or run, and the brief
+lists anything it left out.
 
 ![Super team page (a scripted demo): start from an example idea, pick options (team size, required and left-out departments, deliverables, stack, compliance, a workflow, the MCP servers allowed), watch the design progress, then review PawBook: counts, the CEAO's phases and one card per department, search, the roles table and the team file](docs/super-team-v2.gif)
 

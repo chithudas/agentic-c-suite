@@ -1614,4 +1614,78 @@ try:
     assert "isn't a sandbox" in agentic_os.sandbox_missing()
 finally:
     agentic_os.SANDBOX = _was
+
+# --- Excel workbooks and zips as attachments: sheets as rows, zips read in memory with limits
+import io as _io, zipfile as _zf
+from agentic_os import attachments as _att
+
+
+def _xlsx_bytes():
+    buf = _io.BytesIO()
+    with _zf.ZipFile(buf, "w") as z:
+        z.writestr("xl/workbook.xml", '<workbook><sheets><sheet name="Features &amp; dates" sheetId="1" r:id="rId1"/>'
+                                      '<sheet name="Empty" sheetId="2" r:id="rId2"/></sheets></workbook>')
+        z.writestr("xl/_rels/workbook.xml.rels", '<Relationships><Relationship Id="rId1" Type="x" Target="worksheets/sheet1.xml"/>'
+                                                 '<Relationship Id="rId2" Type="x" Target="/xl/worksheets/sheet2.xml"/></Relationships>')
+        z.writestr("xl/sharedStrings.xml", '<sst><si><t>Feature</t></si><si><r><t>Off</t></r><r><t>line</t></r></si></sst>')
+        z.writestr("xl/worksheets/sheet1.xml",
+                   '<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="C1" t="inlineStr"><is><t>Due</t></is></c></row>'
+                   '<row r="2"><c r="A2" t="s"><v>1</v></c><c r="B2" t="b"><v>1</v></c><c r="C2"><f>A1</f><v>46022</v></c></row>'
+                   '<row r="3"><c r="A3" s="1"/></row></sheetData></worksheet>')
+        z.writestr("xl/worksheets/sheet2.xml", "<worksheet><sheetData/></worksheet>")
+    return buf.getvalue()
+
+
+assert {".xlsx", ".xlsm", ".zip"} <= set(_att.ACCEPT) and _att.kind("a.XLSX") == "doc" and _att.kind("b.zip") == "archive"
+assert _att.kind("old.xls") is None
+_text, _media = _att.extract("plan.xlsx", _xlsx_bytes())
+assert _text == "[Sheet: Features & dates]\nFeature\t\tDue\nOffline\tTRUE\t46022\n\n[Sheet: Empty]\n(empty)" and not _media, _text
+try:
+    _att.extract("old.xls", b"\xd0\xcf")
+    raise AssertionError("xls accepted")
+except ValueError as e:
+    assert "save it as .xlsx" in str(e)
+
+import tempfile as _tf
+_zdir = Path(_tf.mkdtemp())
+with _zf.ZipFile(_zdir / "brief.zip", "w") as z:
+    z.writestr("docs/spec.md", "Must sync across phones.")
+    z.writestr("docs/plan.xlsx", _xlsx_bytes())
+    z.writestr("mock.png", png("purple"))
+    z.writestr("../../escape.md", "never read")       # climbs out: skipped, nothing is written anyway
+    z.writestr("tool.exe", b"MZ")                     # not readable: listed as left out
+    z.writestr("inner.zip", b"PK")                    # no zips inside zips
+    z.writestr("__MACOSX/._spec.md", "junk")          # Mac clutter: silently skipped
+    z.writestr("docs/", "")
+(_zdir / "broken.zip").write_bytes(b"not a zip")
+with _zf.ZipFile(_zdir / "empty.zip", "w") as z:
+    z.writestr("a.exe", b"MZ")
+_items, _note = _att.unpack(_zdir / "brief.zip")
+assert [n for _, n, _ in _items] == ["docs/spec.md", "docs/plan.xlsx", "mock.png"], _items
+assert "tool.exe: not a file type" in _note and "inner.zip: not a file type" in _note and "escape" not in _note
+assert "MACOSX" not in _note and not (_zdir.parent / "escape.md").exists()
+described, real_describe = [], _att.describe
+_att.describe = lambda media_type, data, model: described.append(model) or "PURPLE SQUARE"
+try:
+    _brief = _att.build_brief([_zdir / "brief.zip", _zdir / "broken.zip", _zdir / "empty.zip"], _zdir / "out", "m")
+finally:
+    _att.describe = real_describe
+assert "### brief.zip › docs/spec.md\n\nMust sync across phones." in _brief
+assert "### brief.zip › docs/plan.xlsx\n\n[Sheet: Features & dates]" in _brief
+assert "#### Picture: brief.zip › mock.png\nPURPLE SQUARE" in _brief and described == ["m"]
+assert "### broken.zip\n\n(could not be opened" in _brief and "### empty.zip\n\nNot read from this zip:\n- a.exe" in _brief
+assert list((_zdir / "out").glob("brief.zip-mock.*.description.md"))  # cached for a resumed run
+# limits: member count, and a member bigger than it claims is never read past the cap
+_was = (_att.MAX_MEMBERS, _att.MAX_FILE)
+_att.MAX_MEMBERS, _att.MAX_FILE = 2, 1000
+try:
+    with _zf.ZipFile(_zdir / "many.zip", "w", _zf.ZIP_DEFLATED) as z:
+        for i in range(4):
+            z.writestr(f"n{i}.txt", "x" * (5000 if i == 1 else 10))
+    _items, _note = _att.unpack(_zdir / "many.zip")
+    assert [n for _, n, _ in _items] == ["n0.txt", "n2.txt"] and "n1.txt: larger than" in _note and "n3.txt: more than 2" in _note
+finally:
+    _att.MAX_MEMBERS, _att.MAX_FILE = _was
+assert 'accept=".pdf,.docx,.pptx,.xlsx,.xlsm,.zip,' in (Path(agentic_os.__file__).parent / "ui.html").read_text()
+assert 'accept=".pdf,.docx,.pptx,.xlsx,.xlsm,.zip,' in (Path(agentic_os.__file__).parent / "super.html").read_text()
 print("ok")
