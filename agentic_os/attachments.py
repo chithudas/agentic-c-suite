@@ -1,4 +1,5 @@
-"""Ideas can arrive as files: documents (text, Markdown, PDF, Word, PowerPoint) and pictures.
+"""Ideas can arrive as files: documents (text, Markdown, PDF, Word, PowerPoint, Excel), pictures, and zip files
+of any of these.
 
 Text is pulled out of documents. Pictures, uploaded on their own or found inside a PDF, Word or PowerPoint
 file, are described once by a model that can see, and the description is cached beside the picture so a
@@ -15,14 +16,17 @@ from pathlib import Path
 IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
                ".webp": "image/webp"}
 TEXT_TYPES = {".txt", ".md", ".markdown", ".csv", ".tsv", ".json", ".yaml", ".yml", ".html", ".htm", ".xml"}
-DOC_TYPES = {".pdf", ".docx", ".pptx"}
-ACCEPT = sorted(set(IMAGE_TYPES) | TEXT_TYPES | DOC_TYPES)
+DOC_TYPES = {".pdf", ".docx", ".pptx", ".xlsx", ".xlsm"}
+ARCHIVE_TYPES = {".zip"}
+ACCEPT = sorted(set(IMAGE_TYPES) | TEXT_TYPES | DOC_TYPES | ARCHIVE_TYPES)
 MAX_FILE = 20 * 2**20        # bytes per uploaded file
 MAX_TOTAL = 40 * 2**20       # bytes per run
 MAX_CHARS = 60_000           # text kept from one document; the rest is cut with a note
 MAX_PICTURES = 15            # pictures described per run (uploaded plus found in documents)
 MIN_SIDE = 80                # smaller embedded images are icons, bullets and logos: skipped
 MAX_SIDE = 1568              # longer side sent to the vision model; larger costs more and sees no more
+MAX_MEMBERS = 50             # files read from one zip; the rest are listed as skipped
+MAX_CELLS = 20_000           # cells read from one workbook; enough for a requirements sheet
 
 DESCRIBE_PROMPT = (
     "This picture is part of a product brief a team of specialists will build from. None of them can see it, "
@@ -39,7 +43,8 @@ def safe_name(name):
 
 def kind(name):
     ext = Path(name).suffix.lower()
-    return "image" if ext in IMAGE_TYPES else "text" if ext in TEXT_TYPES else "doc" if ext in DOC_TYPES else None
+    return ("image" if ext in IMAGE_TYPES else "text" if ext in TEXT_TYPES else "doc" if ext in DOC_TYPES else
+            "archive" if ext in ARCHIVE_TYPES else None)
 
 
 def _xml_text(xml, para_tag):
@@ -70,6 +75,63 @@ def _office(data, ext):
     return text, media
 
 
+def _col(ref):
+    """Column number (0 for A) of a cell reference such as C7."""
+    n = 0
+    for ch in re.match(r"[A-Z]*", ref).group():
+        n = n * 26 + ord(ch) - 64
+    return max(n - 1, 0)
+
+
+def _xlsx(data):
+    """Text from an Excel workbook: each sheet as tab-separated rows, under its name. Values as last saved:
+    formulas give their result, dates show as Excel's day numbers."""
+    unesc = lambda t: html.unescape(re.sub(r"<[^>]+>", "", t))
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        names = set(z.namelist())
+        read = lambda n: z.read(n).decode("utf-8", "replace") if n in names else ""
+        shared = [unesc("".join(re.findall(r"<t[^>]*>(.*?)</t>", si, re.S)))
+                  for si in re.findall(r"<si>(.*?)</si>", read("xl/sharedStrings.xml"), re.S)]
+        targets = dict(re.findall(r'<Relationship[^>]*Id="([^"]+)"[^>]*Target="([^"]+)"', read("xl/_rels/workbook.xml.rels")))
+        targets |= {k: v for v, k in re.findall(r'<Relationship[^>]*Target="([^"]+)"[^>]*Id="([^"]+)"',
+                                                read("xl/_rels/workbook.xml.rels"))}
+        sheets, cells = [], 0
+        for tag in re.findall(r"<sheet\b[^>]*>", read("xl/workbook.xml")):
+            name = html.unescape((re.search(r'name="([^"]*)"', tag) or [0, "Sheet"])[1])
+            rid = (re.search(r'r:id="([^"]+)"', tag) or [0, ""])[1]
+            target = targets.get(rid, "").lstrip("/")
+            target = target if target.startswith("xl/") else "xl/" + target
+            rows = []
+            for row in re.findall(r"<row\b[^>]*>(.*?)</row>", read(target), re.S):
+                vals = []
+                for attrs, body in re.findall(r"<c\b([^>]*?)(?:/>|>(.*?)</c>)", row, re.S):
+                    if cells >= MAX_CELLS:
+                        break
+                    ref = (re.search(r'r="([A-Z]+)', attrs) or [0, ""])[1]
+                    t = (re.search(r'\bt="([^"]+)"', attrs) or [0, ""])[1]
+                    v = re.search(r"<v>(.*?)</v>", body or "", re.S)
+                    if t == "s" and v:
+                        val = shared[int(v[1])] if v[1].isdigit() and int(v[1]) < len(shared) else ""
+                    elif t == "inlineStr":
+                        val = unesc("".join(re.findall(r"<t[^>]*>(.*?)</t>", body or "", re.S)))
+                    elif t == "b" and v:
+                        val = "TRUE" if v[1] == "1" else "FALSE"
+                    else:
+                        val = unesc(v[1]) if v else ""
+                    if val == "":
+                        continue
+                    cells += 1
+                    col = _col(ref) if ref else len(vals)
+                    vals += [""] * (col - len(vals))
+                    vals[col:col + 1] = [val.replace("\t", " ").replace("\n", " ")]
+                if vals:
+                    rows.append("\t".join(vals))
+            sheets.append(f"[Sheet: {name}]\n" + ("\n".join(rows) or "(empty)"))
+        if cells >= MAX_CELLS:
+            sheets.append(f"[… cut: only the first {MAX_CELLS:,} cells were read]")
+    return "\n\n".join(sheets), []
+
+
 def _pdf(data):
     from pypdf import PdfReader  # pip install pypdf
     reader, pages, media = PdfReader(io.BytesIO(data)), [], []
@@ -85,10 +147,10 @@ def _pdf(data):
     return "\n\n".join(pages), media
 
 
-def extract(path):
-    """(text or None, [(picture name, bytes)]) for one uploaded file."""
+def extract(path, data=None):
+    """(text or None, [(picture name, bytes)]) for one uploaded file (or `data` under that name)."""
     path = Path(path)
-    ext, data = path.suffix.lower(), path.read_bytes()
+    ext, data = path.suffix.lower(), path.read_bytes() if data is None else data
     if ext in IMAGE_TYPES:
         return None, [(path.name, data)]
     if ext in TEXT_TYPES:
@@ -97,7 +159,43 @@ def extract(path):
         return _pdf(data)
     if ext in (".docx", ".pptx"):
         return _office(data, ext)
-    raise ValueError(f"{path.name}: unsupported file type")
+    if ext in (".xlsx", ".xlsm"):
+        return _xlsx(data)
+    raise ValueError(f"{path.name}: unsupported file type" + (": save it as .xlsx" if ext == ".xls" else ""))
+
+
+def unpack(path):
+    """([(label, name, bytes)], note) for one upload. A zip gives the files inside it that can be read, read in
+    memory and never written out (no zips inside zips), and a note listing what was left out; any other file
+    gives itself, read from disk."""
+    path = Path(path)
+    if path.suffix.lower() not in ARCHIVE_TYPES:
+        return [(path.name, path.name, path.read_bytes())], None
+    out, skipped, total = [], [], 0
+    with zipfile.ZipFile(path) as z:
+        for info in z.infolist():
+            parts = Path(info.filename).parts
+            if info.is_dir() or "__MACOSX" in parts or any(p.startswith(".") for p in parts):
+                continue
+            name = "/".join(safe_name(p) for p in parts)
+            label = f"{path.name} › {name}"
+            why = ("not a file type that can be read" if kind(name) in (None, "archive") else
+                   "password protected" if info.flag_bits & 1 else
+                   f"more than {MAX_MEMBERS} files" if len(out) >= MAX_MEMBERS else
+                   f"larger than {MAX_FILE >> 20} MB" if info.file_size > MAX_FILE else
+                   f"over {MAX_TOTAL >> 20} MB unpacked in all" if total + info.file_size > MAX_TOTAL else None)
+            if not why:
+                with z.open(info) as fh:
+                    data = fh.read(MAX_FILE + 1)  # the size a zip claims can lie: never read past the limit
+                why = (f"larger than {MAX_FILE >> 20} MB" if len(data) > MAX_FILE else
+                       f"over {MAX_TOTAL >> 20} MB unpacked in all" if total + len(data) > MAX_TOTAL else None)
+            if why:
+                skipped.append(f"- {name}: {why}")
+                continue
+            total += len(data)
+            out.append((label, name, data))
+    note = ("Not read from this zip:\n" + "\n".join(skipped)) if skipped else None
+    return out, note if out else (note or "(no files in this zip can be read)")
 
 
 def prepare_image(data):
@@ -137,45 +235,57 @@ def describe(media_type, data, model):
 def build_brief(files, folder, model, status=print):
     """Markdown with every file's text and a description of every picture.
 
-    files: uploaded files on disk. folder: where pictures found inside documents and the cached descriptions
-    are kept. model: vision model, or None if the provider has none (pictures are then listed, not described).
-    status(text): progress for the person watching."""
+    files: uploaded files on disk (a zip counts as the readable files inside it). folder: where the cached
+    picture descriptions are kept. model: vision model, or None if the provider has none (pictures are then
+    listed, not described). status(text): progress for the person watching."""
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     parts, pictures = [], 0
     for f in map(Path, files):
-        text, media = extract(f)
-        section = [f"### {f.name}"]
-        if text is not None:
-            text = text.strip()
-            if len(text) > MAX_CHARS:
-                text = text[:MAX_CHARS] + f"\n\n[… cut: the full document is {len(text):,} characters]"
-            section.append(text or "(no text found in this file)")
-        for name, data in media:
-            label = name if text is None else f"{f.name} › {name}"
-            if pictures >= MAX_PICTURES:
-                section.append(f"#### Picture: {label}\n(not described: more than {MAX_PICTURES} pictures)")
-                continue
+        try:
+            items, note = unpack(f)
+        except (zipfile.BadZipFile, OSError) as e:
+            items, note = [], f"(could not be opened: {e})"
+        if note:
+            parts.append(f"### {f.name}\n\n{note}")
+        for label, name, data in items:
             try:
-                prepared = prepare_image(data)
-            except Exception as e:
-                section.append(f"#### Picture: {label}\n(could not be opened: {e})")
+                text, media = extract(name, data)
+            except Exception as e:  # one broken file doesn't stop the rest
+                parts.append(f"### {label}\n\n(could not be read: {e})")
                 continue
-            if prepared is None:
-                continue  # icon-sized
-            pictures += 1
-            stem = f.stem if text is None else f"{f.stem}-{Path(name).stem}"
-            cache = folder / f"{safe_name(stem)}.{hashlib.sha1(data).hexdigest()[:8]}.description.md"
-            if cache.exists():
-                desc = cache.read_text()
-            elif model:
-                status(f"Reading picture {pictures}: {label}")
-                desc = describe(*prepared, model)
-                cache.write_text(desc)
-            else:
-                desc = "(not described: the chosen provider has no model that can see pictures)"
-            section.append(f"#### Picture: {label}\n{desc}")
-        parts.append("\n\n".join(section))
+            base = Path(label.replace(" › ", "-")).stem
+            section = [f"### {label}"]
+            if text is not None:
+                text = text.strip()
+                if len(text) > MAX_CHARS:
+                    text = text[:MAX_CHARS] + f"\n\n[… cut: the full document is {len(text):,} characters]"
+                section.append(text or "(no text found in this file)")
+            for pic, pdata in media:
+                plabel = label if text is None else f"{label} › {pic}"
+                if pictures >= MAX_PICTURES:
+                    section.append(f"#### Picture: {plabel}\n(not described: more than {MAX_PICTURES} pictures)")
+                    continue
+                try:
+                    prepared = prepare_image(pdata)
+                except Exception as e:
+                    section.append(f"#### Picture: {plabel}\n(could not be opened: {e})")
+                    continue
+                if prepared is None:
+                    continue  # icon-sized
+                pictures += 1
+                stem = base if text is None else f"{base}-{Path(pic).stem}"
+                cache = folder / f"{safe_name(stem)}.{hashlib.sha1(pdata).hexdigest()[:8]}.description.md"
+                if cache.exists():
+                    desc = cache.read_text()
+                elif model:
+                    status(f"Reading picture {pictures}: {plabel}")
+                    desc = describe(*prepared, model)
+                    cache.write_text(desc)
+                else:
+                    desc = "(not described: the chosen provider has no model that can see pictures)"
+                section.append(f"#### Picture: {plabel}\n{desc}")
+            parts.append("\n\n".join(section))
     if not parts:
         return ""
     return ("## Attached material\nThe client attached these files with the idea. Pictures are written out as "
