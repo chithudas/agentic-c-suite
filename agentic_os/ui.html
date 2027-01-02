@@ -1304,6 +1304,43 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
 .fsform .seg2 { display: flex; gap: 6px } .fsform .seg2 label { flex: 1; display: flex; gap: 6px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 9px; cursor: pointer; color: var(--ink); margin: 0 } .fsform .seg2 input { width: auto }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important } aside, .app, .tab, .boot-bar i, .donut circle, .adrawer, .ad-ring .fg { transition: none !important } .org-loader .neon { stroke-dashoffset: 0 }
   .chart .line, .chart .l2 { stroke-dashoffset: 0 } .tk-ind, .pbar i { transition: none !important } .wf-check circle, .wf-check path { stroke-dashoffset: 0 } .wf-tl::after, .wi-ring .fg, .wi-bar i { transition: none !important } .chart .area { opacity: 1 } .cel-check circle, .cel-check path { stroke-dashoffset: 0 } .toast::after { display: none } }
+#hqStage { position:relative; height:70vh; min-height:420px; border-radius:16px; overflow:hidden; background:#12132a; color:#eef0ff; }
+#hqStage canvas { display:block; width:100%; height:100%; touch-action:none; }
+.hq-pill, .hq-card { position:absolute; background:rgba(16,18,40,.86); border:1px solid #343864; backdrop-filter:blur(8px); }
+.hq-pill { top:12px; left:50%; transform:translateX(-50%); max-width:70%; padding:8px 16px; border-radius:999px; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.hq-card { top:58px; left:12px; width:210px; padding:12px; border-radius:16px; }
+.hq-h { font-weight:600; font-size:12px; color:#aab0d6; }
+.hq-row { display:flex; justify-content:space-between; align-items:flex-end; margin-top:10px; }
+.hq-row small { display:block; color:#8b91b8; font-size:11px; } .hq-row b { font-size:20px; }
+.hq-bars { display:flex; align-items:flex-end; gap:3px; height:28px; } .hq-bars i { width:6px; border-radius:2px; background:#a78bfa; }
+.hq-nav button { background:none; border:0; color:#eef0ff; cursor:pointer; font:inherit; }
+.hq-nav { position:absolute; bottom:12px; left:50%; transform:translateX(-50%); display:flex; gap:4px; max-width:94%; overflow-x:auto; padding:5px; border-radius:999px; background:rgba(16,18,40,.86); border:1px solid #343864; }
+.hq-nav button { white-space:nowrap; padding:5px 12px; border-radius:999px; font-size:12px; border-bottom:2px solid var(--c, transparent); } .hq-nav button:hover { background:#2a2e55; }
+.hq-info { position:absolute; top:12px; right:12px; width:290px; max-height:calc(100% - 76px); overflow-y:auto; padding:14px; border-radius:16px; background:rgba(16,18,40,.94); border:1px solid #343864; font-size:12.5px; }
+.hq-info button { background:none; border:0; color:#eef0ff; cursor:pointer; font:inherit; }
+.hq-info [data-hq="close"] { position:absolute; top:8px; right:10px; font-size:18px; }
+.hq-name b { display:block; font-size:16px; } .hq-name small { display:block; color:#8b91b8; }
+.hq-info h5 { margin:12px 0 4px; font-size:11px; color:#8b91b8; text-transform:uppercase; } .hq-info p { margin:4px 0; overflow-wrap:anywhere; }
+.hq-prog { flex:none; height:6px; border-radius:3px; background:#2a2e55; overflow:hidden; } .hq-prog i { display:block; height:100%; background:#4ade80; }
+.hq-info dl { display:grid; grid-template-columns:auto 1fr; gap:4px 10px; margin:10px 0; } .hq-info dt { color:#8b91b8; } .hq-info dd { margin:0; overflow-wrap:anywhere; }
+.hq-info .hq-more { width:100%; padding:7px; border-radius:8px; background:#2a2e55; }
+/* the Orbis look: navy glass, cream mono, Anton headline, neon script accent */
+#hqStage { background:#010828; color:#EFF4FF; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; }
+.hq-pill, .hq-card, .hq-nav, .hq-info { background:rgba(1,8,40,.58); border-color:rgba(239,244,255,.18); backdrop-filter:blur(14px); color:#EFF4FF; }
+.hq-hero, .hq-blurb { position:absolute; pointer-events:none; text-shadow:0 2px 14px #010828; }
+.hq-hero { top:18px; left:22px; } .hq-hero h2 { position:relative; margin:0; font:400 clamp(28px,3.6vw,56px)/1.05 Anton, Impact, sans-serif; text-transform:uppercase; color:#EFF4FF; }
+.hq-hero span { position:absolute; right:-28px; bottom:-.55em; font:400 1.1em/.79 Condiment, cursive; text-transform:none; letter-spacing:.03em; color:#6FFF00; mix-blend-mode:exclusion; transform:rotate(-2deg); opacity:.9; }
+.hq-blurb { top:20px; right:20px; max-width:250px; margin:0; font-size:12px; line-height:1.6; text-transform:uppercase; }
+#hqStage:has(.hq-info:not([hidden])) .hq-blurb { display:none; }
+.hq-card { top:auto; bottom:62px; max-height:calc(100% - 200px); overflow-y:auto; }
+.hq-sep { margin-top:12px; padding-top:10px; border-top:1px solid rgba(239,244,255,.18); } .hq-none { display:block; margin-top:6px; color:rgba(239,244,255,.6); }
+.hq-who { display:flex; gap:8px; align-items:center; width:100%; margin-top:6px; padding:5px 6px; border:0; border-radius:8px; background:rgba(239,244,255,.08); color:#EFF4FF; font:inherit; font-size:12px; text-align:left; cursor:pointer; }
+.hq-who i { flex:none; width:9px; height:9px; border-radius:50%; background:var(--c); box-shadow:0 0 8px var(--c); } .hq-who small { display:block; color:var(--c); font-size:10.5px; } .hq-h, .hq-row small, .hq-info h5, .hq-info dt { color:rgba(239,244,255,.6); text-transform:uppercase; }
+.hq-row b, .hq-name b { font-family:Anton, Impact, sans-serif; font-weight:400; letter-spacing:.02em; } .hq-name small { color:rgba(239,244,255,.6); }
+.hq-bars i, .hq-prog i { background:#6FFF00; } .hq-prog { background:rgba(239,244,255,.14); }
+.hq-nav button { text-transform:uppercase; font-size:11px; } .hq-nav button:hover, .hq-info .hq-more { background:rgba(239,244,255,.14); }
+@media (max-width:1100px) { .hq-blurb { display:none; } }
+@media (max-width:700px) { .hq-card { display:none; } .hq-info { left:12px; width:auto; top:auto; bottom:58px; max-height:55%; } }
 </style>
 </head>
 <body>
@@ -1334,6 +1371,7 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
     <div class="rail-brand"><img id="railLogo" alt=""><div class="tl"><b>Agentic</b><span>C-Suite</span></div></div>
     <div class="tabs" role="tablist" aria-orientation="vertical">
       <button class="tab" role="tab" aria-selected="true" data-view="overview" title="Overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="tl">Overview</span></button>
+      <button class="tab" role="tab" aria-selected="false" data-view="hqView" title="3D HQ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg><span class="tl">3D HQ</span></button>
       <button class="tab" role="tab" aria-selected="false" data-view="orgView" title="Organization"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></svg><span class="tl">Organization</span></button>
       <button class="tab" role="tab" aria-selected="false" data-view="agentsView" title="Agents"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg><span class="tl">Agents</span><span class="n" id="tAgents">0</span></button>
       <button class="tab" role="tab" aria-selected="false" data-view="projectsView" title="Projects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="tl">Projects</span><span class="n" id="tProjects">0</span></button>
@@ -1491,6 +1529,16 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
       </form>
       <div class="pgrid" id="projects"></div>
     </section>
+<div class="view" id="hqView" hidden>
+  <div id="hqStage">
+    <div class="hq-hero"><h2>Hello!<br>Meet your HQ<span>Agentic</span></h2></div>
+    <p class="hq-blurb">Every desk is an agent. Click one to see its work, progress and model.</p>
+    <div class="hq-pill" id="hqLive">Loading the floor…</div>
+    <div class="hq-card" id="hqStats"></div>
+    <div class="hq-info" id="hqInfo" aria-live="polite" hidden></div>
+    <div class="hq-nav" id="hqNav"></div>
+  </div>
+</div>
     <section class="view" id="orgView" role="tabpanel" hidden>
       <div class="org-loader" id="orgLoader" hidden role="status" aria-live="polite">
         <svg class="neon" viewBox="0 0 160 120" aria-hidden="true">
@@ -5591,5 +5639,7 @@ refreshRuns(true).then(r => {  // follow the active run (or the latest), and sta
   booting = false;
 }, () => { checkSys(); bootStep(); bootStep(); });
 </script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script src="/hq.js"></script>
 </body>
 </html>

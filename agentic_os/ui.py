@@ -530,6 +530,8 @@ def make_handler(yaml_path, store=None, gateway=None):
                 cfg = config(path, text) | {"yaml": text, "file": path.name, "teams": teams()}
                 return self._send(200, PAGE.read_text().replace("__CONFIG__", json.dumps(cfg).replace("</", "<\\/")),
                                   "text/html; charset=utf-8")
+            if url.path == "/hq.js":  # the 3D HQ view
+                return self._send(200, PAGE.with_name("hq.js").read_text(), "text/javascript; charset=utf-8")
             if url.path == "/super":
                 cfg = config(yaml_path, team_text())
                 page_cfg = {"providers": cfg["providers"], "default_provider": cfg["default_provider"]}
